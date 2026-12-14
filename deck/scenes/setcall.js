@@ -46,6 +46,12 @@ export const setcall = {
     eaves.position.set(0, 3.65, -4.35);
     scene.add(eaves);
 
+    // Dirty foreground stone pillar silhouette on far-left edge for Edward Yang / Mark Lee depth framing
+    const fgColM = new THREE.MeshPhysicalMaterial({ color: '#141a24', metalness: 0.02, roughness: 0.92, clearcoat: 0.0 });
+    const fgCol = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 3.8, 16), fgColM);
+    fgCol.position.set(-2.05, 1.9, 1.95);
+    scene.add(fgCol);
+
     // Background octagonal COB LED softbox cutting warm-golden tungsten volumetric beam through thin rain mist (setglass_hero.prompt.md)
     const backLight = paperLightStand(W, { scale: 1.05, beamColor: '#ffd498' });
     backLight.group.position.set(-2.95, 0, -2.55);
@@ -96,13 +102,16 @@ export const setcall = {
     scene.add(mistGlow.mesh);
 
     const cut = rig(cam, [
-      { p: [0.32, 1.78, 5.25], t: [0, 1.15, -0.4], fov: 29 },
-      { p: [-1.18, 1.52, 3.92], t: [-0.68, 1.38, -0.75], fov: 27 },
-      { p: [1.38, 1.56, 4.02], t: [0.78, 1.44, -0.75], fov: 27 },
+      { p: [0.85, 0.92, 5.45], t: [-0.15, 1.38, -1.20], fov: 37 },
+      { p: [-1.55, 1.16, 3.65], t: [-0.82, 1.44, -0.85], fov: 20, ease: 3.0 },
+      { p: [1.68, 1.34, 3.75], t: [1.05, 1.50, -0.92], fov: 19, ease: 2.9 },
     ], {
-      ease: 2.4,
+      ease: 2.9,
       orbit: true,
-      drift: (s, P) => { P.x += Math.sin(s.t * 0.3) * 0.12; },
+      drift: (s, P) => {
+        // Restrained lateral dolly track (Hou Hsiao-hsien / Mark Lee Ping-bin) instead of sinusoidal bob
+        P.x += Math.min(0.22, s.t * 0.012);
+      },
     });
 
     ensureLiveUI();

@@ -70,14 +70,20 @@ export const setgear = {
     const warmFog = new THREE.Color('#17161e'), coolFog = new THREE.Color('#121a24');
     const warmEmit = new THREE.Color('#eed8b8'), coolEmit = new THREE.Color('#a4c4d8');
 
+    let curLutK = 0;
     const cut = rig(cam, [
-      { p: [0.0, 1.85, 5.4], t: [0, 0.98, -0.2], fov: 29 },
-      { p: [-0.9, 1.5, 4.15], t: [-0.2, 1.18, -0.6], fov: 27 },
-      { p: [1.18, 1.52, 4.2], t: [0.2, 1.24, -0.65], fov: 27 },
+      { p: [0.0, 1.28, 4.95], t: [0, 0.96, -0.15], fov: 31 },
+      { p: [0.62, 0.96, 3.45], t: [1.28, 0.72, 0.12], fov: 17.5, ease: 2.7 },
+      { p: [-0.65, 1.32, 4.35], t: [0.15, 1.36, -0.95], fov: 23, ease: 2.8 },
     ], {
-      ease: 2.4,
+      ease: 2.7,
       orbit: true,
-      drift: (s, P) => { P.x += Math.sin(s.t * 0.3) * 0.14; },
+      drift: (s, P, T, state) => {
+        const b2 = s.k(2, 0, 2.8, E.io2);
+        P.x += Math.sin(s.t * 0.18) * 0.06 * (1 - b2);
+        P.z -= 0.42 * b2 * curLutK;
+        state.fov = lerp(state.fov, 18, b2 * curLutK);
+      },
     });
 
     ensureLiveUI();
@@ -85,15 +91,16 @@ export const setgear = {
 
     return {
       update(s) {
-        cut(s);
         const lv = LIVE.setgear;
+        const lutObj = LUT_META.find((l) => l.id === lv.lut) || LUT_META[0];
+        const lutK = lv.manual ? lutObj.k : s.k(2, 0.3, 2.8, E.io3);
+        curLutK = lutK;
+        cut(s);
         if (lv.panelDirty) {
           gearPanel.redraw();
           lutPanel.redraw();
           lv.panelDirty = false;
         }
-        const lutObj = LUT_META.find((l) => l.id === lv.lut) || LUT_META[0];
-        const lutK = lv.manual ? lutObj.k : s.k(2, 0.3, 2.8, E.io3);
         W.keyLight.color.copy(warmKey).lerp(coolKey, lutK);
         W.accentLight.color.copy(warmAccent).lerp(coolAccent, lutK);
         W.fogObj.color.copy(warmFog).lerp(coolFog, lutK);

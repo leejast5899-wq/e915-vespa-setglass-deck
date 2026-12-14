@@ -15,8 +15,8 @@ export const vespastage = {
   id: S.id, title: S.title, enterWith: S.enterWith, bed: S.bed, beats: S.beats, notes: S.notes,
   create(ctx) {
     const st = stage(ctx, {
-      sky: null, fov: 28, near: 0.05, far: 200,
-      look: { tone: 'agx', exposure: 1.06, bloom: 0.28, threshold: 1.22, contrast: 1.03, saturation: 0.98, vignette: 0.28, grain: 0.024, ca: 0.0008, halation: 0.12 },
+      sky: null, fov: 39, near: 0.05, far: 200,
+      look: { tone: 'agx', exposure: 1.06, bloom: 0.27, threshold: 1.24, contrast: 1.03, saturation: 0.98, vignette: 0.28, grain: 0.024, ca: 0.0008, halation: 0.12 },
     });
     const { scene, cam } = st; scene.add(cam);
 
@@ -90,14 +90,24 @@ export const vespastage = {
     const g2 = sprite('#8cb8cc', 2.4, 0.24); g2.mesh.position.set(2.3, 1.4, -1.6);
     scene.add(g1.mesh, g2.mesh);
 
+    let curRev = 0;
     const cut = rig(cam, [
-      { p: [2.6, 1.65, 4.8], t: [-0.2, 0.80, -0.2], fov: 29 },
-      { p: [-2.85, 0.94, 2.55], t: [-0.5, 0.64, 0.0], fov: 25 },
-      { p: [1.15, 1.32, 4.05], t: [0.45, 0.90, -0.15], fov: 27 },
+      { p: [1.65, 0.62, 4.55], t: [-0.45, 0.92, -0.90], fov: 39, roll: 0 },
+      { p: [-2.35, 0.58, 2.05], t: [-0.55, 0.66, 0.05], fov: 32, roll: -2.4, ease: 2.3 },
+      { p: [0.85, 1.18, 4.45], t: [0.38, 0.96, -0.18], fov: 21, roll: 0, ease: 2.6 },
     ], {
       ease: 2.5,
       orbit: true,
-      drift: (s, P) => { P.x += Math.sin(s.t * 0.35) * 0.12; },
+      drift: (s, P, T, state) => {
+        P.x += Math.sin(s.t * 0.32) * 0.1;
+        if (curRev > 0.01) {
+          const kick = curRev * curRev;
+          P.x += Math.sin(s.t * 46) * 0.014 * kick;
+          P.y += Math.cos(s.t * 53) * 0.012 * kick;
+          state.fov += 1.8 * curRev;
+          state.roll -= 0.9 * curRev;
+        }
+      },
     });
 
     ensureLiveUI();
@@ -112,8 +122,11 @@ export const vespastage = {
 
     return {
       update(s) {
-        cut(s);
         const lv = LIVE.vespastage;
+        const autoRev = s.k(1, 2.0, 3.4, E.out2) * (1 - s.k(1, 7.2, 9.0, E.in2));
+        const manualRev = lv.revUntil > performance.now() ? Math.min(1, (lv.revUntil - performance.now()) / 350) : 0;
+        curRev = Math.max(autoRev, manualRev);
+        cut(s);
         const stg = STAGE_THEMES[lv.stage] || STAGE_THEMES.ximen;
         W.keyLight.color.set(stg.key);
         W.rimLight.color.set(stg.rim);
@@ -134,9 +147,7 @@ export const vespastage = {
           if (lv.specDirty) { specPanel.redraw(); lv.specDirty = false; }
         }
 
-        const autoRev = s.k(1, 2.0, 3.4, E.out2) * (1 - s.k(1, 7.2, 9.0, E.in2));
-        const manualRev = lv.revUntil > performance.now() ? Math.min(1, (lv.revUntil - performance.now()) / 350) : 0;
-        vespa.rev(Math.max(autoRev, manualRev), s.t);
+        vespa.rev(curRev, s.t);
         hud.setActive(lv.manual ? lv.paint : 'chameleon', s.t);
         const showSpec = lv.manual ? 1 : s.k(2, 0.0, 1.6, E.out3);
         specPanel.group.scale.setScalar(0.75 + 0.25 * showSpec);

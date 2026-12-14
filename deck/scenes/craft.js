@@ -70,12 +70,16 @@ export const craft = {
     scene.add(bridgeGlow.mesh);
 
     const cut = rig(cam, [
-      { p: [-2.2, 1.72, 5.25], t: [0, 0.90, 0], fov: 29 },
-      { p: [0.0, 1.64, 5.1], t: [0, 0.94, -0.15], fov: 28 },
-      { p: [0.0, 2.25, 6.0], t: [0, 0.94, -0.4], fov: 30 },
+      { p: [-3.35, 1.12, 4.15], t: [0.15, 1.02, -0.05], fov: 19 },
+      { p: [0.0, 1.18, 4.65], t: [0, 1.04, -0.15], fov: 32, ease: 2.8 },
+      { p: [0.0, 2.75, 6.85], t: [0, 1.10, -1.60], fov: 38, ease: 3.4 },
     ], {
-      ease: 2.6,
-      drift: (s, P) => { P.x += Math.sin(s.t * 0.25) * 0.14; },
+      ease: 2.8,
+      drift: (s, P) => {
+        const crane = s.k(2, 0, 3.0, E.io2);
+        P.x += Math.sin(s.t * 0.2) * 0.1 * (1 - crane);
+        P.y += crane * Math.min(0.32, Math.max(0, s.t - 16) * 0.035);
+      },
     });
 
     const sh = shell(ctx, st, 'craft', { scrimStrength: 0.42 });

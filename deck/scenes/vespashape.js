@@ -75,13 +75,16 @@ export const vespashape = {
     scene.add(g1.mesh, g2.mesh);
 
     const cut = rig(cam, [
-      { p: [2.8, 1.55, 4.1], t: [0, 0.74, 0], fov: 28 },
-      { p: [-2.25, 1.28, 3.6], t: [0, 0.72, 0], fov: 27 },
-      { p: [0.4, 2.15, 4.65], t: [0, 0.70, -0.2], fov: 29 },
+      { p: [0.0, 0.68, 4.65], t: [0, 0.85, -0.30], fov: 37 },
+      { p: [-2.45, 0.86, 3.15], t: [0.18, 0.78, 0.0], fov: 25, ease: 2.7 },
+      { p: [2.85, 2.35, 4.45], t: [0, 0.66, -0.35], fov: 19, ease: 2.6 },
     ], {
-      ease: 2.5,
+      ease: 2.6,
       orbit: true,
-      drift: (s, P) => { P.x += Math.sin(s.t * 0.32) * 0.14; },
+      drift: (s, P) => {
+        P.x += Math.sin(s.t * 0.28) * 0.16;
+        P.z -= Math.min(0.28, s.t * 0.018) * (1 - s.k(2, 0, 1.8, E.io2));
+      },
     });
 
     ensureLiveUI();

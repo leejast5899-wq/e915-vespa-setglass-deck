@@ -57,13 +57,16 @@ export const vespacustom = {
     scene.add(gPink.mesh, gCyan.mesh);
 
     const cut = rig(cam, [
-      { p: [2.45, 1.58, 4.15], t: [0, 0.94, -0.1], fov: 28 },
-      { p: [1.55, 0.78, 2.35], t: [0.54, 0.56, 0.12], fov: 23 },
-      { p: [-2.12, 0.98, 2.95], t: [-0.36, 0.60, 0.12], fov: 24 },
+      { p: [2.15, 1.18, 3.95], t: [0.12, 0.96, -0.12], fov: 27 },
+      { p: [2.25, 0.52, 2.45], t: [0.66, 0.54, 0.14], fov: 15, ease: 2.5 },
+      { p: [-2.55, 0.62, 2.65], t: [-0.62, 0.56, 0.24], fov: 16.5, ease: 2.4 },
     ], {
       ease: 2.4,
       orbit: true,
-      drift: (s, P) => { P.y += Math.sin(s.t * 0.45) * 0.032; },
+      drift: (s, P) => {
+        P.x += Math.sin(s.t * 0.26) * 0.08;
+        P.y += Math.sin(s.t * 0.42) * 0.02;
+      },
     });
 
     ensureLiveUI();

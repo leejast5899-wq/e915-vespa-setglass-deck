@@ -85,15 +85,16 @@ export const spark = {
     scene.add(glowL.mesh, glowR.mesh);
 
     const cut = rig(cam, [
-      { p: [0.35, 2.25, 5.5], t: [0, 0.54, 0.1], fov: 28 },
-      { p: [-0.22, 1.72, 5.05], t: [0.0, 0.80, -0.05], fov: 29 },
-      { p: [2.05, 1.85, 5.25], t: [-0.05, 0.78, -0.05], fov: 27 },
+      { p: [0.25, 2.85, 3.85], t: [0, 0.42, 0.24], fov: 32 },
+      { p: [-0.10, 1.02, 4.95], t: [0.0, 0.92, -0.10], fov: 35, ease: 2.8 },
+      { p: [2.75, 1.28, 4.85], t: [-0.12, 0.88, -0.05], fov: 21, ease: 2.6 },
     ], {
       ease: 2.6,
       drift: (s, P, T) => {
-        P.x += Math.sin(s.t * 0.28) * 0.14;
-        P.y += Math.cos(s.t * 0.22) * 0.04;
-        T.y += Math.sin(s.t * 0.35) * 0.02;
+        const settle = s.k(1, 0, 2.5, E.io2);
+        P.x += Math.sin(s.t * 0.22) * (0.06 + 0.08 * settle);
+        P.y -= (1 - settle) * Math.min(0.18, s.t * 0.028);
+        T.y += Math.sin(s.t * 0.26) * 0.015;
       },
     });
 
