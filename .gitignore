@@ -1,0 +1,14 @@
+fonts-src/
+art-src/route-a/
+art-src/keynote/
+deck/build/
+deck-dev-*
+node_modules/
+*.log
+engine/vendor/fonts/*.ttf
+engine/vendor/fonts
+verify-out/
+codex-log*.txt
+.web-ai-memory/
+.DS_Store
+

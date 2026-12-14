@@ -1,0 +1,5 @@
+Generate one image and save it as art-src/ref/test/vespa_camera_study.png (PNG).
+
+Style (keep identical across every image of this film): Hand-cut thick kraft paper and matte cardstock miniature diorama look: layered heavyweight kraft paper, textured cotton cardstock with visible paper fibre grain and clean laser-cut folded edges, subtle translucent vellum windows where light passes through, warm Taipei tungsten-amber key light paired with cool neon cyan and violet rim highlights, tactile tabletop craft lighting, soft painterly miniature depth, no text, no logos, no watermark.
+
+A reference study of a miniature custom Vespa Sprint scooter with subtle rainbow accent stripe parked beside a compact cinema camera and film clapperboard on a folded kraft-paper display plinth, warm amber tungsten desk light and cool neon cyan-violet rim light, for building it as a paper model: a clear three-quarter view showing the full silhouette, proportions, materials and the key details, on a plain light neutral background, evenly lit. No people, no text.

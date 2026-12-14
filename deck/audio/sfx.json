@@ -1,0 +1,62 @@
+{
+  "level": {
+    "amb": 0.16,
+    "sfx": 0.42,
+    "cue": 0.65
+  },
+  "scenes": {
+    "spark": {
+      "amb": "amb-room",
+      "pool": ["sfx-ping"],
+      "every": [11, 18],
+      "gain": [0.32, 0.55]
+    },
+    "vespashape": {
+      "amb": "amb-room",
+      "pool": ["sfx-lock"],
+      "every": [10, 17],
+      "gain": [0.35, 0.6]
+    },
+    "vespacustom": {
+      "amb": "amb-room",
+      "pool": ["sfx-lock", "sfx-ping"],
+      "every": [9, 16],
+      "gain": [0.35, 0.6]
+    },
+    "vespastage": {
+      "amb": "amb-room",
+      "ambGain": 1.15,
+      "pool": ["sfx-shutter"],
+      "every": [10, 18],
+      "gain": [0.38, 0.65]
+    },
+    "setcall": {
+      "amb": "amb-room",
+      "pool": ["sfx-shutter"],
+      "every": [10, 18],
+      "gain": [0.35, 0.6]
+    },
+    "setgear": {
+      "amb": "amb-room",
+      "ambGain": 1.1,
+      "pool": ["sfx-ping"],
+      "every": [9, 16],
+      "gain": [0.32, 0.55]
+    },
+    "craft": {
+      "amb": "amb-room"
+    },
+    "finale": {
+      "amb": "amb-room"
+    }
+  },
+  "cues": {
+    "spark:1": "sfx-ping",
+    "vespashape:1": "sfx-lock",
+    "vespacustom:1": "sfx-lock",
+    "vespastage:1": "sfx-shutter",
+    "setcall:1": "sfx-shutter",
+    "setgear:1": "sfx-ping",
+    "craft:1": "sfx-ping"
+  }
+}

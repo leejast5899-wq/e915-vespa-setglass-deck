@@ -1,0 +1,135 @@
+// Act 5: setcall — 霧雨中的通告與分鏡（陽明山大仁館石柱拱廊 3800K 雨夜 × 背景八角柔光體積光束 × 三層 VisionOS 空間毛玻璃）
+import * as THREE from 'three';
+import { stage, E } from '@engine/scene.js';
+import { byId } from '../script.js';
+import { shell } from './lib/shell.js';
+import { rig } from './lib/kit.js';
+import { sprite } from './lib/paper-kit.js';
+import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
+import { PAL, kraftPlinth, paperCinemaRig, paperLightStand, setGlassPanel } from './lib/vespa-setglass-kit.js';
+import { LIVE, ensureLiveUI } from './lib/live-demo.js';
+
+const S = byId('setcall');
+
+export const setcall = {
+  id: S.id, title: S.title, enterWith: S.enterWith, bed: S.bed, beats: S.beats, notes: S.notes,
+  create(ctx) {
+    const st = stage(ctx, {
+      sky: null, fov: 28, near: 0.05, far: 200,
+      look: { tone: 'agx', exposure: 1.06, bloom: 0.26, threshold: 1.2, contrast: 1.03, saturation: 0.96, vignette: 0.28, grain: 0.024, ca: 0.0008, halation: 0.12 },
+    });
+    const { scene, cam } = st; scene.add(cam);
+
+    const W = cinemaWorld(ctx, scene, {
+      envPreset: 'mist', envI: 1.48,
+      fog: '#0c1626', density: 0.036,
+      keyColor: '#bfe0ff', keyIntensity: 2.8, keyPos: [4.2, 6.2, 4.5],
+      rimColor: '#56dcff', rimIntensity: 3.3, rimPos: [-4.8, 3.8, -4.0],
+      violetColor: '#ffb870', violetIntensity: 1.9, violetPos: [-3.2, 2.4, -2.6],
+      backdropOpts: { top: '#08101e', mid: '#14243a', bottom: '#1d2d40', glowL: '#2a221d', glowR: '#113448' },
+    });
+
+    const ground = dampSlateFloor({ size: 52, color: '#131924', wetness: 0.9 });
+    scene.add(ground.mesh);
+
+    // Architectural wet stone colonnade of Da-Ren Hall
+    const stoneM = new THREE.MeshPhysicalMaterial({ color: '#28303b', metalness: 0.02, roughness: 0.88, clearcoat: 0.0 });
+    const eaveM = new THREE.MeshPhysicalMaterial({ color: '#1d222b', metalness: 0.08, roughness: 0.84, clearcoat: 0.0 });
+    for (let i = -2; i <= 2; i++) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 3.5, 20), stoneM);
+      col.position.set(i * 2.15, 1.75, -4.4);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 0.62), eaveM);
+      base.position.set(i * 2.15, 0.12, -4.4);
+      scene.add(col, base);
+    }
+    const eaves = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.36, 1.4), eaveM);
+    eaves.position.set(0, 3.65, -4.35);
+    scene.add(eaves);
+
+    // Background octagonal COB LED softbox cutting warm-golden tungsten volumetric beam through thin rain mist (setglass_hero.prompt.md)
+    const backLight = paperLightStand(W, { scale: 1.05, beamColor: '#ffd498' });
+    backLight.group.position.set(-2.95, 0, -2.55);
+    backLight.group.rotation.y = -0.35;
+    scene.add(backLight.group);
+
+    const plinth = kraftPlinth(W, { r: 1.65, h: 0.22, accent: PAL.cyan });
+    plinth.group.position.set(0, 0, 0.42);
+    scene.add(plinth.group);
+
+    // Foreground ZV-E1 cinema camera + Zoom F6 / MKH416 audio tray + 4 emerald-bar NP-FZ100 batteries + acrylic slate
+    const camRig = paperCinemaRig(W, { scale: 1.32, showAudioTray: true });
+    camRig.group.position.set(-0.08, plinth.topY, 0.38);
+    camRig.group.rotation.y = -0.32;
+    scene.add(camRig.group);
+
+    // Three layered Apple VisionOS spatial frosted glassmorphism cards (setglass_hero.prompt.md)
+    const callPanel = setGlassPanel(W, { kind: 'callsheet', w: 2.25, h: 1.40 });
+    callPanel.group.position.set(-1.18, 1.56, -0.95);
+    callPanel.group.rotation.y = 0.22;
+
+    const shotPanel = setGlassPanel(W, { kind: 'shotlist', w: 2.25, h: 1.40 });
+    shotPanel.group.position.set(1.28, 1.56, -0.95);
+    shotPanel.group.rotation.y = -0.22;
+
+    const lutFloat = setGlassPanel(W, { kind: 'lut', w: 1.45, h: 0.90 });
+    lutFloat.group.position.set(2.15, 2.38, -1.48);
+    lutFloat.group.rotation.y = -0.32;
+    scene.add(callPanel.group, shotPanel.group, lutFloat.group);
+
+    const rainCount = 140;
+    const rainGeo = new THREE.CylinderGeometry(0.0028, 0.0028, 0.46, 4);
+    const rainMat = new THREE.MeshBasicMaterial({ color: '#b8d4e6', transparent: true, opacity: 0.22 });
+    const rain = new THREE.InstancedMesh(rainGeo, rainMat, rainCount);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < rainCount; i++) {
+      const rx = ((i * 73.1) % 100) / 100 - 0.5;
+      const ry = ((i * 41.7) % 100) / 100;
+      const rz = ((i * 29.3) % 100) / 100;
+      dummy.position.set(rx * 10, 0.5 + ry * 4.5, -3.5 + rz * 5.8);
+      dummy.rotation.set(0, 0, 0.11);
+      dummy.updateMatrix();
+      rain.setMatrixAt(i, dummy.matrix);
+    }
+    scene.add(rain);
+
+    const mistGlow = sprite('#8cb6cc', 3.2, 0.24); mistGlow.mesh.position.set(0, 1.8, -2.5);
+    scene.add(mistGlow.mesh);
+
+    const cut = rig(cam, [
+      { p: [0.32, 1.78, 5.25], t: [0, 1.15, -0.4], fov: 29 },
+      { p: [-1.18, 1.52, 3.92], t: [-0.68, 1.38, -0.75], fov: 27 },
+      { p: [1.38, 1.56, 4.02], t: [0.78, 1.44, -0.75], fov: 27 },
+    ], {
+      ease: 2.4,
+      orbit: true,
+      drift: (s, P) => { P.x += Math.sin(s.t * 0.3) * 0.12; },
+    });
+
+    ensureLiveUI();
+    const sh = shell(ctx, st, 'setcall', { scrimStrength: 0.44 });
+
+    return {
+      update(s) {
+        cut(s);
+        const lv = LIVE.setcall;
+        if (lv.panelDirty) {
+          callPanel.redraw();
+          shotPanel.redraw();
+          lv.panelDirty = false;
+        }
+        const callIn = s.k(1, 0.2, 1.6, E.out3);
+        const shotIn = s.k(2, 0.1, 1.5, E.out3);
+        callPanel.group.position.y = 1.52 + 0.12 * callIn + Math.sin(s.t * 1.1) * 0.026;
+        shotPanel.group.position.y = 1.52 + 0.12 * shotIn + Math.cos(s.t * 1.1) * 0.026;
+        lutFloat.group.position.y = 2.38 + Math.sin(s.t * 1.35) * 0.024;
+        const autoClap = 1 - s.k(1, 2.5, 2.95, E.out3);
+        const manRem = lv.clapUntil - performance.now();
+        const manClap = manRem > 0 ? Math.sin(Math.min(1, manRem / 650) * Math.PI) : 0;
+        camRig.clap(Math.max(autoClap, manClap));
+        rain.position.y = -((s.t * 3.0) % 1.4);
+        sh.update(s);
+      },
+      render(rt, s) { st.render(rt, s); },
+    };
+  },
+};

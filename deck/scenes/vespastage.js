@@ -1,0 +1,150 @@
+// Act 4: vespastage — 霓虹展台與拉轉試車（西門紅樓雨夜濕瀝青 × 彩虹斑馬線 × 彩虹底燈 × 小彩虹旗 × 懸浮色票與估價單）
+import * as THREE from 'three';
+import { stage, E } from '@engine/scene.js';
+import { byId } from '../script.js';
+import { shell } from './lib/shell.js';
+import { rig } from './lib/kit.js';
+import { sprite } from './lib/paper-kit.js';
+import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
+import { paperVespa, vespaConfiguratorHUD, rainbowCrosswalk, setGlassPanel } from './lib/vespa-setglass-kit.js';
+import { LIVE, CALIPER_META, SHOCK_META, ensureLiveUI } from './lib/live-demo.js';
+
+const S = byId('vespastage');
+
+export const vespastage = {
+  id: S.id, title: S.title, enterWith: S.enterWith, bed: S.bed, beats: S.beats, notes: S.notes,
+  create(ctx) {
+    const st = stage(ctx, {
+      sky: null, fov: 28, near: 0.05, far: 200,
+      look: { tone: 'agx', exposure: 1.06, bloom: 0.28, threshold: 1.22, contrast: 1.03, saturation: 0.98, vignette: 0.28, grain: 0.024, ca: 0.0008, halation: 0.12 },
+    });
+    const { scene, cam } = st; scene.add(cam);
+
+    const W = cinemaWorld(ctx, scene, {
+      envPreset: 'neon', envI: 1.7,
+      fog: '#090814', density: 0.025,
+      keyColor: '#ffb468', keyIntensity: 3.1, keyPos: [-4.6, 5.2, 5.4],
+      rimColor: '#4edcff', rimIntensity: 3.6, rimPos: [5.0, 3.6, -3.5],
+      violetColor: '#f0549e', violetIntensity: 3.0, violetPos: [-3.2, 2.2, -3.8],
+      backdropOpts: { top: '#05050f', mid: '#18102d', bottom: '#271426', glowL: '#4c1b30', glowR: '#0d2e44' },
+    });
+
+    const road = dampSlateFloor({ size: 52, color: '#0e1018', wetness: 0.94 });
+    scene.add(road.mesh);
+
+    const crosswalk = rainbowCrosswalk(W, { w: 4.8, d: 1.9 });
+    crosswalk.position.set(0, 0.008, 0);
+    scene.add(crosswalk);
+
+    // Ximen Red House octagonal dark-brick pavilion silhouette + neon magenta/cyan rim pillars
+    const brickM = new THREE.MeshPhysicalMaterial({ color: '#42282a', metalness: 0.04, roughness: 0.88, clearcoat: 0.0 });
+    const archGlowM = new THREE.MeshStandardMaterial({ color: '#f0cfa0', emissive: '#d8a066', emissiveIntensity: 0.92 });
+    const pavG = new THREE.Group();
+    pavG.position.set(-0.6, 0, -5.2);
+    const oct = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.15, 2.6, 8), brickM);
+    oct.position.y = 1.3;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.35, 1.15, 8), new THREE.MeshPhysicalMaterial({ color: '#1b1d26', metalness: 0.65, roughness: 0.35 }));
+    roof.position.y = 3.15;
+    pavG.add(oct, roof);
+    for (let i = -2; i <= 2; i++) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.72, 0.06), archGlowM);
+      win.position.set(i * 0.65, 1.35, 2.04);
+      pavG.add(win);
+    }
+    scene.add(pavG);
+
+    // Neon magenta & cyan rim light pillars reflecting off wet asphalt (vespa_pride_hero.prompt.md)
+    const neonMag = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 3.2, 0.08),
+      new THREE.MeshStandardMaterial({ color: '#c486a4', emissive: '#a86486', emissiveIntensity: 0.72 })
+    );
+    neonMag.position.set(-3.4, 1.6, -2.8);
+    const neonCyn = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 3.2, 0.08),
+      new THREE.MeshStandardMaterial({ color: '#94bfd4', emissive: '#6ea4be', emissiveIntensity: 0.72 })
+    );
+    neonCyn.position.set(3.4, 1.6, -2.8);
+    scene.add(neonMag, neonCyn);
+
+    // Chameleon 946 Vespa with fluttering silk rainbow flag, rainbow LED underglow & volumetric headlight beam
+    const vespa = paperVespa(W, {
+      paint: 'chameleon', variant: '946', plateText: 'PRIDE-946', showFlag: true, underglow: true, headBeam: true, scale: 1.42,
+    });
+    vespa.group.position.set(-0.55, 0.045, 0.05);
+    vespa.group.rotation.y = 0.55;
+    scene.add(vespa.group);
+
+    // Floating 6-orb dark-glass palette pill above the scooter
+    const hud = vespaConfiguratorHUD({ orbPos: [-0.65, 1.88, -0.55], orbSpread: 0.32, callouts: false });
+    hud.pillG.rotation.y = 0.25;
+    hud.pillG.scale.setScalar(0.84);
+    scene.add(hud.group);
+
+    // VisionOS refractive frosted glassmorphism NT$ 68,500 budget spec panel
+    const specPanel = setGlassPanel(W, { kind: 'spec', w: 2.1, h: 1.32 });
+    specPanel.group.position.set(1.58, 1.05, -0.32);
+    specPanel.group.rotation.y = -0.28;
+    scene.add(specPanel.group);
+
+    const g1 = sprite('#b87898', 2.4, 0.24); g1.mesh.position.set(-2.4, 1.8, -3.2);
+    const g2 = sprite('#8cb8cc', 2.4, 0.24); g2.mesh.position.set(2.3, 1.4, -1.6);
+    scene.add(g1.mesh, g2.mesh);
+
+    const cut = rig(cam, [
+      { p: [2.6, 1.65, 4.8], t: [-0.2, 0.80, -0.2], fov: 29 },
+      { p: [-2.85, 0.94, 2.55], t: [-0.5, 0.64, 0.0], fov: 25 },
+      { p: [1.15, 1.32, 4.05], t: [0.45, 0.90, -0.15], fov: 27 },
+    ], {
+      ease: 2.5,
+      orbit: true,
+      drift: (s, P) => { P.x += Math.sin(s.t * 0.35) * 0.12; },
+    });
+
+    ensureLiveUI();
+    const sh = shell(ctx, st, 'vespastage', { scrimStrength: 0.44 });
+
+    const STAGE_THEMES = {
+      ximen: { key: '#ffb468', rim: '#4edcff', vio: '#f0549e', fog: '#090814', pav: true, cw: true, neon: true, exp: 1.06 },
+      cityhall: { key: '#ffe0a8', rim: '#56f0c8', vio: '#a864ff', fog: '#0a0e1a', pav: false, cw: true, neon: true, exp: 1.08 },
+      sunset: { key: '#ff9456', rim: '#ff6eb4', vio: '#8258e8', fog: '#1b0f1e', pav: false, cw: false, neon: false, exp: 1.1 },
+      studio: { key: '#fff2e2', rim: '#cbe8ff', vio: '#b6c4dc', fog: '#181b24', pav: false, cw: false, neon: false, exp: 1.12 },
+    };
+
+    return {
+      update(s) {
+        cut(s);
+        const lv = LIVE.vespastage;
+        const stg = STAGE_THEMES[lv.stage] || STAGE_THEMES.ximen;
+        W.keyLight.color.set(stg.key);
+        W.rimLight.color.set(stg.rim);
+        W.accentLight.color.set(stg.vio);
+        W.fogObj.color.set(stg.fog);
+        pavG.visible = stg.pav;
+        crosswalk.visible = stg.cw;
+        neonMag.visible = stg.neon;
+        neonCyn.visible = stg.neon;
+        st.look.exposure = stg.exp;
+
+        if (lv.manual) {
+          vespa.setVariant(lv.variant);
+          vespa.setPaint(lv.paint);
+          const cal = CALIPER_META.find((c) => c.id === lv.caliper) || CALIPER_META[0];
+          const shk = SHOCK_META.find((c) => c.id === lv.shock) || SHOCK_META[0];
+          vespa.setUpgrades({ caliperHex: cal.hex, shockHex: shk.hex, exhaustType: lv.exhaust });
+          if (lv.specDirty) { specPanel.redraw(); lv.specDirty = false; }
+        }
+
+        const autoRev = s.k(1, 2.0, 3.4, E.out2) * (1 - s.k(1, 7.2, 9.0, E.in2));
+        const manualRev = lv.revUntil > performance.now() ? Math.min(1, (lv.revUntil - performance.now()) / 350) : 0;
+        vespa.rev(Math.max(autoRev, manualRev), s.t);
+        hud.setActive(lv.manual ? lv.paint : 'chameleon', s.t);
+        const showSpec = lv.manual ? 1 : s.k(2, 0.0, 1.6, E.out3);
+        specPanel.group.scale.setScalar(0.75 + 0.25 * showSpec);
+        specPanel.group.position.y = 1.05 + Math.sin(s.t * 1.1) * 0.03;
+        specPanel.mat.opacity = 0.28 + 0.68 * showSpec;
+        sh.update(s);
+      },
+      render(rt, s) { st.render(rt, s); },
+    };
+  },
+};
