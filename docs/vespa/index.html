@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vespa Pride 3D 酷兒改裝工坊｜公開互動模擬器</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-dark: #0a0912;
+      --glass-card: rgba(255, 255, 255, 0.055);
+      --border-glass: rgba(255, 255, 255, 0.13);
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+      --sans: "PingFang TC", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", sans-serif;
+      --mono: "SF Mono", "JetBrains Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 65% 35%;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Left 3D Stage */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #canvas3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      cursor: grab;
+    }
+    #canvas3d:active { cursor: grabbing; }
+
+    .stage-top {
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+
+    .title-badge {
+      background: rgba(12, 10, 22, 0.74);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 15px;
+      padding: 10px 15px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+    }
+
+    .pride-stripe {
+      height: 3.5px;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff3b5c, #ff8a3d, #ffd43b, #38d9a9, #3b82f6, #a855f7);
+      margin-bottom: 6px;
+    }
+
+    .title-badge h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      color: #fff;
+    }
+
+    .title-badge p {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .live-spec-pill {
+      background: rgba(12, 10, 22, 0.76);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 11.5px;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .live-spec-pill strong {
+      font-family: var(--mono);
+      color: #38bdf8;
+    }
+
+    .creator-corner {
+      position: absolute;
+      bottom: 68px;
+      left: 20px;
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.55);
+      background: rgba(10, 9, 18, 0.52);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .stage-bottom {
+      position: absolute;
+      bottom: 16px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cam-bar {
+      display: flex;
+      gap: 5px;
+      background: rgba(12, 10, 22, 0.74);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 5px;
+      border-radius: 13px;
+    }
+
+    .cam-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .cam-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    .cam-btn.active {
+      background: linear-gradient(135deg, #ff4d8d, #a855f7);
+      color: #fff;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .rand-btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 13, 28, 0.8);
+      color: #fff;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .rev-btn {
+      border: none;
+      background: linear-gradient(90deg, #ff4d8d, #ff8a3d, #facc15, #34d399, #38bdf8, #a855f7);
+      color: #090710;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 9px 15px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(255, 77, 141, 0.3);
+    }
+
+    /* Right Console */
+    .console {
+      background: linear-gradient(180deg, rgba(20, 17, 32, 0.97) 0%, rgba(11, 10, 19, 0.99) 100%);
+      border-left: 1px solid var(--border-glass);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 3px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(255, 77, 141, 0.28), rgba(168, 85, 247, 0.28));
+      color: #fff;
+      border: 1px solid rgba(255, 130, 180, 0.45);
+    }
+
+    .tab-pane { display: none; flex-direction: column; gap: 10px; }
+    .tab-pane.active { display: flex; }
+
+    .sec-card {
+      background: var(--glass-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 14px;
+      padding: 11px 13px;
+    }
+
+    .sec-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #f1f5f9;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sec-title span.sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .model-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .model-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 7px 9px;
+      color: var(--text-sub);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .model-btn small {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .model-btn.active {
+      border-color: #22d3ee;
+      background: rgba(34, 211, 238, 0.14);
+      color: #fff;
+    }
+
+    .livery-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .livery-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 7px 9px;
+      color: var(--text-sub);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-align: left;
+    }
+
+    .livery-btn.active {
+      border-color: #ff6aa2;
+      background: rgba(255, 77, 141, 0.18);
+      color: #fff;
+    }
+
+    .swatch-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+    }
+
+    .pill-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .pill-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .pill-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+
+    .opt-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 9px;
+      padding: 6.5px 6px;
+      color: var(--text-sub);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .opt-btn.active {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: rgba(34, 211, 238, 0.55);
+      color: #67e8f9;
+      font-weight: 700;
+    }
+
+    .opt-btn.hot.active {
+      background: rgba(255, 77, 141, 0.22);
+      border-color: rgba(255, 106, 162, 0.65);
+      color: #fbcfe8;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .toggle-row:last-child { margin-bottom: 0; }
+
+    .toggle-pill {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+    }
+    .toggle-row.on .toggle-pill {
+      background: rgba(52, 211, 153, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+
+    .stage-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      margin-bottom: 6px;
+    }
+    .stage-card:last-child { margin-bottom: 0; }
+    .stage-card.active { border-color: #a855f7; background: rgba(168, 85, 247, 0.18); }
+    .stage-card strong { font-size: 12px; display: block; }
+    .stage-card p { font-size: 10.5px; color: var(--text-muted); }
+
+    .plate-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 9px;
+      padding: 7px 10px;
+      color: #fde047;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      outline: none;
+    }
+
+    .spec-sheet {
+      background: linear-gradient(145deg, #19152b, #101522);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 13px;
+      padding: 11px 13px;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-sub);
+      margin: 8px 0;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 8px 9px;
+      border-radius: 9px;
+    }
+    .spec-grid div span { color: var(--text-muted); display: block; font-size: 9.5px; }
+
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(255, 77, 141, 0.14);
+      border: 1px solid rgba(255, 106, 162, 0.35);
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .price-row strong {
+      font-family: var(--mono);
+      font-size: 14.5px;
+      color: #fde047;
+    }
+
+    .save-btn {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.09);
+      color: #fff;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Left 3D Stage -->
+    <div class="stage-wrap">
+      <canvas id="canvas3d"></canvas>
+
+      <div class="stage-top">
+        <div class="title-badge">
+          <div class="pride-stripe"></div>
+          <h1>Vespa Pride 3D 酷兒改裝工坊</h1>
+          <p>5 大偉士牌車型 × 硬派卡鉗避震排氣改裝模擬器</p>
+        </div>
+        <div class="live-spec-pill">
+          <span id="topModelTag">Sprint 150 六角運動</span>
+          <span>·</span>
+          <strong id="topPriceTag">改裝總額 NT$ 42,800</strong>
+        </div>
+      </div>
+
+      <div class="creator-corner">Designed by 大傳 3B B3233508 徐子薇</div>
+
+      <div class="stage-bottom">
+        <div class="cam-bar">
+          <button class="cam-btn active" onclick="setCamera('hero', this)">45° 全景</button>
+          <button class="cam-btn" onclick="setCamera('front', this)">車頭＆後照鏡</button>
+          <button class="cam-btn" onclick="setCamera('brake', this)">卡鉗＆避震特寫</button>
+          <button class="cam-btn" onclick="setCamera('rear', this)">車尾＆排氣管</button>
+          <button class="cam-btn" onclick="setCamera('top', this)">俯視展台</button>
+        </div>
+        <div class="action-btns">
+          <button class="rand-btn" onclick="randomizeBuild()">🎲 隨機神車</button>
+          <button class="rev-btn" onclick="triggerRevBurst()">🔥 拉轉試車</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Customizer Console -->
+    <aside class="console">
+      <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="model" onclick="switchTab('model')">01<br/>車型塗裝</button>
+        <button class="tab-btn" data-tab="chassis" onclick="switchTab('chassis')">02<br/>制動底盤</button>
+        <button class="tab-btn" data-tab="exterior" onclick="switchTab('exterior')">03<br/>後鏡外觀</button>
+        <button class="tab-btn" data-tab="spec" onclick="switchTab('spec')">04<br/>場景規格</button>
+      </nav>
+
+      <!-- Tab 1: Model & Paint -->
+      <div id="pane-model" class="tab-pane active">
+        <div class="sec-card">
+          <div class="sec-title">5 大偉士牌經典車型 <span class="sub">3D 車體幾何即時切換</span></div>
+          <div class="model-grid">
+            <button class="model-btn active" onclick="setModel('sprint', 'Sprint 150 六角運動', this)">
+              Sprint 150<small>六角運動頭燈＋競技條紋</small>
+            </button>
+            <button class="model-btn" onclick="setModel('primavera', 'Primavera 150 春天經典', this)">
+              Primavera 150<small>圓潤梨形尾＋復古圓頭燈</small>
+            </button>
+            <button class="model-btn" onclick="setModel('gts', 'GTS 300 Super 旗艦', this)">
+              GTS 300 Super<small>寬大車體＋側邊鯊魚鰓</small>
+            </button>
+            <button class="model-btn" onclick="setModel('v946', 'Vespa 946 懸浮概念', this)">
+              Vespa 946<small>經典鏤空懸浮單人坐墊</small>
+            </button>
+            <button class="model-btn" style="grid-column:span 2;" onclick="setModel('px', 'PX 150 老偉士手排鐵殼', this)">
+              PX 150 手排老偉士 <small style="display:inline; margin-left:6px;">方正經典鐵殼雙側肚＋側掛備胎</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">同志驕傲 ＆ 潮流車殼烤漆</div>
+          <div class="livery-grid">
+            <button class="livery-btn active" onclick="setLivery('rainbow', this)">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982);"></span>
+              經典六色彩虹
+            </button>
+            <button class="livery-btn" onclick="setLivery('lesbian', this)">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#d52d00,#ff9a56,#fff,#d162a4,#a30262);"></span>
+              日落粉橘紫 Sunset
+            </button>
+            <button class="livery-btn" onclick="setLivery('bi', this)">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#d60270,#9b4f96,#0038a8);"></span>
+              粉紫藍霓虹 Bi
+            </button>
+            <button class="livery-btn" onclick="setLivery('trans', this)">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#5bcefa,#f5a9b8,#ffffff);"></span>
+              糖果粉藍白 Trans
+            </button>
+            <button class="livery-btn" onclick="setLivery('holo', this)">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#22d3ee,#c084fc,#f472b6,#fde047);"></span>
+              極光變色龍 Holo
+            </button>
+            <button class="livery-btn" onclick="setLivery('mint', this)">
+              <span class="swatch-dot" style="background:#43b398;"></span>
+              義式薄荷綠 Mint
+            </button>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">烤漆清漆質感 ＆ 坐墊皮革</div>
+          <div class="pill-grid-3" style="margin-bottom:7px;">
+            <button class="opt-btn active" onclick="setFinish('gloss', this)">亮面烤漆</button>
+            <button class="opt-btn" onclick="setFinish('matte', this)">絲絨消光</button>
+            <button class="opt-btn" onclick="setFinish('pearl', this)">金屬珠光</button>
+          </div>
+          <div class="pill-grid-4">
+            <button class="opt-btn active" onclick="setSaddle('#8b4e2b', this)">焦糖棕座</button>
+            <button class="opt-btn" onclick="setSaddle('#ede0cf', this)">奶油白座</button>
+            <button class="opt-btn" onclick="setSaddle('#1a1d24', this)">暗夜黑座</button>
+            <button class="opt-btn" onclick="setSaddle('#6b2152', this)">莓果紫座</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Brakes, Suspension, Exhaust & Wheels -->
+      <div id="pane-chassis" class="tab-pane">
+        <div class="sec-card">
+          <div class="sec-title">前煞車卡鉗改裝 <span class="sub">點「卡鉗＆避震特寫」看細節</span></div>
+          <div class="pill-grid-2">
+            <button class="opt-btn hot" onclick="setCaliper('stock', '原廠銀色卡鉗', 0, this)">原廠銀色單二</button>
+            <button class="opt-btn hot active" onclick="setCaliper('brembo_red', 'Brembo 競技紅對四', 6800, this)">Brembo 競技紅對四</button>
+            <button class="opt-btn hot" onclick="setCaliper('brembo_gold', 'Brembo 競技金對四', 7200, this)">Brembo 競技金對四</button>
+            <button class="opt-btn hot" onclick="setCaliper('cnc_rainbow', 'CNC 彩鈦彩虹輻射', 11800, this)">CNC 彩鈦彩虹輻射</button>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">煞車浮動碟盤</div>
+          <div class="pill-grid-3">
+            <button class="opt-btn" onclick="setDisc('stock', '原廠圓碟', 0, this)">原廠圓碟</button>
+            <button class="opt-btn active" onclick="setDisc('goldwave', '金心浪花浮動碟', 4500, this)">金心浪花碟</button>
+            <button class="opt-btn" onclick="setDisc('drilled', '打孔競技浮動碟', 5200, this)">打孔競技碟</button>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">前／後掛瓶避震器</div>
+          <div class="pill-grid-2">
+            <button class="opt-btn" onclick="setShock('stock', '原廠黑避震', 0, this)">原廠黑彈簧</button>
+            <button class="opt-btn active" onclick="setShock('ohlins', 'Öhlins 黃彈簧金瓶', 18500, this)">Öhlins 黃彈簧金瓶</button>
+            <button class="opt-btn" onclick="setShock('rpm', 'RPM 陽極紫紅掛瓶', 9800, this)">RPM 紫紅掛瓶</button>
+            <button class="opt-btn" onclick="setShock('ti', '彩鈦漸層掛瓶避震', 13600, this)">彩鈦漸層掛瓶</button>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">改裝排氣管套件</div>
+          <div class="pill-grid-2">
+            <button class="opt-btn" onclick="setExhaust('stock', '原廠鍍鉻管', 0, this)">原廠鍍鉻管</button>
+            <button class="opt-btn active" onclick="setExhaust('akrapovic', '蠍子碳纖維管', 13000, this)">Akrapovič 蠍子碳纖</button>
+            <button class="opt-btn" onclick="setExhaust('polini', 'Polini 運動斜口管', 9500, this)">Polini 運動斜口</button>
+            <button class="opt-btn" onclick="setExhaust('ti', '手工藍紫金燒鈦管', 16800, this)">手工藍紫金燒鈦</button>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">鍛造輪框 ＆ 胎邊</div>
+          <div class="pill-grid-3" style="margin-bottom:6px;">
+            <button class="opt-btn" onclick="setRim('silver', '經典銀框', 0, this)">經典銀框</button>
+            <button class="opt-btn active" onclick="setRim('black', '黑化鍛造框', 5600, this)">黑化鍛造框</button>
+            <button class="opt-btn" onclick="setRim('rainbow', '炫彩電鍍框', 7800, this)">炫彩電鍍框</button>
+          </div>
+          <div class="pill-grid-3">
+            <button class="opt-btn active" onclick="setTire('white', this)">復古白邊胎</button>
+            <button class="opt-btn" onclick="setTire('black', this)">純黑熱熔胎</button>
+            <button class="opt-btn" onclick="setTire('neon', this)">霓虹反光邊</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Mirrors, Trim, Windshield & Pride Gear -->
+      <div id="pane-exterior" class="tab-pane">
+        <div class="sec-card">
+          <div class="sec-title">4 款改裝後照鏡 <span class="sub">即時切換 3D 鏡組</span></div>
+          <div class="pill-grid-2">
+            <button class="opt-btn" onclick="setMirror('round_chrome', '圓形鍍鉻長鏡', 0, this)">圓形鍍鉻長鏡</button>
+            <button class="opt-btn" onclick="setMirror('horn_black', '黑化牛角刀鋒鏡', 2400, this)">黑化牛角刀鋒</button>
+            <button class="opt-btn active" onclick="setMirror('bar_end', '復古圓形端子鏡', 3200, this)">復古端子鏡 Bar-End</button>
+            <button class="opt-btn" onclick="setMirror('hex_ti', '彩鈦陽極六角鏡', 3800, this)">彩鈦陽極六角</button>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">全車飾條色系 ＆ 拉桿握把</div>
+          <div class="pill-grid-4" style="margin-bottom:6px;">
+            <button class="opt-btn active" onclick="setTrim('chrome', '亮銀鍍鉻', 0, this)">鍍鉻</button>
+            <button class="opt-btn" onclick="setTrim('black', '全車黑化', 3500, this)">黑化</button>
+            <button class="opt-btn" onclick="setTrim('titanium', '彩鈦燒色', 5200, this)">彩鈦</button>
+            <button class="opt-btn" onclick="setTrim('gold', '奢華亮金', 4800, this)">亮金</button>
+          </div>
+          <div class="pill-grid-3">
+            <button class="opt-btn" onclick="setGrip('stock', this)">原廠拉桿</button>
+            <button class="opt-btn active" onclick="setGrip('redgold', this)">紅金 CNC 拉桿</button>
+            <button class="opt-btn" onclick="setGrip('purple', this)">粉紫陽極握把</button>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">風鏡、後貨架 ＆ 酷兒貼紙</div>
+          <div class="pill-grid-3" style="margin-bottom:6px;">
+            <button class="opt-btn" onclick="setWindshield('none', '無風鏡', 0, this)">無風鏡</button>
+            <button class="opt-btn active" onclick="setWindshield('smoke', '燻黑短風鏡', 2800, this)">燻黑短風鏡</button>
+            <button class="opt-btn" onclick="setWindshield('tall', '透明長風鏡', 3400, this)">透明長風鏡</button>
+          </div>
+          <div class="pill-grid-4" style="margin-bottom:6px;">
+            <button class="opt-btn active" onclick="setRack('flag', '飄揚彩虹旗', this)">🏳️‍🌈 彩虹旗</button>
+            <button class="opt-btn" onclick="setRack('case', '復古皮箱', this)">🧳 皮箱</button>
+            <button class="opt-btn" onclick="setRack('basket', '向日葵籃', this)">🌻 花籃</button>
+            <button class="opt-btn" onclick="setRack('none', '無貨架', this)">無配件</button>
+          </div>
+          <div class="pill-grid-4">
+            <button class="opt-btn active" onclick="setSticker('LOVE WINS', this)">LOVE WINS</button>
+            <button class="opt-btn" onclick="setSticker('PROUD', this)">PROUD</button>
+            <button class="opt-btn" onclick="setSticker('TAIPEI PRIDE', this)">TAIPEI</button>
+            <button class="opt-btn" onclick="setSticker('RIDE FREE', this)">RIDE FREE</button>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">保桿、魚眼大燈 ＆ 底盤霓虹</div>
+          <div class="toggle-row on" onclick="togglePart('crashbar', this)">
+            <span>✨ 車體前後防撞保桿</span><span class="toggle-pill">ON</span>
+          </div>
+          <div class="toggle-row on" onclick="togglePart('headlight', this)">
+            <span>💡 LED 魚眼頭燈光束</span><span class="toggle-pill">ON</span>
+          </div>
+          <div class="pill-grid-3" style="margin-top:6px;">
+            <button class="opt-btn active" onclick="setUnderglow('rainbow', this)">🌈 彩虹底燈</button>
+            <button class="opt-btn" onclick="setUnderglow('#ff4d8d', this)">💖 霓虹粉</button>
+            <button class="opt-btn" onclick="setUnderglow('off', this)">關閉底燈</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Stage & Public Spec Sheet -->
+      <div id="pane-spec" class="tab-pane">
+        <div class="sec-card">
+          <div class="sec-title">3D 彩虹展間舞台</div>
+          <div class="stage-card active" onclick="setShowroom('ximen', this)">
+            <strong>🌃 西門紅樓霓虹夜</strong>
+            <p>深紫夜幕＋霓虹粉青燈柱，反射卡鉗與烤漆高光。</p>
+          </div>
+          <div class="stage-card" onclick="setShowroom('crosswalk', this)">
+            <strong>🏳️‍🌈 市政府彩虹斑馬線</strong>
+            <p>台北經典六色彩虹斑馬線搬進 3D 展台地板。</p>
+          </div>
+          <div class="stage-card" onclick="setShowroom('sunset', this)">
+            <strong>🌅 粉紫日落海濱</strong>
+            <p>橘粉紫暮光背景搭配暖金側逆光。</p>
+          </div>
+          <div class="stage-card" onclick="setShowroom('studio', this)">
+            <strong>📸 潮流白棚攝影室</strong>
+            <p>純白棚拍光線，檢視懸吊與車殼細節最清晰。</p>
+          </div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-title">玩家自訂車尾牌照 <span class="sub">即時印在 3D 車尾</span></div>
+          <input class="plate-input" id="plateInput" maxlength="10" value="PRIDE-946" oninput="updatePlate(this.value)" />
+        </div>
+
+        <div class="spec-sheet">
+          <div class="pride-stripe"></div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:12.5px;">📋 改裝規格清單 BUILD SPEC</strong>
+            <span style="font-family:var(--mono); font-size:11px; color:#38bdf8;" id="specPlate">PRIDE-946</span>
+          </div>
+          <div class="spec-grid">
+            <div><span>MODEL</span><strong id="spModel">Sprint 150</strong></div>
+            <div><span>CALIPER / DISC</span><strong id="spBrake">Brembo 紅 / 浪花碟</strong></div>
+            <div><span>SUSPENSION</span><strong id="spShock">Öhlins 黃彈簧金瓶</strong></div>
+            <div><span>EXHAUST</span><strong id="spExhaust">蠍子碳纖維管</strong></div>
+            <div><span>MIRROR / SCREEN</span><strong id="spMirror">端子鏡 / 燻黑短風鏡</strong></div>
+            <div><span>PAINT / STAGE</span><strong id="spPaint">經典彩虹 / 西門紅樓</strong></div>
+          </div>
+          <div class="price-row">
+            <span>預估改裝總預算</span>
+            <strong id="totalPriceOut">NT$ 42,800</strong>
+          </div>
+          <button class="save-btn" onclick="downloadSnap()">📸 儲存 3D 改裝照 PNG</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const state = {
+      model: 'sprint', modelLabel: 'Sprint 150',
+      livery: 'rainbow', liveryLabel: '經典六色彩虹',
+      finish: 'gloss',
+      caliper: 'brembo_red', caliperLabel: 'Brembo 競技紅對四', caliperPrice: 6800,
+      disc: 'goldwave', discLabel: '金心浪花碟', discPrice: 4500,
+      shock: 'ohlins', shockLabel: 'Öhlins 黃彈簧金瓶', shockPrice: 18500,
+      exhaust: 'akrapovic', exhaustLabel: '蠍子碳纖維管', exhaustPrice: 13000,
+      rim: 'black', rimPrice: 5600,
+      tire: 'white',
+      mirror: 'bar_end', mirrorLabel: '端子鏡', mirrorPrice: 3200,
+      trim: 'chrome', trimPrice: 0,
+      windshield: 'smoke', wsLabel: '燻黑短風鏡', wsPrice: 2800,
+      rack: 'flag',
+      sticker: 'LOVE WINS',
+      crashbar: true,
+      headlight: true,
+      underglow: 'rainbow',
+      showroom: 'ximen', showroomLabel: '西門紅樓',
+      plate: 'PRIDE-946',
+      autoSpin: true
+    };
+
+    const liveries = {
+      rainbow: { label: '經典六色彩虹', colors: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'] },
+      lesbian: { label: '日落粉橘紫', colors: ['#d52d00', '#ef7627', '#ff9a56', '#ffffff', '#d162a4', '#a30262'] },
+      bi:      { label: '粉紫藍霓虹', colors: ['#d60270', '#d60270', '#9b4f96', '#0038a8', '#0038a8'] },
+      trans:   { label: '糖果粉藍白', colors: ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'] },
+      holo:    { label: '極光變色龍', colors: ['#22d3ee', '#a855f7', '#ec4899', '#fde047', '#34d399'] },
+      mint:    { label: '義式薄荷綠', colors: ['#43b398', '#56c7ac', '#38a188'] }
+    };
+
+    // Three.js Init
+    const canvas = document.getElementById('canvas3d');
+    const stageWrap = canvas.parentElement;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(stageWrap.clientWidth, stageWrap.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0c0816');
+    scene.fog = new THREE.Fog('#0c0816', 8, 22);
+
+    const camera = new THREE.PerspectiveCamera(40, stageWrap.clientWidth / stageWrap.clientHeight, 0.1, 100);
+    camera.position.set(3.25, 1.72, 3.55);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 0.68, 0);
+    controls.minDistance = 1.25;
+    controls.maxDistance = 7.5;
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
+
+    // Lights
+    const hemiLight = new THREE.HemisphereLight('#c4b5fd', '#1e1b4b', 0.95);
+    scene.add(hemiLight);
+    const keyLight = new THREE.DirectionalLight('#fff5eb', 2.2);
+    keyLight.position.set(4, 6.5, 4);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+    const frontFill = new THREE.DirectionalLight('#e0f2fe', 0.95);
+    frontFill.position.set(3, 1.5, 5);
+    scene.add(frontFill);
+    const rimPink = new THREE.PointLight('#ff3b8d', 4.5, 12);
+    rimPink.position.set(-3.2, 2.2, -2.5);
+    scene.add(rimPink);
+    const rimCyan = new THREE.PointLight('#22d3ee', 4.0, 12);
+    rimCyan.position.set(3.2, 2.0, -2.8);
+    scene.add(rimCyan);
+    const underLight = new THREE.PointLight('#ff4d8d', 2.6, 3.5);
+    underLight.position.set(0, 0.16, 0);
+    scene.add(underLight);
+
+    // Stage
+    const stageGroup = new THREE.Group();
+    scene.add(stageGroup);
+    const floorMat = new THREE.MeshStandardMaterial({ color: '#141022', roughness: 0.25, metalness: 0.55 });
+    const floorMesh = new THREE.Mesh(new THREE.CircleGeometry(7.5, 64), floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.receiveShadow = true;
+    stageGroup.add(floorMesh);
+
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#ff4d8d', side: THREE.DoubleSide });
+    const ringMesh = new THREE.Mesh(new THREE.RingGeometry(1.72, 1.80, 64), ringMat);
+    ringMesh.rotation.x = -Math.PI / 2;
+    ringMesh.position.y = 0.004;
+    stageGroup.add(ringMesh);
+
+    const pillarsGroup = new THREE.Group();
+    ['#ff3b8d', '#22d3ee', '#a855f7', '#ff8a3d'].forEach((col, i) => {
+      const ang = -Math.PI * 0.78 + i * 0.48;
+      const pMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3.6, 16), new THREE.MeshBasicMaterial({ color: col }));
+      pMesh.position.set(Math.cos(ang) * 4.2, 1.8, Math.sin(ang) * 4.2);
+      pillarsGroup.add(pMesh);
+    });
+    stageGroup.add(pillarsGroup);
+
+    function makeCrosswalkTexture() {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#242936'; ctx.fillRect(0, 0, 1024, 1024);
+      const stripes = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'];
+      const w = 1024 / 6;
+      stripes.forEach((col, i) => { ctx.fillStyle = col; ctx.globalAlpha = 0.88; ctx.fillRect(i * w + 10, 140, w - 20, 744); });
+      ctx.globalAlpha = 0.95; ctx.fillStyle = '#ffffff'; ctx.font = 'bold 54px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('TAIPEI PRIDE', 512, 955);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+    }
+    const crosswalkTex = makeCrosswalkTexture();
+
+    function makePaintTexture(colors) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 512, 512);
+      colors.forEach((col, idx) => g.addColorStop(idx / Math.max(1, colors.length - 1), col));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+    }
+
+    function makeTiTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 256, 0);
+      g.addColorStop(0, '#eab308'); g.addColorStop(0.45, '#a855f7'); g.addColorStop(0.75, '#3b82f6'); g.addColorStop(1, '#22d3ee');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 64);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+    }
+    const tiTex = makeTiTexture();
+
+    // Shared Materials
+    const paintMat = new THREE.MeshPhysicalMaterial({ map: makePaintTexture(liveries.rainbow.colors), roughness: 0.14, metalness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.08 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.94, roughness: 0.12 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: '#18181b', metalness: 0.85, roughness: 0.22 });
+    const darkRubberMat = new THREE.MeshStandardMaterial({ color: '#141418', roughness: 0.85, metalness: 0.05 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 });
+    const saddleMat = new THREE.MeshStandardMaterial({ color: '#8b4e2b', roughness: 0.62 });
+    const caliperMat = new THREE.MeshPhysicalMaterial({ color: '#dc2626', metalness: 0.55, roughness: 0.2, clearcoat: 0.9 });
+    const discOuterMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.9, roughness: 0.2 });
+    const discInnerMat = new THREE.MeshStandardMaterial({ color: '#eab308', metalness: 0.85, roughness: 0.22 });
+    const springMat = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.45, roughness: 0.3 });
+    const reservoirMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', metalness: 0.9, roughness: 0.18 });
+    const leverMat = new THREE.MeshStandardMaterial({ color: '#ef4444', metalness: 0.85, roughness: 0.2 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.8 });
+    const underglowMat = new THREE.MeshBasicMaterial({ color: '#ff4d8d' });
+
+    const vespa = new THREE.Group();
+    scene.add(vespa);
+
+    // Wheels
+    function createWheel(xPos) {
+      const wg = new THREE.Group();
+      wg.position.set(xPos, 0.30, 0);
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.082, 20, 44), darkRubberMat);
+      tire.castShadow = true;
+      wg.add(tire);
+      const wallL = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.025, 12, 40), wallMat);
+      wallL.position.z = 0.068;
+      const wallR = wallL.clone(); wallR.position.z = -0.068;
+      wg.add(wallL, wallR);
+      const rimRing = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.10, 24), rimMat);
+      rimRing.rotation.x = Math.PI / 2;
+      wg.add(rimRing);
+      // 5 twin spokes
+      for (let i = 0; i < 5; i++) {
+        const sp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.024, 0.115), rimMat);
+        sp.rotation.z = (i * Math.PI) / 5;
+        wg.add(sp);
+      }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.13, 16), trimMat);
+      hub.rotation.x = Math.PI / 2;
+      wg.add(hub);
+      return { wg, wallL, wallR };
+    }
+    const rearWheel = createWheel(-0.62);
+    const frontWheel = createWheel(0.76);
+    vespa.add(rearWheel.wg, frontWheel.wg);
+
+    // Front Brake Disc + Caliper + Suspension (Clearly visible at +Z side of front wheel)
+    const brakeGroup = new THREE.Group();
+    brakeGroup.position.set(0.76, 0.30, 0.095);
+
+    const discOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.142, 0.142, 0.012, 32), discOuterMat);
+    discOuter.rotation.x = Math.PI / 2;
+    const discInner = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.015, 20), discInnerMat);
+    discInner.rotation.x = Math.PI / 2;
+    brakeGroup.add(discOuter, discInner);
+
+    // Wave notches around disc
+    const waveTeeth = new THREE.Group();
+    for (let i = 0; i < 12; i++) {
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.022, 0.013), discOuterMat);
+      const a = (i / 12) * Math.PI * 2;
+      tooth.position.set(Math.cos(a) * 0.142, Math.sin(a) * 0.142, 0);
+      tooth.rotation.z = a;
+      waveTeeth.add(tooth);
+    }
+    brakeGroup.add(waveTeeth);
+
+    // Drill holes decoration
+    const drillGroup = new THREE.Group();
+    drillGroup.visible = false;
+    for (let i = 0; i < 16; i++) {
+      const h = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.016, 8), darkRubberMat);
+      h.rotation.x = Math.PI / 2;
+      const a = (i / 16) * Math.PI * 2;
+      h.position.set(Math.cos(a) * 0.118, Math.sin(a) * 0.118, 0);
+      drillGroup.add(h);
+    }
+    brakeGroup.add(drillGroup);
+
+    // Radial 4-Piston Caliper Body
+    const caliperGroup = new THREE.Group();
+    caliperGroup.position.set(-0.088, -0.072, 0.016);
+    caliperGroup.rotation.z = -0.65;
+    const calBody = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.058, 0.046), caliperMat);
+    const calPiston1 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.052, 16), trimMat);
+    calPiston1.rotation.x = Math.PI / 2;
+    calPiston1.position.x = -0.018;
+    const calPiston2 = calPiston1.clone();
+    calPiston2.position.x = 0.018;
+    caliperGroup.add(calBody, calPiston1, calPiston2);
+    brakeGroup.add(caliperGroup);
+    vespa.add(brakeGroup);
+
+    // Front & Rear Shock Absorbers (Springs + Piggyback Reservoir)
+    function createShock(x, y, z, rotZ, scaleVal = 1) {
+      const sg = new THREE.Group();
+      sg.position.set(x, y, z);
+      sg.rotation.z = rotZ;
+      sg.scale.setScalar(scaleVal);
+      const damper = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.28, 12), trimMat);
+      sg.add(damper);
+      for (let i = -4; i <= 4; i++) {
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.008, 8, 16), springMat);
+        coil.rotation.x = Math.PI / 2;
+        coil.position.y = i * 0.022;
+        sg.add(coil);
+      }
+      const res = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 14), reservoirMat);
+      res.position.set(-0.042, 0.05, 0.022);
+      sg.add(res);
+      return sg;
+    }
+    const frontShock = createShock(0.73, 0.36, 0.132, 0.22, 0.78);
+    const rearShockL = createShock(-0.56, 0.45, 0.24, -0.18, 1.0);
+    const rearShockR = createShock(-0.56, 0.45, -0.24, -0.18, 1.0);
+    rearShockR.visible = false; // GTS double shock
+    vespa.add(frontShock, rearShockL, rearShockR);
+
+    // Body Variants (5 models!)
+    // Main Rear Body Group
+    const rearBodyGroup = new THREE.Group();
+    const rearBody = new THREE.Mesh(new THREE.SphereGeometry(0.37, 36, 28), paintMat);
+    rearBody.scale.set(1.48, 0.82, 0.86);
+    rearBody.position.set(-0.56, 0.57, 0);
+    rearBody.castShadow = true;
+    rearBodyGroup.add(rearBody);
+
+    const cowls = [];
+    [-0.19, 0.19].forEach(z => {
+      const cowl = new THREE.Mesh(new THREE.SphereGeometry(0.27, 28, 22), paintMat);
+      cowl.scale.set(1.55, 0.72, 0.45);
+      cowl.position.set(-0.55, 0.54, z);
+      cowl.castShadow = true;
+      rearBodyGroup.add(cowl);
+      cowls.push(cowl);
+    });
+    vespa.add(rearBodyGroup);
+
+    // GTS Shark Gills
+    const gtsGills = new THREE.Group();
+    gtsGills.visible = false;
+    [-0.31, 0.31].forEach(z => {
+      for (let i = 0; i < 3; i++) {
+        const gill = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.014, 0.025), trimMat);
+        gill.position.set(-0.46 - i * 0.05, 0.58 - i * 0.035, z);
+        gill.rotation.z = 0.25;
+        gtsGills.add(gill);
+      }
+    });
+    vespa.add(gtsGills);
+
+    // PX Square Boxy Cowls + Side Spare Wheel
+    const pxGroup = new THREE.Group();
+    pxGroup.visible = false;
+    [-0.22, 0.22].forEach(z => {
+      const boxCowl = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.30, 0.16), paintMat);
+      boxCowl.position.set(-0.57, 0.52, z);
+      pxGroup.add(boxCowl);
+    });
+    const spareTire = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.065, 16, 32), darkRubberMat);
+    spareTire.position.set(-0.55, 0.52, -0.30);
+    pxGroup.add(spareTire);
+    vespa.add(pxGroup);
+
+    // Floorboard & Spine
+    const floorboard = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.07, 0.46), paintMat);
+    floorboard.position.set(0.06, 0.29, 0);
+    vespa.add(floorboard);
+    const floorMats = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.015, 0.36), darkRubberMat);
+    floorMats.position.set(0.05, 0.33, 0);
+    vespa.add(floorMats);
+    const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.65, 20), paintMat);
+    tunnel.rotation.z = Math.PI / 2;
+    tunnel.position.set(0.06, 0.35, 0);
+    vespa.add(tunnel);
+
+    // Front Legshield & Tie
+    const shieldGroup = new THREE.Group();
+    shieldGroup.position.set(0.51, 0.68, 0);
+    shieldGroup.rotation.z = 0.28;
+    const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.78, 28, 1, false, -Math.PI * 0.46, Math.PI * 0.92), paintMat);
+    shield.rotation.y = Math.PI / 2;
+    shield.scale.set(1, 1, 0.68);
+    shieldGroup.add(shield);
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.42, 0.075), trimMat);
+    tie.position.set(0.18, 0.02, 0);
+    shieldGroup.add(tie);
+    vespa.add(shieldGroup);
+
+    // Front Sticker
+    function makeStickerTex(txt) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#140f24'; ctx.fillRect(0, 0, 256, 96);
+      const grad = ctx.createLinearGradient(0, 0, 256, 0);
+      grad.addColorStop(0, '#ff4d8d'); grad.addColorStop(0.5, '#facc15'); grad.addColorStop(1, '#22d3ee');
+      ctx.strokeStyle = grad; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 244, 84);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, 128, 50);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+    const stickerMat = new THREE.MeshBasicMaterial({ map: makeStickerTex('LOVE WINS') });
+    const stickerPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.095), stickerMat);
+    stickerPlate.position.set(0.71, 0.76, 0);
+    stickerPlate.rotation.y = Math.PI / 2;
+    stickerPlate.rotation.x = -0.28;
+    vespa.add(stickerPlate);
+
+    // Front Fork & Mudguard
+    const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.62, 14), trimMat);
+    fork.position.set(0.69, 0.56, 0); fork.rotation.z = 0.25;
+    vespa.add(fork);
+    const fender = new THREE.Mesh(new THREE.SphereGeometry(0.26, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), paintMat);
+    fender.scale.set(1.15, 0.75, 0.65); fender.position.set(0.75, 0.41, 0); fender.rotation.z = -0.22;
+    vespa.add(fender);
+
+    // Saddles: Standard vs 946 Floating Cantilever Saddle
+    const stdSaddle = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.44, 12, 24), saddleMat);
+    stdSaddle.rotation.z = Math.PI / 2; stdSaddle.scale.set(0.65, 1, 1.12);
+    stdSaddle.position.set(-0.36, 0.87, 0);
+    vespa.add(stdSaddle);
+
+    const v946Saddle = new THREE.Group();
+    v946Saddle.visible = false;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.16), trimMat);
+    arm.position.set(-0.26, 0.76, 0); arm.rotation.z = 0.52;
+    const floatSeat = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.34, 10, 20), saddleMat);
+    floatSeat.rotation.z = Math.PI / 2; floatSeat.scale.set(0.52, 1, 1.08);
+    floatSeat.position.set(-0.36, 0.89, 0);
+    v946Saddle.add(arm, floatSeat);
+    vespa.add(v946Saddle);
+
+    // Handlebar, Levers & Grips
+    const headCowl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 18), paintMat);
+    headCowl.scale.set(1.05, 0.85, 1.35); headCowl.position.set(0.56, 1.15, 0);
+    vespa.add(headCowl);
+
+    const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.64, 16), trimMat);
+    handlebar.rotation.x = Math.PI / 2; handlebar.position.set(0.52, 1.15, 0);
+    vespa.add(handlebar);
+
+    [-0.28, 0.28].forEach(z => {
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.13, 14), gripMat);
+      grip.rotation.x = Math.PI / 2; grip.position.set(0.52, 1.15, z);
+      vespa.add(grip);
+
+      const lever = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.015, 0.13), leverMat);
+      lever.position.set(0.57, 1.14, z * 0.94);
+      lever.rotation.y = z > 0 ? 0.18 : -0.18;
+      vespa.add(lever);
+    });
+
+    // Headlight Variants: Round vs Hexagonal (Sprint)
+    const headRoundGroup = new THREE.Group();
+    const bezelR = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.016, 12, 28), trimMat);
+    bezelR.rotation.y = Math.PI / 2; bezelR.position.set(0.68, 1.15, 0);
+    const lensMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
+    const lensR = new THREE.Mesh(new THREE.CircleGeometry(0.09, 24), lensMat);
+    lensR.rotation.y = Math.PI / 2; lensR.position.set(0.686, 1.15, 0);
+    headRoundGroup.add(bezelR, lensR);
+    vespa.add(headRoundGroup);
+
+    const headHexGroup = new THREE.Group();
+    const hexBody = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.04, 6), trimMat);
+    hexBody.rotation.z = Math.PI / 2; hexBody.position.set(0.68, 1.15, 0);
+    const hexLens = new THREE.Mesh(new THREE.CircleGeometry(0.088, 6), lensMat);
+    hexLens.rotation.y = Math.PI / 2; hexLens.position.set(0.702, 1.15, 0);
+    headHexGroup.add(hexBody, hexLens);
+    vespa.add(headHexGroup);
+    // Sprint default -> hex active
+    headRoundGroup.visible = false; headHexGroup.visible = true;
+
+    const beamConeMat = new THREE.MeshBasicMaterial({ color: '#fef08a', transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide });
+    const beamCone = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.2, 24, 1, true), beamConeMat);
+    beamCone.rotation.z = Math.PI / 2; beamCone.position.set(1.78, 1.05, 0);
+    vespa.add(beamCone);
+
+    // 4 Mirror Sets
+    const mirrorSets = {
+      round_chrome: new THREE.Group(),
+      horn_black: new THREE.Group(),
+      bar_end: new THREE.Group(),
+      hex_ti: new THREE.Group()
+    };
+    [-1, 1].forEach(side => {
+      // 1. Round Chrome Long
+      const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.24, 10), trimMat);
+      s1.position.set(0.52, 1.27, side * 0.24); s1.rotation.x = side * 0.25;
+      const m1 = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.018, 20), trimMat);
+      m1.rotation.z = Math.PI / 2; m1.position.set(0.52, 1.38, side * 0.29);
+      mirrorSets.round_chrome.add(s1, m1);
+
+      // 2. Horn Black Blade
+      const s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.14, 8), darkRubberMat);
+      s2.position.set(0.52, 1.21, side * 0.27); s2.rotation.x = side * 0.55;
+      const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.055, 0.12), darkRubberMat);
+      m2.position.set(0.50, 1.26, side * 0.34); m2.rotation.x = side * 0.15;
+      mirrorSets.horn_black.add(s2, m2);
+
+      // 3. Bar-End Mirrors (at handlebar tips)
+      const s3 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 10), trimMat);
+      s3.rotation.x = Math.PI / 2; s3.position.set(0.52, 1.15, side * 0.35);
+      const m3 = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.02, 20), darkRubberMat);
+      m3.rotation.z = Math.PI / 2; m3.position.set(0.50, 1.21, side * 0.37);
+      mirrorSets.bar_end.add(s3, m3);
+
+      // 4. Hex Titanium Mirrors
+      const tiMatM = new THREE.MeshStandardMaterial({ map: tiTex, metalness: 0.85, roughness: 0.2 });
+      const s4 = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.17, 10), tiMatM);
+      s4.position.set(0.52, 1.23, side * 0.26); s4.rotation.x = side * 0.35;
+      const m4 = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.02, 6), tiMatM);
+      m4.rotation.z = Math.PI / 2; m4.position.set(0.51, 1.31, side * 0.32);
+      mirrorSets.hex_ti.add(s4, m4);
+    });
+    Object.entries(mirrorSets).forEach(([k, g]) => { g.visible = (k === 'bar_end'); vespa.add(g); });
+
+    // 4 Exhaust Systems (Right side +Z)
+    const exhaustSets = {
+      stock: new THREE.Group(),
+      akrapovic: new THREE.Group(),
+      polini: new THREE.Group(),
+      ti: new THREE.Group()
+    };
+    const carbonMat = new THREE.MeshStandardMaterial({ color: '#27272a', roughness: 0.35, metalness: 0.45 });
+    const tiPipeMat = new THREE.MeshStandardMaterial({ map: tiTex, metalness: 0.88, roughness: 0.16 });
+
+    // Stock
+    const exS1 = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.42, 12), trimMat);
+    exS1.rotation.z = Math.PI / 2; exS1.position.set(-0.62, 0.24, 0.21);
+    const exS2 = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.34, 16), trimMat);
+    exS2.rotation.z = Math.PI / 2; exS2.position.set(-0.82, 0.25, 0.21);
+    exhaustSets.stock.add(exS1, exS2);
+
+    // Akrapovic Carbon
+    const exA1 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.38, 12), trimMat);
+    exA1.rotation.z = Math.PI / 2; exA1.position.set(-0.60, 0.24, 0.22);
+    const exA2 = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.42, 6), carbonMat);
+    exA2.rotation.z = Math.PI / 2 - 0.16; exA2.position.set(-0.85, 0.30, 0.23);
+    const exA3 = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.056, 0.08, 6), darkRubberMat);
+    exA3.rotation.z = Math.PI / 2 - 0.16; exA3.position.set(-1.05, 0.33, 0.23);
+    exhaustSets.akrapovic.add(exA1, exA2, exA3);
+
+    // Polini Sport
+    const exP1 = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.45, 14), darkRubberMat);
+    exP1.rotation.z = Math.PI / 2 - 0.28; exP1.position.set(-0.75, 0.29, 0.22);
+    const exP2 = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.26, 16), new THREE.MeshStandardMaterial({ color: '#38bdf8', metalness: 0.7, roughness: 0.2 }));
+    exP2.rotation.z = Math.PI / 2 - 0.28; exP2.position.set(-0.92, 0.34, 0.22);
+    exhaustSets.polini.add(exP1, exP2);
+
+    // Hand-burnt Titanium
+    const exT1 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.40, 14), tiPipeMat);
+    exT1.rotation.z = Math.PI / 2 - 0.12; exT1.position.set(-0.63, 0.25, 0.22);
+    const exT2 = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.048, 0.40, 20), tiPipeMat);
+    exT2.rotation.z = Math.PI / 2 - 0.18; exT2.position.set(-0.88, 0.30, 0.23);
+    exhaustSets.ti.add(exT1, exT2);
+
+    Object.entries(exhaustSets).forEach(([k, g]) => { g.visible = (k === 'akrapovic'); vespa.add(g); });
+
+    // Underglow Neon
+    const underglowBars = [];
+    [-0.18, 0.18].forEach(z => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.022, 0.03), underglowMat);
+      bar.position.set(0.05, 0.23, z);
+      vespa.add(bar);
+      underglowBars.push(bar);
+    });
+
+    // Windshields (none, smoke flyscreen, tall clear)
+    const wsSmoke = new THREE.Group();
+    const wsSmokeMat = new THREE.MeshPhysicalMaterial({ color: '#1e293b', transparent: true, opacity: 0.65, roughness: 0.08, side: THREE.DoubleSide });
+    const wsSmokeMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.20, 20, 1, true, -Math.PI * 0.34, Math.PI * 0.68), wsSmokeMat);
+    wsSmokeMesh.rotation.y = Math.PI / 2; wsSmokeMesh.rotation.z = -0.18; wsSmokeMesh.position.set(0.50, 1.31, 0);
+    wsSmoke.add(wsSmokeMesh);
+    vespa.add(wsSmoke);
+
+    const wsTall = new THREE.Group(); wsTall.visible = false;
+    const wsTallMat = new THREE.MeshPhysicalMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.34, roughness: 0.05, side: THREE.DoubleSide });
+    const wsTallMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.38, 24, 1, true, -Math.PI * 0.34, Math.PI * 0.68), wsTallMat);
+    wsTallMesh.rotation.y = Math.PI / 2; wsTallMesh.rotation.z = -0.14; wsTallMesh.position.set(0.47, 1.39, 0);
+    wsTall.add(wsTallMesh);
+    vespa.add(wsTall);
+
+    // Crash bars
+    const crashbarGroup = new THREE.Group();
+    [-0.25, 0.25].forEach(z => {
+      const g = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.014, 10, 28, Math.PI * 1.1), trimMat);
+      g.rotation.y = Math.PI / 2; g.position.set(-0.55, 0.54, z * 1.25);
+      crashbarGroup.add(g);
+    });
+    const fg = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.014, 10, 28, Math.PI), trimMat);
+    fg.rotation.x = Math.PI / 2; fg.rotation.z = -Math.PI / 2; fg.position.set(0.54, 0.42, 0);
+    crashbarGroup.add(fg);
+    vespa.add(crashbarGroup);
+
+    // Rear License Plate (Customizable!)
+    function makePlateTex(txt) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 256, 128);
+      const grad = ctx.createLinearGradient(0, 0, 256, 0);
+      grad.addColorStop(0, '#e40303'); grad.addColorStop(0.5, '#ffed00'); grad.addColorStop(1, '#732982');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 256, 18);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6; ctx.strokeRect(4, 4, 248, 120);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 42px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt || 'PRIDE-946', 128, 74);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+    const plateMat = new THREE.MeshBasicMaterial({ map: makePlateTex('PRIDE-946'), side: THREE.DoubleSide });
+    const plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.13), plateMat);
+    plateMesh.position.set(-1.25, 0.48, 0);
+    plateMesh.rotation.y = -Math.PI / 2;
+    vespa.add(plateMesh);
+
+    // Rear Rack & Accessories
+    const rackGroup = new THREE.Group();
+    const rackFrame = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.024, 0.26), trimMat);
+    rackFrame.position.set(-0.92, 0.84, 0);
+    rackGroup.add(rackFrame);
+
+    const flagGroup = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.70, 10), trimMat);
+    pole.position.set(-0.96, 1.18, 0.10);
+    flagGroup.add(pole);
+    const flagGeo = new THREE.PlaneGeometry(0.46, 0.30, 18, 6);
+    const fCanvas = document.createElement('canvas'); fCanvas.width = 256; fCanvas.height = 192;
+    const fctx = fCanvas.getContext('2d');
+    ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((col, i) => { fctx.fillStyle = col; fctx.fillRect(0, i * 32, 256, 32); });
+    const flagTex = new THREE.CanvasTexture(fCanvas); flagTex.colorSpace = THREE.SRGBColorSpace;
+    const flagMesh = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: 0.6 }));
+    flagMesh.position.set(-1.19, 1.38, 0.10);
+    flagGroup.add(flagMesh);
+    rackGroup.add(flagGroup);
+
+    const caseGroup = new THREE.Group(); caseGroup.visible = false;
+    const suitcase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.32), new THREE.MeshStandardMaterial({ color: '#9c522b', roughness: 0.6 }));
+    suitcase.position.set(-0.94, 0.97, 0);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.25, 0.04), new THREE.MeshStandardMaterial({ color: '#f5c249' }));
+    strap.position.set(-0.94, 0.97, 0.08);
+    caseGroup.add(suitcase, strap);
+    rackGroup.add(caseGroup);
+
+    const basketGroup = new THREE.Group(); basketGroup.visible = false;
+    const basket = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), new THREE.MeshStandardMaterial({ color: '#d99b52', roughness: 0.85 }));
+    basket.position.set(-0.94, 0.96, 0);
+    basketGroup.add(basket);
+    [-0.06, 0.06].forEach((z, idx) => {
+      const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 14), new THREE.MeshStandardMaterial({ color: '#facc15' }));
+      fl.rotation.z = 0.5; fl.position.set(-0.94 + idx * 0.04, 1.13, z);
+      basketGroup.add(fl);
+    });
+    rackGroup.add(basketGroup);
+    vespa.add(rackGroup);
+
+    // Rev Particles
+    const particles = [];
+    const bubbleGeo = new THREE.SphereGeometry(0.068, 14, 14);
+    const bubbleCols = ['#ff3b5c', '#ff8a3d', '#fde047', '#34d399', '#38bdf8', '#a855f7'];
+    function spawnBubbles(count) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: bubbleCols[i % bubbleCols.length], transparent: true, opacity: 0.94 });
+        const m = new THREE.Mesh(bubbleGeo, mat);
+        m.position.set(-1.10 - Math.random() * 0.15, 0.30 + (Math.random() - 0.5) * 0.09, 0.22 + (Math.random() - 0.5) * 0.10);
+        m.scale.setScalar(0.6 + Math.random() * 1.1);
+        m.userData = { vx: -0.025 - Math.random() * 0.025, vy: 0.01 + Math.random() * 0.02, vz: (Math.random() - 0.5) * 0.012, life: 1.0 };
+        vespa.add(m);
+        particles.push(m);
+      }
+    }
+    spawnBubbles(8);
+
+    // Sync Spec Sheet & Budget
+    function syncSpec() {
+      const total = state.caliperPrice + state.discPrice + state.shockPrice + state.exhaustPrice + state.rimPrice + state.mirrorPrice + state.trimPrice + state.wsPrice;
+      const fmt = 'NT$ ' + total.toLocaleString('en-US');
+      document.getElementById('topModelTag').textContent = state.modelLabel;
+      document.getElementById('topPriceTag').textContent = '改裝總額 ' + fmt;
+      document.getElementById('totalPriceOut').textContent = fmt;
+      document.getElementById('spModel').textContent = state.modelLabel;
+      document.getElementById('spBrake').textContent = state.caliperLabel.split(' ')[0] + ' / ' + state.discLabel;
+      document.getElementById('spShock').textContent = state.shockLabel;
+      document.getElementById('spExhaust').textContent = state.exhaustLabel;
+      document.getElementById('spMirror').textContent = state.mirrorLabel + ' / ' + state.wsLabel;
+      document.getElementById('spPaint').textContent = state.liveryLabel + ' / ' + state.showroomLabel;
+      document.getElementById('specPlate').textContent = state.plate;
+    }
+
+    let camTargetPos = null;
+    let camTargetLook = new THREE.Vector3(0, 0.68, 0);
+    window.setCamera = (preset, btn) => {
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (preset === 'brake' || preset === 'rear') vespa.rotation.y = 0;
+      const cfg = {
+        hero:  { pos: [3.25, 1.72, 3.55], look: [0, 0.68, 0] },
+        front: { pos: [2.25, 1.38, 1.45], look: [0.45, 1.02, 0] },
+        brake: { pos: [1.38, 0.48, 1.15], look: [0.72, 0.34, 0.08] },
+        rear:  { pos: [-2.65, 1.25, 2.05], look: [-0.45, 0.62, 0] },
+        top:   { pos: [0.5, 4.3, 2.2], look: [0, 0.5, 0] }
+      }[preset];
+      camTargetPos = new THREE.Vector3(...cfg.pos);
+      camTargetLook.set(...cfg.look);
+    };
+
+    window.switchTab = (id) => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + id));
+    };
+
+    window.setModel = (key, label, btn) => {
+      state.model = key; state.modelLabel = label;
+      btn.parentElement.querySelectorAll('.model-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      // Toggle Headlight (Round vs Hex)
+      headRoundGroup.visible = (key !== 'sprint');
+      headHexGroup.visible = (key === 'sprint');
+
+      // Toggle Saddle (Floating 946 vs Standard)
+      stdSaddle.visible = (key !== 'v946');
+      v946Saddle.visible = (key === 'v946');
+
+      // Toggle Rear Cowls / GTS / PX
+      rearBodyGroup.visible = (key !== 'px');
+      pxGroup.visible = (key === 'px');
+      gtsGills.visible = (key === 'gts');
+      rearShockR.visible = (key === 'gts');
+
+      if (key === 'gts') {
+        rearBodyGroup.scale.set(1.12, 1.06, 1.16);
+      } else if (key === 'v946') {
+        rearBodyGroup.scale.set(1.06, 0.78, 0.86);
+      } else {
+        rearBodyGroup.scale.set(1, 1, 1);
+      }
+      syncSpec();
+    };
+
+    window.setLivery = (key, btn) => {
+      state.livery = key;
+      const liv = liveries[key];
+      state.liveryLabel = liv.label;
+      paintMat.map = makePaintTexture(liv.colors);
+      paintMat.needsUpdate = true;
+      btn.parentElement.querySelectorAll('.livery-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncSpec();
+    };
+
+    window.setFinish = (fin, btn) => {
+      state.finish = fin;
+      if (fin === 'gloss') { paintMat.roughness = 0.14; paintMat.metalness = 0.18; paintMat.clearcoat = 1.0; }
+      else if (fin === 'matte') { paintMat.roughness = 0.68; paintMat.metalness = 0.12; paintMat.clearcoat = 0.1; }
+      else { paintMat.roughness = 0.22; paintMat.metalness = 0.74; paintMat.clearcoat = 0.95; }
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    window.setSaddle = (hex, btn) => {
+      saddleMat.color.set(hex);
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    window.setCaliper = (key, label, price, btn) => {
+      state.caliper = key; state.caliperLabel = label; state.caliperPrice = price;
+      const cols = { stock: '#94a3b8', brembo_red: '#dc2626', brembo_gold: '#eab308', cnc_rainbow: '#a855f7', cnc_pink: '#ec4899' };
+      caliperMat.map = (key === 'cnc_rainbow' ? tiTex : null);
+      caliperMat.color.set(key === 'cnc_rainbow' ? '#ffffff' : cols[key]);
+      caliperMat.needsUpdate = true;
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncSpec();
+    };
+
+    window.setDisc = (key, label, price, btn) => {
+      state.disc = key; state.discLabel = label; state.discPrice = price;
+      waveTeeth.visible = (key === 'goldwave');
+      drillGroup.visible = (key === 'drilled');
+      discInnerMat.color.set(key === 'goldwave' ? '#eab308' : (key === 'drilled' ? '#38bdf8' : '#64748b'));
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncSpec();
+    };
+
+    window.setShock = (key, label, price, btn) => {
+      state.shock = key; state.shockLabel = label; state.shockPrice = price;
+      const sc = { stock: ['#18181b', '#475569'], ohlins: ['#facc15', '#f59e0b'], rpm: ['#e11d48', '#9333ea'], ti: ['#22d3ee', '#a855f7'] }[key];
+      springMat.color.set(sc[0]); reservoirMat.color.set(sc[1]);
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncSpec();
+    };
+
+    window.setExhaust = (key, label, price, btn) => {
+      state.exhaust = key; state.exhaustLabel = label; state.exhaustPrice = price;
+      Object.entries(exhaustSets).forEach(([k, g]) => g.visible = (k === key));
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncSpec();
+    };
+
+    window.setRim = (key, label, price, btn) => {
+      state.rim = key; state.rimPrice = price;
+      rimMat.map = (key === 'rainbow' ? tiTex : null);
+      rimMat.color.set(key === 'black' ? '#18181b' : (key === 'rainbow' ? '#ffffff' : '#cbd5e1'));
+      rimMat.needsUpdate = true;
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncSpec();
+    };
+
+    window.setTire = (mode, btn) => {
+      state.tire = mode;
+      wallMat.color.set(mode === 'white' ? '#f8fafc' : (mode === 'neon' ? '#ff4d8d' : '#18181b'));
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    window.setMirror = (key, label, price, btn) => {
+      state.mirror = key; state.mirrorLabel = label; state.mirrorPrice = price;
+      Object.entries(mirrorSets).forEach(([k, g]) => g.visible = (k === key));
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncSpec();
+    };
+
+    window.setTrim = (key, label, price, btn) => {
+      state.trim = key; state.trimPrice = price;
+      trimMat.map = (key === 'titanium' ? tiTex : null);
+      const cols = { chrome: '#e2e8f0', black: '#1e1e24', titanium: '#ffffff', gold: '#fbbf24' };
+      trimMat.color.set(cols[key]);
+      trimMat.needsUpdate = true;
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncSpec();
+    };
+
+    window.setGrip = (key, btn) => {
+      if (key === 'stock') { leverMat.color.set('#cbd5e1'); gripMat.color.set('#18181b'); }
+      else if (key === 'redgold') { leverMat.color.set('#ef4444'); gripMat.color.set('#eab308'); }
+      else { leverMat.color.set('#c084fc'); gripMat.color.set('#ec4899'); }
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    window.setWindshield = (key, label, price, btn) => {
+      state.windshield = key; state.wsLabel = label; state.wsPrice = price;
+      wsSmoke.visible = (key === 'smoke');
+      wsTall.visible = (key === 'tall');
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncSpec();
+    };
+
+    window.setRack = (mode, label, btn) => {
+      state.rack = mode;
+      rackGroup.visible = (mode !== 'none');
+      flagGroup.visible = (mode === 'flag');
+      caseGroup.visible = (mode === 'case');
+      basketGroup.visible = (mode === 'basket');
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    window.setSticker = (txt, btn) => {
+      state.sticker = txt;
+      stickerMat.map = makeStickerTex(txt); stickerMat.needsUpdate = true;
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    window.togglePart = (part, row) => {
+      state[part] = !state[part];
+      row.classList.toggle('on', state[part]);
+      row.querySelector('.toggle-pill').textContent = state[part] ? 'ON' : 'OFF';
+      crashbarGroup.visible = state.crashbar;
+      beamCone.visible = state.headlight;
+      lensMat.color.set(state.headlight ? '#fef08a' : '#475569');
+    };
+
+    window.setUnderglow = (mode, btn) => {
+      state.underglow = mode;
+      const off = (mode === 'off');
+      underglowBars.forEach(b => b.visible = !off);
+      underLight.visible = !off;
+      if (!off && mode !== 'rainbow') {
+        underglowMat.color.set(mode); underLight.color.set(mode);
+      }
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    window.setShowroom = (stage, card) => {
+      state.showroom = stage;
+      const labels = { ximen: '西門紅樓', crosswalk: '彩虹斑馬線', sunset: '日落海濱', studio: '潮流白棚' };
+      state.showroomLabel = labels[stage];
+      document.querySelectorAll('.stage-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+
+      if (stage === 'ximen') {
+        scene.background.set('#0c0816'); scene.fog.color.set('#0c0816');
+        floorMat.map = null; floorMat.color.set('#141022'); floorMat.roughness = 0.25;
+        pillarsGroup.visible = true; ringMat.color.set('#ff4d8d'); hemiLight.intensity = 0.95;
+      } else if (stage === 'crosswalk') {
+        scene.background.set('#161b30'); scene.fog.color.set('#161b30');
+        floorMat.map = crosswalkTex; floorMat.color.set('#ffffff'); floorMat.roughness = 0.55;
+        pillarsGroup.visible = false; ringMat.color.set('#facc15'); hemiLight.intensity = 1.25;
+      } else if (stage === 'sunset') {
+        scene.background.set('#3b1846'); scene.fog.color.set('#3b1846');
+        floorMat.map = null; floorMat.color.set('#2c1338'); floorMat.roughness = 0.35;
+        pillarsGroup.visible = false; ringMat.color.set('#fb923c'); hemiLight.intensity = 1.15;
+      } else {
+        scene.background.set('#eceef4'); scene.fog.color.set('#eceef4');
+        floorMat.map = null; floorMat.color.set('#e2e6ef'); floorMat.roughness = 0.4;
+        pillarsGroup.visible = false; ringMat.color.set('#a855f7'); hemiLight.intensity = 1.9;
+      }
+      floorMat.needsUpdate = true;
+      syncSpec();
+    };
+
+    window.updatePlate = (val) => {
+      state.plate = (val || 'PRIDE-946').toUpperCase();
+      plateMat.map = makePlateTex(state.plate); plateMat.needsUpdate = true;
+      syncSpec();
+    };
+
+    let revShake = 0;
+    window.triggerRevBurst = () => {
+      spawnBubbles(30);
+      revShake = 1.0;
+    };
+
+    window.randomizeBuild = () => {
+      const mBtns = document.querySelectorAll('.model-btn');
+      mBtns[Math.floor(Math.random() * mBtns.length)].click();
+      const lBtns = document.querySelectorAll('.livery-btn');
+      lBtns[Math.floor(Math.random() * lBtns.length)].click();
+      triggerRevBurst();
+    };
+
+    window.downloadSnap = () => {
+      const a = document.createElement('a');
+      a.download = `Vespa_Pride_3D_${state.plate}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    };
+
+    const clock = new THREE.Clock();
+    const flagPos = flagGeo.attributes.position;
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      if (state.autoSpin) vespa.rotation.y += 0.0032;
+      if (revShake > 0) {
+        vespa.position.y = Math.sin(t * 60) * 0.012 * revShake;
+        revShake = Math.max(0, revShake - 0.02);
+      } else {
+        vespa.position.y = 0;
+      }
+
+      for (let i = 0; i < flagPos.count; i++) {
+        const x = flagPos.getX(i);
+        flagPos.setZ(i, Math.sin(x * 12 + t * 5.2) * 0.025 * (0.25 - x));
+      }
+      flagPos.needsUpdate = true;
+
+      if (state.underglow === 'rainbow') {
+        const hue = (t * 0.18) % 1;
+        underglowMat.color.setHSL(hue, 0.95, 0.6);
+        underLight.color.setHSL(hue, 0.95, 0.55);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.position.x += p.userData.vx;
+        p.position.y += p.userData.vy;
+        p.position.z += p.userData.vz;
+        p.userData.life -= 0.005;
+        p.material.opacity = Math.max(0, p.userData.life * 0.92);
+        if (p.userData.life <= 0) {
+          vespa.remove(p); p.material.dispose(); particles.splice(i, 1);
+        }
+      }
+
+      if (camTargetPos) {
+        camera.position.lerp(camTargetPos, 0.12);
+        controls.target.lerp(camTargetLook, 0.12);
+        if (camera.position.distanceTo(camTargetPos) < 0.03) camTargetPos = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+    syncSpec();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = stageWrap.clientWidth / stageWrap.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(stageWrap.clientWidth, stageWrap.clientHeight);
+    });
+  </script>
+</body>
+</html>
