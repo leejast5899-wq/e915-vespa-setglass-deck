@@ -44,25 +44,25 @@ export const craft = {
     scene.add(plinth.group);
 
     const vespa = paperVespa(W, { paint: 'violet', variant: 'sprint', showFlag: true, underglow: true, headBeam: true, scale: 1.15 });
-    vespa.group.position.set(-1.05, plinth.topY, 0.15);
+    vespa.group.position.set(-0.88, plinth.topY, 0.15);
     vespa.group.rotation.y = 0.55;
     scene.add(vespa.group);
 
-    const hud = vespaConfiguratorHUD({ orbPos: [-1.15, 2.25, -0.58], orbSpread: 0.26, callouts: false });
+    const hud = vespaConfiguratorHUD({ orbPos: [-1.72, 2.74, -0.52], orbSpread: 0.26, callouts: false });
     hud.pillG.rotation.y = 0.22;
     hud.pillG.scale.setScalar(0.75);
     scene.add(hud.group);
 
     const camRig = paperCinemaRig(W, { scale: 1.12, showAudioTray: true });
-    camRig.group.position.set(0.98, plinth.topY, 0.22);
+    camRig.group.position.set(0.88, plinth.topY, 0.22);
     camRig.group.rotation.y = -0.52;
     scene.add(camRig.group);
 
     const callCard = setGlassPanel(W, { kind: 'callsheet', w: 1.62, h: 1.0 });
-    callCard.group.position.set(1.18, 1.54, -0.55);
+    callCard.group.position.set(1.78, 2.02, -0.52);
     callCard.group.rotation.y = -0.22;
     const specCard = setGlassPanel(W, { kind: 'spec', w: 1.62, h: 1.0 });
-    specCard.group.position.set(-1.18, 1.54, -0.55);
+    specCard.group.position.set(-1.78, 2.02, -0.52);
     specCard.group.rotation.y = 0.22;
     scene.add(callCard.group, specCard.group);
 
@@ -70,9 +70,9 @@ export const craft = {
     scene.add(bridgeGlow.mesh);
 
     const cut = rig(cam, [
-      { p: [-3.35, 1.12, 4.15], t: [0.15, 1.02, -0.05], fov: 19 },
-      { p: [0.0, 1.18, 4.65], t: [0, 1.04, -0.15], fov: 32, ease: 2.8 },
-      { p: [0.0, 2.75, 6.85], t: [0, 1.10, -1.60], fov: 38, ease: 3.4 },
+      { p: [-3.45, 1.38, 4.75], t: [0.15, 1.36, -0.05], fov: 26 },
+      { p: [0.0, 1.56, 6.25], t: [0, 1.48, -0.30], fov: 36, ease: 2.8 },
+      { p: [0.0, 2.95, 7.35], t: [0, 1.38, -1.60], fov: 39, ease: 3.4 },
     ], {
       ease: 2.8,
       drift: (s, P) => {
@@ -88,12 +88,12 @@ export const craft = {
       update(s) {
         cut(s);
         const k = s.k(1, 0.4, 3.0, E.io3);
-        vespa.group.position.x = -1.05 + k * 0.12;
+        vespa.group.position.x = -0.88 + k * 0.12;
         vespa.flutterFlag(s.t, 0.9);
         hud.setActive('chameleon', s.t);
-        camRig.group.position.x = 0.98 - k * 0.12;
-        callCard.group.position.y = 1.54 + Math.sin(s.t * 1.1) * 0.03;
-        specCard.group.position.y = 1.54 + Math.cos(s.t * 1.1) * 0.03;
+        camRig.group.position.x = 0.88 - k * 0.12;
+        callCard.group.position.y = 2.02 + Math.sin(s.t * 1.1) * 0.03;
+        specCard.group.position.y = 2.02 + Math.cos(s.t * 1.1) * 0.03;
         bridgeGlow.U.uI.value = 0.16 + 0.24 * k;
         sh.update(s);
       },

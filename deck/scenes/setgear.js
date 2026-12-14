@@ -45,15 +45,15 @@ export const setgear = {
     scene.add(crateCCU.group);
 
     const crateSelf = paperGearCrate(W, { accent: PAL.emerald, label: '自備 ZV-E1' });
-    crateSelf.group.position.set(1.25, 0, 0.65);
+    crateSelf.group.position.set(0.95, 0, 0.65);
     crateSelf.group.rotation.y = -0.28;
     scene.add(crateSelf.group);
 
     const plinth = kraftPlinth(W, { r: 1.08, h: 0.20, accent: PAL.amber });
-    plinth.group.position.set(1.85, 0, -0.45);
+    plinth.group.position.set(1.65, 0, -0.55);
     scene.add(plinth.group);
     const camRig = paperCinemaRig(W, { scale: 1.08, showAudioTray: true });
-    camRig.group.position.set(1.75, plinth.topY, -0.45);
+    camRig.group.position.set(1.55, plinth.topY, -0.55);
     camRig.group.rotation.y = -0.75;
     scene.add(camRig.group);
 
@@ -72,17 +72,17 @@ export const setgear = {
 
     let curLutK = 0;
     const cut = rig(cam, [
-      { p: [0.0, 1.28, 4.95], t: [0, 0.96, -0.15], fov: 31 },
-      { p: [0.62, 0.96, 3.45], t: [1.28, 0.72, 0.12], fov: 17.5, ease: 2.7 },
-      { p: [-0.65, 1.32, 4.35], t: [0.15, 1.36, -0.95], fov: 23, ease: 2.8 },
+      { p: [0.25, 1.32, 5.25], t: [0.52, 1.04, -0.25], fov: 32 },
+      { p: [0.35, 1.34, 5.45], t: [1.15, 1.22, -0.45], fov: 32, ease: 2.7 },
+      { p: [-0.25, 1.48, 4.65], t: [0.78, 1.54, -0.95], fov: 26, ease: 2.8 },
     ], {
       ease: 2.7,
       orbit: true,
       drift: (s, P, T, state) => {
         const b2 = s.k(2, 0, 2.8, E.io2);
         P.x += Math.sin(s.t * 0.18) * 0.06 * (1 - b2);
-        P.z -= 0.42 * b2 * curLutK;
-        state.fov = lerp(state.fov, 18, b2 * curLutK);
+        P.z -= 0.22 * b2 * curLutK;
+        state.fov = lerp(state.fov, 23.5, b2 * curLutK);
       },
     });
 

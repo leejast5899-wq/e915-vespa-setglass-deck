@@ -70,20 +70,20 @@ export const vespastage = {
     const vespa = paperVespa(W, {
       paint: 'chameleon', variant: '946', plateText: 'PRIDE-946', showFlag: true, underglow: true, headBeam: true, scale: 1.42,
     });
-    vespa.group.position.set(-0.55, 0.045, 0.05);
+    vespa.group.position.set(-0.82, 0.045, 0.05);
     vespa.group.rotation.y = 0.55;
     scene.add(vespa.group);
 
     // Floating 6-orb dark-glass palette pill above the scooter
-    const hud = vespaConfiguratorHUD({ orbPos: [-0.65, 1.88, -0.55], orbSpread: 0.32, callouts: false });
+    const hud = vespaConfiguratorHUD({ orbPos: [-0.88, 1.92, -0.55], orbSpread: 0.32, callouts: false });
     hud.pillG.rotation.y = 0.25;
     hud.pillG.scale.setScalar(0.84);
     scene.add(hud.group);
 
     // VisionOS refractive frosted glassmorphism NT$ 68,500 budget spec panel
-    const specPanel = setGlassPanel(W, { kind: 'spec', w: 2.1, h: 1.32 });
-    specPanel.group.position.set(1.58, 1.05, -0.32);
-    specPanel.group.rotation.y = -0.28;
+    const specPanel = setGlassPanel(W, { kind: 'spec', w: 1.95, h: 1.22 });
+    specPanel.group.position.set(1.08, 1.28, -0.68);
+    specPanel.group.rotation.y = -0.18;
     scene.add(specPanel.group);
 
     const g1 = sprite('#b87898', 2.4, 0.24); g1.mesh.position.set(-2.4, 1.8, -3.2);
@@ -92,9 +92,9 @@ export const vespastage = {
 
     let curRev = 0;
     const cut = rig(cam, [
-      { p: [1.65, 0.62, 4.55], t: [-0.45, 0.92, -0.90], fov: 39, roll: 0 },
-      { p: [-2.35, 0.58, 2.05], t: [-0.55, 0.66, 0.05], fov: 32, roll: -2.4, ease: 2.3 },
-      { p: [0.85, 1.18, 4.45], t: [0.38, 0.96, -0.18], fov: 21, roll: 0, ease: 2.6 },
+      { p: [1.35, 0.78, 5.45], t: [0.48, 0.98, -0.65], fov: 38, roll: 0 },
+      { p: [-4.15, 0.96, 4.15], t: [-0.15, 0.86, 0.08], fov: 42, roll: -1.6, ease: 2.3 },
+      { p: [1.35, 1.28, 4.35], t: [1.35, 1.24, -0.68], fov: 25, roll: 0, ease: 2.6 },
     ], {
       ease: 2.5,
       orbit: true,
@@ -151,7 +151,7 @@ export const vespastage = {
         hud.setActive(lv.manual ? lv.paint : 'chameleon', s.t);
         const showSpec = lv.manual ? 1 : s.k(2, 0.0, 1.6, E.out3);
         specPanel.group.scale.setScalar(0.75 + 0.25 * showSpec);
-        specPanel.group.position.y = 1.05 + Math.sin(s.t * 1.1) * 0.03;
+        specPanel.group.position.y = 1.28 + Math.sin(s.t * 1.1) * 0.03;
         specPanel.mat.opacity = 0.28 + 0.68 * showSpec;
         sh.update(s);
       },
