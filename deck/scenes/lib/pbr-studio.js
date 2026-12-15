@@ -23,6 +23,29 @@ function makeRepeatTex(cv, rx = 1, ry = 1, srgb = false) {
   return t;
 }
 
+const EMBEDDED_TEX = new Map();
+function loadEmbeddedRepeatTex(key, rx = 9, ry = 9, srgb = false) {
+  if (EMBEDDED_TEX.has(key)) return EMBEDDED_TEX.get(key);
+  const uri = typeof window !== 'undefined' && window.__ASSETS && window.__ASSETS[key];
+  if (!uri) return null;
+  const img = new Image();
+  const tex = new THREE.Texture(img);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(rx, ry);
+  tex.anisotropy = IS_MOBILE ? 2 : 8;
+  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  img.onload = () => {
+    tex.needsUpdate = true;
+    // Free raw Base64 data URI from JS heap after GPU upload (iOS Safari RAM hygiene)
+    if (typeof window !== 'undefined' && window.__ASSETS && window.__ASSETS[key]) {
+      delete window.__ASSETS[key];
+    }
+  };
+  img.src = uri;
+  EMBEDDED_TEX.set(key, tex);
+  return tex;
+}
+
 // Deterministic pseudo-random for crisp repeatable procedural micro-textures
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -159,14 +182,14 @@ export function getPBRMaps() {
       g.fillStyle = `rgb(${v},${v},${v})`;
       g.fillRect(R() * w, R() * h, 1 + R() * 2.5, 1 + R() * 2.5);
     }
-    // Restrained damp moisture patches (soft satin reflections, never mirror-chrome puddles)
-    const patchN = IS_MOBILE ? 7 : 11;
+    // Restrained damp moisture patches (soft satin reflections, stronger puddle contrast on rainy stages)
+    const patchN = IS_MOBILE ? 8 : 14;
     const pScale = w / 512;
     for (let i = 0; i < patchN; i++) {
-      const px = R() * w, py = R() * h, pr = (42 + R() * 105) * pScale;
-      const gr = g.createRadialGradient(px, py, pr * 0.12, px, py, pr);
-      gr.addColorStop(0, 'rgba(62,62,62,0.82)');
-      gr.addColorStop(0.55, 'rgba(112,112,112,0.45)');
+      const px = R() * w, py = R() * h, pr = (44 + R() * 112) * pScale;
+      const gr = g.createRadialGradient(px, py, pr * 0.10, px, py, pr);
+      gr.addColorStop(0, 'rgba(34,34,34,0.88)');
+      gr.addColorStop(0.52, 'rgba(92,92,92,0.52)');
       gr.addColorStop(1, 'rgba(212,212,212,0)');
       g.fillStyle = gr;
       g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
@@ -193,6 +216,8 @@ export function getPBRMaps() {
     knurlBump: makeRepeatTex(knurlCv, 6, 3, false),
     asphaltRough: makeRepeatTex(asphaltRoughCv, 5, 5, false),
     asphaltBump: makeRepeatTex(asphaltBumpCv, 7, 7, false),
+    asphaltDiff: loadEmbeddedRepeatTex('ground_asphalt_diff', 10, 10, true),
+    asphaltNormal: loadEmbeddedRepeatTex('ground_asphalt_nor', 10, 10, false),
   };
   return MAPS;
 }
@@ -336,17 +361,28 @@ export function studioBackdrop({
 export function dampSlateFloor({ size = 56, color = '#14161e', wetness = 0.68 } = {}) {
   const maps = getPBRMaps();
   const w = Math.max(0, Math.min(1, wetness));
+  const hasReal = Boolean(maps.asphaltDiff && maps.asphaltNormal);
+  // Real asphalt diffuse is already dark mineral grey (~0.4 sRGB), so lift tint slightly to preserve grain legibility
+  const baseCol = hasReal
+    ? new THREE.Color(color).lerp(new THREE.Color('#4a5468'), 0.54)
+    : new THREE.Color(color);
   const mat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(color),
-    metalness: 0.05,
-    roughness: 0.92 - w * 0.16,
+    color: baseCol,
+    ...(hasReal ? {
+      map: maps.asphaltDiff,
+      normalMap: maps.asphaltNormal,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+    } : {
+      bumpMap: maps.asphaltBump,
+      bumpScale: 0.008,
+    }),
+    metalness: 0.06 + w * 0.04,
+    roughness: 0.94 - w * 0.28,
     roughnessMap: maps.asphaltRough,
-    bumpMap: maps.asphaltBump,
-    bumpScale: 0.008,
-    clearcoat: IS_MOBILE ? 0 : Math.min(0.28, w * 0.26),
-    clearcoatRoughness: 0.28,
-    reflectivity: 0.55,
-    envMapIntensity: 0.72,
+    clearcoat: IS_MOBILE ? 0 : Math.min(0.42, w * 0.40),
+    clearcoatRoughness: 0.22,
+    reflectivity: 0.65,
+    envMapIntensity: 0.84 + w * 0.46,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
   mesh.rotation.x = -Math.PI / 2;

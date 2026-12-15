@@ -279,7 +279,7 @@ for (const s of SCRIPT) {
   if (!sl) continue;
   s.slide = { ...sl, refs: REFS[s.id] || null };
   s.phoneBeat = s.beats.length;
-  s.beats.push({ dur: phoneDur(sl.points.length), hold: readTime(sl.points.length), phone: true });
+  s.beats.push({ dur: phoneDur(sl.points.length), read: readTime(sl.points.length), hold: 2.0, phone: true, label: sl.title });
   s.headlines.push('');
   s.captions.push(sl.cap);
   s.notes.push(sl.note);

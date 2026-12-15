@@ -6,7 +6,7 @@ import { shell } from './lib/shell.js';
 import { ensureLiveUI } from './lib/live-demo.js';
 
 const S = byId('finale');
-const AMBER = '#f4b86a', PAPERC = '#f5eee2', DIM = '#b6b0c4', VIOLET = '#b07cff', CYAN = '#5cd8ee';
+const AMBER = '#f4b86a', PAPERC = '#f5eee2', DIM = '#cec8de', VIOLET = '#b07cff', CYAN = '#5cd8ee';
 
 export const finale = {
   id: S.id, title: S.title, enterWith: S.enterWith, bed: S.bed, beats: S.beats, notes: S.notes,
@@ -18,9 +18,9 @@ export const finale = {
       void main(){ vec2 L=vec2(uView.x+vUv.x*uView.z, uView.y+(1.-vUv.y)*uView.w); vec2 q=L/vec2(1920.,1080.);
         vec2 c=vec2(.62,.44); vec2 u=(q-c)/uZ+c; vec3 a=texture(tA,vec2(u.x,1.-u.y)).rgb;
         float l=dot(a,vec3(.3,.59,.11)); a=mix(vec3(l),a,.82)*vec3(.92,.86,1.06);
-        float veil=.58+.26*smoothstep(.42,.75,q.x)+.18*(1.-smoothstep(.0,.38,q.x))*smoothstep(.1,.6,q.y);
+        float veil=.58+.26*smoothstep(.42,.75,q.x)+.30*(1.-smoothstep(.05,.56,q.x));
         veil+=.22*smoothstep(.55,1.1,length((q-vec2(.5))*vec2(1.3,1.)));
-        vec3 night=vec3(.045,.038,.075); a=mix(a,night,clamp(veil,0.,.93));
+        vec3 night=vec3(.042,.036,.070); a=mix(a,night,clamp(veil,0.,.95));
         a+=vec3(.16,.07,.24)*smoothstep(.6,0.,length(q-vec2(.78,.22)))*.38;
         a+=vec3(.04,.16,.22)*smoothstep(.55,0.,length(q-vec2(.86,.82)))*.35;
         a+=vec3(.22,.11,.03)*smoothstep(.55,0.,length(q-vec2(.16,.78)))*.32;
@@ -65,7 +65,7 @@ export const finale = {
         const sh1 = (txt, a, z, style = 'fade') => txt.show(s.k(0, a, z, E.lin) * out, { style, by: style === 'blur' ? 'glyph' : 'line', stagger: style === 'blur' ? 0.5 : 0 });
         sh1(kick, 0.2, 1.0); kickRule.alpha(s.k(0, 0.2, 1.0, E.lin) * out);
         title.show(s.k(0, 0.4, 2.2, E.lin) * out, { style: 'blur', by: 'glyph', stagger: 0.55 });
-        sh1(sub, 1.5, 2.5); credit.alpha = 0.78; sh1(credit, 1.9, 2.9);
+        sh1(sub, 1.5, 2.5); credit.alpha = 0.88; sh1(credit, 1.9, 2.9);
         const spk = s.k(0, 1.0, 2.4, E.io2);
         spine.alpha(0.35 * spk * out); spine.set(LX - 22, L0, 1, spineH * spk);
         lessons.forEach((q, i) => {
@@ -78,7 +78,7 @@ export const finale = {
         rule.set(X, 678, 580 * r, 1); rule.alpha(0.7 * out * (r > 0 ? 1 : 0));
         close.show(s.k(1, 0.8, 1.8, E.lin) * out, { style: 'fade', by: 'line', stagger: 0 });
         site.show(s.k(1, 1.6, 3.2, E.lin) * out, { style: 'blur', by: 'glyph', stagger: 0.5 });
-        siteSub.alpha = 0.82; siteSub.show(s.k(1, 2.5, 3.5, E.lin) * out, { style: 'fade', by: 'line', stagger: 0 });
+        siteSub.alpha = 0.92; siteSub.show(s.k(1, 2.5, 3.5, E.lin) * out, { style: 'fade', by: 'line', stagger: 0 });
       },
       render(rt, s) {
         bg.u.uView.value.set(view.x0, view.y0, view.w, view.h);

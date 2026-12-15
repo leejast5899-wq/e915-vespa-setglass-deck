@@ -36,11 +36,11 @@ export const vespastage = {
     crosswalk.position.set(0, 0.008, 0);
     scene.add(crosswalk);
 
-    // Ximen Red House octagonal dark-brick pavilion silhouette + neon magenta/cyan rim pillars
-    const brickM = new THREE.MeshPhysicalMaterial({ color: '#42282a', metalness: 0.04, roughness: 0.88, clearcoat: 0.0 });
-    const archGlowM = new THREE.MeshStandardMaterial({ color: '#f0cfa0', emissive: '#d8a066', emissiveIntensity: 0.92 });
+    // Ximen Red House octagonal dark-brick pavilion silhouette + warm wall-washer + neon magenta/cyan rim pillars
+    const brickM = new THREE.MeshPhysicalMaterial({ color: '#543032', metalness: 0.04, roughness: 0.86, clearcoat: 0.0 });
+    const archGlowM = new THREE.MeshStandardMaterial({ color: '#f0cfa0', emissive: '#d8a066', emissiveIntensity: 0.56 });
     const pavG = new THREE.Group();
-    pavG.position.set(-0.6, 0, -5.2);
+    pavG.position.set(-2.35, 0, -6.2);
     const oct = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.15, 2.6, 8), brickM);
     oct.position.y = 1.3;
     const roof = new THREE.Mesh(new THREE.ConeGeometry(2.35, 1.15, 8), new THREE.MeshPhysicalMaterial({ color: '#1b1d26', metalness: 0.65, roughness: 0.35 }));
@@ -51,6 +51,9 @@ export const vespastage = {
       win.position.set(i * 0.65, 1.35, 2.04);
       pavG.add(win);
     }
+    const pavWash = new THREE.PointLight('#ffb06a', 1.85, 8.5, 1.6);
+    pavWash.position.set(0.35, 1.85, 2.85);
+    pavG.add(pavWash);
     scene.add(pavG);
 
     // Neon magenta & cyan rim light pillars reflecting off wet asphalt (vespa_pride_hero.prompt.md)
@@ -74,10 +77,10 @@ export const vespastage = {
     vespa.group.rotation.y = 0.55;
     scene.add(vespa.group);
 
-    // Floating 6-orb dark-glass palette pill above the scooter
-    const hud = vespaConfiguratorHUD({ orbPos: [-0.88, 1.92, -0.55], orbSpread: 0.32, callouts: false });
+    // Floating 6-orb dark-glass palette pill above the scooter (lifted cleanly clear of mirrors & Red House eaves)
+    const hud = vespaConfiguratorHUD({ orbPos: [-0.96, 2.14, -0.62], orbSpread: 0.30, callouts: false });
     hud.pillG.rotation.y = 0.25;
-    hud.pillG.scale.setScalar(0.84);
+    hud.pillG.scale.setScalar(0.76);
     scene.add(hud.group);
 
     // VisionOS refractive frosted glassmorphism NT$ 68,500 budget spec panel
@@ -150,9 +153,9 @@ export const vespastage = {
         vespa.rev(curRev, s.t);
         hud.setActive(lv.manual ? lv.paint : 'chameleon', s.t);
         const showSpec = lv.manual ? 1 : s.k(2, 0.0, 1.6, E.out3);
-        specPanel.group.scale.setScalar(0.75 + 0.25 * showSpec);
+        specPanel.group.scale.setScalar(0.84 + 0.16 * showSpec);
         specPanel.group.position.y = 1.28 + Math.sin(s.t * 1.1) * 0.03;
-        specPanel.mat.opacity = 0.28 + 0.68 * showSpec;
+        specPanel.mat.opacity = 0.68 + 0.28 * showSpec;
         sh.update(s);
       },
       render(rt, s) { st.render(rt, s); },

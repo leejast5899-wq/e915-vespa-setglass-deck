@@ -48,7 +48,7 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
   const fill = gfx.pass(`uniform vec3 uC; void main(){ vec2 q=vUv; float g=smoothstep(.15,1.,length((q-vec2(.5))*vec2(1.2,1.))); o=vec4(uC*(1.-g*.28)+vec3(.14,.06,.22)*smoothstep(.65,0.,length(q-vec2(.84,.18)))*.4+vec3(.20,.10,.03)*smoothstep(.55,0.,length(q-vec2(.14,.85)))*.32,1.); }`, { uC: new THREE.Color(PAGE) });
   const X = 150, num = String(index).padStart(2, '0');
   const P = (o) => sov.add(new ctx.Panel(o));
-  P({ x: 0, y: PIC.y, w: 1920, h: 10, color: BLUE, order: 1 });                                  // top band
+  P({ x: 0, y: PIC.y, w: 1920, h: 3, color: BLUE, color2: 'rgba(92,216,238,0.18)', gradAngle: 0, order: 1 });   // subtle top hairline gradient
   P({ x: X, y: 1080 - PIC.y - 86, w: 1920 - 2 * X, h: 1, color: '#2b2538', order: 1 });           // footer rule
   const WORDS = slideWords();
   const kick = sov.add(ctx.text(`${WORDS.lesson.replace('{n}', num)}　${S.title}`, { x: X, y: 178, size: 26, weight: 500, color: '#f2b166', tracking: 0.2, valign: 'middle', order: 2, shadow: 0 }));
@@ -73,7 +73,7 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
     const img = sov.add(new ctx.Img(iconTex(ICON[v]), { x: x + CH * 0.22, y: y + CH * 0.22, w: CH * 0.56, h: CH * 0.56, order: 3 }));
     return { x, card, img, L: ctx.link({ href: sl.refs[v][0], cls: 'ref', html: '<span></span>', title: `${name}：${sl.refs[v][1]}` }) };
   });
-  const page = sov.add(ctx.text(`${num} / ${String(total).padStart(2, '0')}`, { x: 1920 - X, y: 1080 - PIC.y - 46, size: 22, weight: 500, font: 'mono', color: '#9a9fac', align: 'right', valign: 'middle', order: 2, shadow: 0 }));
+  const page = sov.add(ctx.text(`重點 ${num} / ${String(total).padStart(2, '0')}`, { x: 1920 - X, y: 1080 - PIC.y - 46, size: 22, weight: 500, font: 'mono', color: '#9a9fac', align: 'right', valign: 'middle', order: 2, shadow: 0 }));
 
   // ---- background: cheap depth-of-field (1/8 res tent blur) + dim, then the phone & hands composite
   const small = gfx.target({ scale: 0.125 });
