@@ -58,7 +58,7 @@ for fam, file, weights in FONTS:
         fonts[f'{fam}-{w}'] = 'data:font/woff2;base64,' + base64.b64encode(buf.getvalue()).decode()
 fonts_js = 'window.__DECK=' + json.dumps(meta, ensure_ascii=False) + ';window.__FONTS={' + ','.join(f'"{k}":"{v}"' for k, v in fonts.items()) + '};'
 assets = {}
-MIME = {'.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
+MIME = {'.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary'}
 ASSET_DIR = DECK / 'assets' if (DECK / 'assets').exists() else REPO_DECK / 'assets'   # dev decks share the film's cast
 for f in (sorted(ASSET_DIR.rglob('*')) if ASSET_DIR.exists() else []):
     if f.suffix.lower() not in MIME: continue
@@ -80,7 +80,7 @@ out_js = DECK / 'build' / '_bundle.js'
 local = ROOT / 'tools' / 'bin' / 'esbuild'
 esb = [str(local)] if local.exists() else [shutil.which('esbuild')] if shutil.which('esbuild') else [shutil.which('npx') or 'npx', '--yes', 'esbuild@0.25']
 cmd = [*esb, entry, '--bundle', '--format=iife', '--target=es2022', '--charset=utf8',
-       '--alias:three=./vendor/three/three.module.js', '--alias:@engine=./src', f'--alias:@deck={DECK}', '--legal-comments=none', f'--outfile={out_js}', '--log-level=warning']
+       '--alias:three=./vendor/three/three.module.js', '--alias:@three-addons=./vendor/three', '--alias:@engine=./src', f'--alias:@deck={DECK}', '--legal-comments=none', f'--outfile={out_js}', '--log-level=warning']
 if not dev:
     cmd.append('--minify')
 r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)

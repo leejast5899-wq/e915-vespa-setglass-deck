@@ -64,9 +64,13 @@ export const setcall = {
 
     // Foreground ZV-E1 cinema camera + Zoom F6 / MKH416 audio tray + 4 emerald-bar NP-FZ100 batteries + acrylic slate
     const camRig = paperCinemaRig(W, { scale: 1.32, showAudioTray: true });
-    camRig.group.position.set(-0.08, plinth.topY, 0.38);
+    camRig.group.position.set(0.06, plinth.topY, 0.38);
     camRig.group.rotation.y = -0.32;
     scene.add(camRig.group);
+    // Subtle cool rim fill behind the camera rig so dark matte body separates cleanly from rainy arcade columns
+    const camRim = new THREE.PointLight('#a6cde4', 0.65, 3.6, 1.8);
+    camRim.position.set(0.18, plinth.topY + 1.05, -0.38);
+    scene.add(camRim);
 
     // Three layered Apple VisionOS spatial frosted glassmorphism cards (setglass_hero.prompt.md)
     const callPanel = setGlassPanel(W, { kind: 'callsheet', w: 2.05, h: 1.28 });

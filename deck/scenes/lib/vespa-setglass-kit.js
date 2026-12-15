@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { canvasTex, rrect, font, sprite } from './paper-kit.js';
 import { getPBRMaps, contactShadow } from './pbr-studio.js';
+import { hasGLB, loadGLB } from './gltf.js';
 import { LIVE, calcVespaBudget, calcShotProgress } from './live-demo.js';
 
 const IS_MOBILE = (typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) || (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || ''));
@@ -968,59 +969,88 @@ export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
   });
 
   const camG = new THREE.Group();
-  const body = new THREE.Mesh(
-    beveledShape([[-0.22, -0.13], [0.22, -0.13], [0.22, 0.13], [-0.22, 0.13]], 0.26, { bevel: 0.022, segs: 3 }),
-    bodyM
-  );
-  body.position.set(0, 0.18, 0);
-  camG.add(body);
+  if (hasGLB('hero_zv_e1_rig')) {
+    // Real Blender-crafted Sony ZV-E1 cinema rig on carbon monopod (24-70mm lens, orange ring, deadcat mic, live HUD LCD, T7 SSD)
+    // Rotated -90deg around Y so lens points along +X and articulated LCD faces +Z (matching original rig layout)
+    const glbRig = loadGLB('hero_zv_e1_rig', {
+      h: 0.68,
+      x: 0.04,
+      y: 0,
+      z: -0.02,
+      ry: -Math.PI / 2,
+      envMapIntensity: 1.32,
+      onReady(model) {
+        model.traverse((node) => {
+          if (!node.isMesh || !node.material) return;
+          const mats = Array.isArray(node.material) ? node.material : [node.material];
+          for (const m of mats) {
+            // Keep AgX soft-lit roll-off: restrain REC LED & LCD emissive so zero blown-out white pixels occur
+            if (m.name === 'CamLCD') {
+              m.emissiveIntensity = 0.62;
+              m.roughness = 0.14;
+            } else if (m.emissiveIntensity && m.emissiveIntensity > 1.5) {
+              m.emissiveIntensity = 1.35;
+            }
+          }
+        });
+      },
+    });
+    camG.add(glbRig.group);
+  } else {
+    const body = new THREE.Mesh(
+      beveledShape([[-0.22, -0.13], [0.22, -0.13], [0.22, 0.13], [-0.22, 0.13]], 0.26, { bevel: 0.022, segs: 3 }),
+      bodyM
+    );
+    body.position.set(0, 0.18, 0);
+    camG.add(body);
 
-  // CNC anodized half-cage + top handle
-  const cageTop = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.028, 0.32), cageM);
-  cageTop.position.set(0, 0.345, 0);
-  const cageSide = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.33, 0.30), cageM);
-  cageSide.position.set(-0.24, 0.18, 0);
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.34, 16), rubberM);
-  handle.rotation.z = Math.PI / 2;
-  handle.position.set(-0.02, 0.465, 0);
-  const handleMount = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.11, 0.06), cageM);
-  handleMount.position.set(0.09, 0.40, 0);
-  camG.add(cageTop, cageSide, handle, handleMount);
+    // CNC anodized half-cage + top handle
+    const cageTop = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.028, 0.32), cageM);
+    cageTop.position.set(0, 0.345, 0);
+    const cageSide = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.33, 0.30), cageM);
+    cageSide.position.set(-0.24, 0.18, 0);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.34, 16), rubberM);
+    handle.rotation.z = Math.PI / 2;
+    handle.position.set(-0.02, 0.465, 0);
+    const handleMount = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.11, 0.06), cageM);
+    handleMount.position.set(0.09, 0.40, 0);
+    camG.add(cageTop, cageSide, handle, handleMount);
 
-  // Multi-coated 35mm cinema prime lens + carbon matte box + cyan-magenta optical flare
-  const mountRing = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.032, 28), silverM);
-  mountRing.rotation.z = Math.PI / 2; mountRing.position.set(0.245, 0.18, 0);
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.116, 0.19, 28), bodyM);
-  barrel.rotation.z = Math.PI / 2; barrel.position.set(0.34, 0.18, 0);
-  const focusRing = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.122, 0.068, 28), rubberM);
-  focusRing.rotation.z = Math.PI / 2; focusRing.position.set(0.35, 0.18, 0);
-  const redRing = new THREE.Mesh(new THREE.TorusGeometry(0.114, 0.005, 8, 28), new THREE.MeshStandardMaterial({ color: '#e53835', emissive: '#e53835', emissiveIntensity: 0.45 }));
-  redRing.rotation.y = Math.PI / 2; redRing.position.set(0.41, 0.18, 0);
-  const matteBox = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.35), carbonM);
-  matteBox.position.set(0.47, 0.18, 0);
-  const frontGlass = new THREE.Mesh(new THREE.SphereGeometry(0.092, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), glassM);
-  frontGlass.rotation.z = -Math.PI / 2;
-  frontGlass.position.set(0.44, 0.18, 0);
-  const lensFlareC = sprite('#8cd0e6', 0.2, 0.34); lensFlareC.mesh.position.set(0.54, 0.20, 0.04);
-  const lensFlareM = sprite('#c88ca8', 0.16, 0.22); lensFlareM.mesh.position.set(0.54, 0.16, -0.04);
-  camG.add(mountRing, barrel, focusRing, redRing, matteBox, frontGlass, lensFlareC.mesh, lensFlareM.mesh);
+    // Multi-coated 35mm cinema prime lens + carbon matte box + cyan-magenta optical flare
+    const mountRing = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.032, 28), silverM);
+    mountRing.rotation.z = Math.PI / 2; mountRing.position.set(0.245, 0.18, 0);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.116, 0.19, 28), bodyM);
+    barrel.rotation.z = Math.PI / 2; barrel.position.set(0.34, 0.18, 0);
+    const focusRing = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.122, 0.068, 28), rubberM);
+    focusRing.rotation.z = Math.PI / 2; focusRing.position.set(0.35, 0.18, 0);
+    const redRing = new THREE.Mesh(new THREE.TorusGeometry(0.114, 0.005, 8, 28), new THREE.MeshStandardMaterial({ color: '#e53835', emissive: '#e53835', emissiveIntensity: 0.45 }));
+    redRing.rotation.y = Math.PI / 2; redRing.position.set(0.41, 0.18, 0);
+    const matteBox = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.35), carbonM);
+    matteBox.position.set(0.47, 0.18, 0);
+    const frontGlass = new THREE.Mesh(new THREE.SphereGeometry(0.092, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), glassM);
+    frontGlass.rotation.z = -Math.PI / 2;
+    frontGlass.position.set(0.44, 0.18, 0);
+    const lensFlareC = sprite('#8cd0e6', 0.2, 0.34); lensFlareC.mesh.position.set(0.54, 0.20, 0.04);
+    const lensFlareM = sprite('#c88ca8', 0.16, 0.22); lensFlareM.mesh.position.set(0.54, 0.16, -0.04);
+    camG.add(mountRing, barrel, focusRing, redRing, matteBox, frontGlass, lensFlareC.mesh, lensFlareM.mesh);
 
-  // Articulating OLED monitor + tiny restrained red REC tally LED
-  const monFrame = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.175, 0.26), cageM);
-  monFrame.position.set(-0.08, 0.20, 0.25); monFrame.rotation.y = 0.35;
-  const monScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.24, 0.155),
-    new THREE.MeshStandardMaterial({ color: '#1b2e3d', emissive: '#428aa8', emissiveIntensity: 0.48, roughness: 0.16 })
-  );
-  monScreen.position.set(-0.068, 0.20, 0.25); monScreen.rotation.y = Math.PI / 2 + 0.35;
-  const tally = sprite('#d83242', 0.11, 1.25);
-  tally.mesh.position.set(0.22, 0.31, 0.16);
-  camG.add(monFrame, monScreen, tally.mesh);
+    // Articulating OLED monitor + tiny restrained red REC tally LED
+    const monFrame = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.175, 0.26), cageM);
+    monFrame.position.set(-0.08, 0.20, 0.25); monFrame.rotation.y = 0.35;
+    const monScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.24, 0.155),
+      new THREE.MeshStandardMaterial({ color: '#1b2e3d', emissive: '#428aa8', emissiveIntensity: 0.48, roughness: 0.16 })
+    );
+    monScreen.position.set(-0.068, 0.20, 0.25); monScreen.rotation.y = Math.PI / 2 + 0.35;
+    const tally = sprite('#d83242', 0.11, 1.25);
+    tally.mesh.position.set(0.22, 0.31, 0.16);
+    camG.add(monFrame, monScreen, tally.mesh);
+  }
   G.add(camG);
 
   // Matte-black Acrylic Clapperboard
   const slateG = new THREE.Group();
-  slateG.position.set(0.44, 0, 0.40);
+  slateG.position.set(0.52, 0, 0.44);
   slateG.rotation.y = -0.35;
   const slateTex = canvasTex(384, 300, (g, w, h) => {
     g.fillStyle = '#14161c'; g.fillRect(0, 0, w, h);
