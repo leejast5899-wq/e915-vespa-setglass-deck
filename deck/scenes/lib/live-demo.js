@@ -8,20 +8,20 @@
 export const LIVE_SCENES = new Set(['vespashape', 'vespacustom', 'vespastage', 'setcall', 'setgear']);
 
 export const VARIANT_META = [
-  { id: 'sprint', label: 'Sprint 150', sub: '六角 LED 頭燈・運動窄車身' },
-  { id: 'primavera', label: 'Primavera', sub: '經典圓燈・義式流線美學' },
-  { id: 'gts', label: 'GTS 300', sub: '寬體鋼骨・高剛性巡航車架' },
-  { id: '946', label: 'Vespa 946', sub: '懸浮單座・極簡雕塑旗艦' },
-  { id: 'px', label: 'PX 150', sub: '老鐵殼手排・側掛備胎經典' },
+  { id: 'sprint', label: 'Sprint 150', sub: '六角頭燈・運動窄身' },
+  { id: 'primavera', label: 'Primavera', sub: '經典圓燈・義式流線' },
+  { id: 'gts', label: 'GTS 300', sub: '寬體鋼骨・巡航旗艦' },
+  { id: '946', label: 'Vespa 946', sub: '懸浮單座・極簡雕塑' },
+  { id: 'px', label: 'PX 150', sub: '老鐵殼手排・側掛備胎' },
 ];
 
 export const PAINT_META = [
-  { id: 'rainbow', label: '經典彩虹', hex: '#5b4ee6', price: 18000 },
-  { id: 'sunset', label: '日落粉橘', hex: '#d85b6a', price: 16500 },
-  { id: 'neon', label: '霓虹粉紫', hex: '#4962c8', price: 17000 },
-  { id: 'pastel', label: '糖果粉藍', hex: '#88b4d8', price: 15500 },
-  { id: 'chameleon', label: '極光變色龍', hex: '#2da89c', price: 22000 },
-  { id: 'mint', label: '義式薄荷', hex: '#4ea889', price: 14000 },
+  { id: 'rainbow', label: '經典彩虹', hex: '#5b4ee6', grad: 'linear-gradient(135deg,#e4394b,#f5862e,#f4d03f,#32b868,#2c82ff,#8d52ff)', price: 18000 },
+  { id: 'sunset', label: '日落粉橘', hex: '#d85b6a', grad: 'linear-gradient(135deg,#ff6b6b,#f59e42,#b84fd6)', price: 16500 },
+  { id: 'neon', label: '霓虹粉紫', hex: '#4962c8', grad: 'linear-gradient(135deg,#f0549e,#8b5cf6,#38bdf8)', price: 17000 },
+  { id: 'pastel', label: '糖果粉藍', hex: '#88b4d8', grad: 'linear-gradient(135deg,#93c5fd,#f9a8d4,#f8fafc)', price: 15500 },
+  { id: 'chameleon', label: '極光變色龍', hex: '#2da89c', grad: 'linear-gradient(135deg,#10b981,#22d3ee,#7c3aed)', price: 22000 },
+  { id: 'mint', label: '義式薄荷', hex: '#4ea889', grad: 'linear-gradient(135deg,#34d399,#6ee7b7,#0f766e)', price: 14000 },
 ];
 
 export const CALIPER_META = [
@@ -42,10 +42,25 @@ export const EXHAUST_META = [
 ];
 
 export const STAGE_META = [
-  { id: 'ximen', label: '西門紅樓夜', sub: '紅磚八角樓 × 潮濕街頭霓虹' },
-  { id: 'cityhall', label: '彩虹斑馬線', sub: '台北市政府地標 × 濕地倒影' },
-  { id: 'sunset', label: '粉紫海濱', sub: '黃金時刻暮色 × 暖橘側光' },
-  { id: 'studio', label: '潮流白棚', sub: '高對比柔光棚 × 材質純粹鑑賞' },
+  { id: 'ximen', label: '西門紅樓夜', sub: '紅磚八角樓 × 街頭霓虹' },
+  { id: 'cityhall', label: '彩虹斑馬線', sub: '市政府地標 × 濕地倒影' },
+  { id: 'sunset', label: '粉紫海濱', sub: '黃金暮色 × 暖橘側光' },
+  { id: 'studio', label: '潮流白棚', sub: '高對比柔光 × 材質鑑賞' },
+];
+
+export const VESPA_CAM_PRESETS = [
+  { id: 'hero', label: '45°', yaw: 0, pitch: 0, zoom: 1.0 },
+  { id: 'front', label: '車頭', yaw: -0.68, pitch: 0.04, zoom: 0.88 },
+  { id: 'brake', label: '底盤', yaw: 0.56, pitch: -0.10, zoom: 0.78 },
+  { id: 'rear', label: '車尾', yaw: 1.92, pitch: 0.06, zoom: 0.86 },
+  { id: 'top', label: '俯視', yaw: 0.15, pitch: 0.44, zoom: 1.08 },
+];
+
+export const SETGLASS_CAM_PRESETS = [
+  { id: 'hero', label: '預設', yaw: 0, pitch: 0, zoom: 1.0 },
+  { id: 'rig', label: '機身', yaw: 0.42, pitch: -0.06, zoom: 0.78 },
+  { id: 'panels', label: '面板', yaw: -0.34, pitch: 0.05, zoom: 0.90 },
+  { id: 'top', label: '俯視', yaw: 0.12, pitch: 0.40, zoom: 1.08 },
 ];
 
 export const SHOTS_INIT = [
@@ -67,13 +82,28 @@ export const GEAR_INIT = [
 ];
 
 export const LUT_META = [
-  { id: 'dusk', label: 'Warm Dusk', temp: '5200K 暖金黃昏', k: 0.0, tint: '#f5a14e' },
-  { id: 'rain', label: 'Rainy Night', temp: '3800K 冷藍雨夜', k: 1.0, tint: '#5cd8ee' },
-  { id: 'day', label: 'JP Daylight', temp: '5600K 柔霧自然', k: 0.45, tint: '#8ed6c6' },
+  { id: 'dusk', label: 'Warm Dusk', temp: '5200K 暖金黃昏', k: 0.0, tint: '#f5a14e', grad: 'linear-gradient(90deg,#3d2216,#c87c42,#ffd79c)' },
+  { id: 'rain', label: 'Rainy Night', temp: '3800K Tint -4G 冷藍雨夜', k: 1.0, tint: '#5cd8ee', grad: 'linear-gradient(90deg,#0c1c2e,#256384,#82e6ff)' },
+  { id: 'day', label: 'JP Daylight', temp: '5600K 柔霧自然', k: 0.45, tint: '#8ed6c6', grad: 'linear-gradient(90deg,#1e3236,#568e8a,#cfe8df)' },
 ];
 
 // Shared reactive state read by Acts 2–6 every frame
 export const LIVE = {
+  vespa: {
+    manual: false,
+    variant: 'sprint',
+    paint: 'chameleon',
+    caliper: 'red',
+    shock: 'ohlins',
+    exhaust: 'titanium',
+    stage: 'ximen',
+    plateText: 'PRIDE-946',
+    flag: true,
+    headBeam: true,
+    spin: true,
+    revUntil: 0,
+    specDirty: true,
+  },
   vespashape: { manual: false, variant: 'sprint', paint: 'kraft', spin: true },
   vespacustom: {
     manual: false,
@@ -91,6 +121,7 @@ export const LIVE = {
     caliper: 'red',
     shock: 'ohlins',
     exhaust: 'titanium',
+    plateText: 'PRIDE-946',
     revUntil: 0,
     specDirty: true,
   },
@@ -107,6 +138,30 @@ export const LIVE = {
     panelDirty: true,
   },
 };
+
+function syncVespaBuild(patch, markManual = true) {
+  const v = LIVE.vespa;
+  Object.assign(v, patch);
+  if (markManual) {
+    v.manual = true;
+    LIVE.vespashape.manual = true;
+    LIVE.vespacustom.manual = true;
+    LIVE.vespastage.manual = true;
+  }
+  for (const k of ['variant', 'paint', 'spin']) {
+    if (k in patch) LIVE.vespashape[k] = patch[k];
+  }
+  for (const k of ['paint', 'caliper', 'shock', 'exhaust']) {
+    if (k in patch) LIVE.vespacustom[k] = patch[k];
+  }
+  for (const k of ['stage', 'variant', 'paint', 'caliper', 'shock', 'exhaust', 'plateText', 'revUntil']) {
+    if (k in patch) LIVE.vespastage[k] = patch[k];
+  }
+  if ('paint' in patch || 'caliper' in patch || 'shock' in patch || 'exhaust' in patch || 'variant' in patch) {
+    LIVE.vespastage.specDirty = true;
+    v.specDirty = true;
+  }
+}
 
 export function calcVespaBudget(st = LIVE.vespastage) {
   const p = PAINT_META.find((x) => x.id === st.paint) || PAINT_META[4];
@@ -511,56 +566,106 @@ export function qrSvg(url, { fg = '#000000', bg = '#ffffff', pad = 4 } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${full} ${full}" shape-rendering="crispEdges"><rect width="${full}" height="${full}" fill="${bg}"/><path d="${d}" fill="${fg}"/></svg>`;
 }
 
-// ---------------------------------------------------------------- Theme-Matched Interactive Dock + Orbit Drag + Finale QR Cards
+// ---------------------------------------------------------------- Native App Console Dock + Camera Presets + Full-App Modal + Finale QR
 const CSS = `
-.ld-wrap{--u:calc(var(--s,1)*1px);position:absolute;right:calc(38*var(--u));top:50%;transform:translateY(-50%);z-index:26;width:calc(346*var(--u));min-width:252px;max-width:36vw;color:#f4f6fb;font:500 max(12px,calc(14.5*var(--u)))/1.35 "NotoSansTC",system-ui,sans-serif;transition:opacity .32s ease,transform .35s cubic-bezier(.2,.75,.2,1);pointer-events:auto;user-select:none}
+.ld-wrap{--u:calc(var(--s,1)*1px);position:absolute;right:calc(30*var(--u));top:50%;transform:translateY(-50%);z-index:26;width:calc(396*var(--u));min-width:292px;max-width:36vw;color:#f4f6fb;font:500 max(12px,calc(14*var(--u)))/1.35 "NotoSansTC",system-ui,sans-serif;transition:opacity .32s ease,transform .35s cubic-bezier(.2,.75,.2,1);pointer-events:auto;user-select:none}
 #ui .ld-wrap.off{opacity:0;pointer-events:none;visibility:hidden;transform:translateY(-50%) translateX(calc(24*var(--u)))}
 .ld-wrap.collapsed{width:auto;min-width:0}
-.ld-card{border-radius:calc(20*var(--u));padding:calc(16*var(--u)) calc(16*var(--u)) calc(14*var(--u));backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);box-shadow:0 calc(18*var(--u)) calc(44*var(--u)) rgba(0,0,0,.46);transition:background .3s,border-color .3s}
-.ld-wrap.theme-vespa .ld-card{background:linear-gradient(160deg,rgba(20,16,32,.84),rgba(11,11,18,.88));border:1px solid rgba(176,124,255,.36);box-shadow:0 calc(18*var(--u)) calc(48*var(--u)) rgba(0,0,0,.55),inset 0 1px 0 rgba(255,214,160,.18)}
-.ld-wrap.theme-setglass .ld-card{background:linear-gradient(155deg,rgba(32,46,66,.74),rgba(16,24,38,.82));border:1px solid rgba(210,236,255,.36);box-shadow:0 calc(18*var(--u)) calc(48*var(--u)) rgba(4,12,24,.5),inset 0 1px 0 rgba(255,255,255,.34)}
-.ld-head{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--u));margin-bottom:calc(12*var(--u))}
-.ld-badge{display:inline-flex;align-items:center;gap:calc(7*var(--u));font:700 max(10px,calc(11.5*var(--u)))/1 "JetBrainsMono",monospace;letter-spacing:.14em;text-transform:uppercase;padding:calc(5*var(--u)) calc(10*var(--u));border-radius:999px}
-.theme-vespa .ld-badge{background:rgba(158,98,255,.22);color:#e4cbff;border:1px solid rgba(176,124,255,.42)}
-.theme-setglass .ld-badge{background:rgba(92,216,238,.18);color:#b8f0ff;border:1px solid rgba(150,232,255,.4)}
-.ld-dot{width:calc(7*var(--u));height:calc(7*var(--u));border-radius:50%;background:#3df28e;box-shadow:0 0 8px #3df28e}
-.ld-hbtns{display:flex;gap:calc(6*var(--u))}
-.ld-iconbtn{all:unset;cursor:pointer;padding:calc(5*var(--u)) calc(9*var(--u));border-radius:999px;font-size:max(11px,calc(12*var(--u)));color:rgba(240,244,252,.78);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);transition:background .18s,color .18s}
-.ld-iconbtn:hover{background:rgba(255,255,255,.18);color:#fff}
-.ld-sec{margin-top:calc(10*var(--u))}
+.ld-card{position:relative;overflow:hidden;border-radius:calc(22*var(--u));padding:calc(14*var(--u)) calc(15*var(--u)) calc(13*var(--u));backdrop-filter:blur(24px) saturate(175%);-webkit-backdrop-filter:blur(24px) saturate(175%);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(0,0,0,.52);transition:background .3s,border-color .3s}
+.ld-wrap.theme-vespa .ld-card{background:linear-gradient(162deg,rgba(20,16,34,.88),rgba(10,10,18,.92));border:1px solid rgba(182,132,255,.38);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(0,0,0,.58),inset 0 1px 0 rgba(255,214,160,.18)}
+.ld-wrap.theme-setglass .ld-card{background:linear-gradient(158deg,rgba(28,44,66,.80),rgba(13,22,36,.88));border:1px solid rgba(206,236,255,.38);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(4,12,24,.54),inset 0 1px 0 rgba(255,255,255,.36)}
+.ld-card.flash{box-shadow:0 0 0 2px #5ef6a2,0 calc(20*var(--u)) calc(52*var(--u)) rgba(61,242,142,.38)!important}
+.ld-pride-bar{height:3px;margin:calc(-14*var(--u)) calc(-15*var(--u)) calc(11*var(--u));background:linear-gradient(90deg,#e4394b,#f5862e,#f4d03f,#32b868,#2c82ff,#8d52ff)}
+.ld-head{display:flex;align-items:center;justify-content:space-between;gap:calc(8*var(--u));margin-bottom:calc(10*var(--u))}
+.ld-app-id{display:flex;align-items:center;gap:calc(9*var(--u));min-width:0}
+.ld-app-titles{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ld-app-titles b{font:800 max(12.5px,calc(14.5*var(--u)))/1.15 "NotoSansTC",system-ui,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+.ld-app-titles span{font:600 max(10px,calc(11*var(--u)))/1.1 "JetBrainsMono",monospace;color:#ffd696;white-space:nowrap}
+.theme-setglass .ld-app-titles span{color:#8ceeff}
+.ld-ring{position:relative;width:calc(36*var(--u));height:calc(36*var(--u));min-width:30px;min-height:30px;flex:none;display:grid;place-items:center}
+.ld-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ld-ring em{position:absolute;font:800 max(9px,calc(10*var(--u)))/1 "JetBrainsMono",monospace;font-style:normal;color:#fff}
+.ld-dot{width:calc(8*var(--u));height:calc(8*var(--u));border-radius:50%;background:#3df28e;box-shadow:0 0 8px #3df28e;flex:none}
+.ld-hbtns{display:flex;align-items:center;gap:calc(5*var(--u));flex:none}
+.ld-iconbtn{all:unset;cursor:pointer;padding:calc(5*var(--u)) calc(8*var(--u));border-radius:999px;font-size:max(10.5px,calc(11.5*var(--u)));font-weight:600;color:rgba(240,244,252,.84);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.15);transition:background .16s,color .16s,border-color .16s;white-space:nowrap}
+.ld-iconbtn:hover{background:rgba(255,255,255,.20);color:#fff}
+.ld-iconbtn.app-launch{background:linear-gradient(135deg,rgba(158,98,255,.32),rgba(92,216,238,.24));border-color:rgba(200,224,255,.45);color:#fff}
+.ld-iconbtn.app-launch:hover{filter:brightness(1.16)}
+.ld-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(4*var(--u));padding:calc(3.5*var(--u));border-radius:calc(12*var(--u));background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.10);margin-bottom:calc(10*var(--u))}
+.ld-tab{all:unset;cursor:pointer;text-align:center;padding:calc(6.5*var(--u)) calc(4*var(--u));border-radius:calc(9*var(--u));font-size:max(10.5px,calc(12*var(--u)));font-weight:600;color:rgba(220,228,244,.68);transition:background .18s,color .18s,box-shadow .18s;white-space:nowrap}
+.ld-tab:hover{color:#fff}
+.theme-vespa .ld-tab.on{background:linear-gradient(135deg,rgba(158,98,255,.45),rgba(240,84,158,.32));color:#fff;box-shadow:0 2px 10px rgba(158,98,255,.35)}
+.theme-setglass .ld-tab.on{background:rgba(92,216,238,.28);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 2px 10px rgba(92,216,238,.22)}
+.ld-sec{margin-top:calc(9*var(--u))}
 .ld-sec:first-of-type{margin-top:0}
-.ld-lbl{display:flex;justify-content:space-between;align-items:center;font-size:max(10px,calc(11.5*var(--u)));letter-spacing:.12em;color:rgba(220,228,242,.66);margin-bottom:calc(6*var(--u))}
+.ld-lbl{display:flex;justify-content:space-between;align-items:center;font-size:max(10px,calc(11*var(--u)));letter-spacing:.08em;color:rgba(218,228,244,.70);margin-bottom:calc(5*var(--u))}
 .ld-lbl strong{color:#ffd696;font-family:"JetBrainsMono",monospace;font-weight:700}
+.theme-setglass .ld-lbl strong{color:#8ceeff}
 .ld-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(6*var(--u))}
 .ld-grid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .ld-grid.c1{grid-template-columns:1fr}
-.ld-btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:calc(6*var(--u));padding:calc(8*var(--u)) calc(9*var(--u));border-radius:calc(11*var(--u));background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#eef2fa;font-size:max(11px,calc(13*var(--u)));text-align:center;transition:transform .12s,background .18s,border-color .18s,box-shadow .18s}
+.ld-btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:calc(5*var(--u));padding:calc(7*var(--u)) calc(8*var(--u));border-radius:calc(10*var(--u));background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#eef2fa;font-size:max(11px,calc(12.5*var(--u)));text-align:center;transition:transform .12s,background .18s,border-color .18s,box-shadow .18s}
 .ld-btn:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.28)}
 .ld-btn:active{transform:scale(.96)}
-.theme-vespa .ld-btn.on{background:linear-gradient(135deg,rgba(158,98,255,.36),rgba(240,84,158,.24));border-color:#d8a8ff;color:#fff;box-shadow:0 0 calc(14*var(--u)) rgba(158,98,255,.35)}
-.theme-setglass .ld-btn.on{background:rgba(92,216,238,.26);border-color:#98ecff;color:#fff;box-shadow:0 0 calc(14*var(--u)) rgba(92,216,238,.28)}
-.ld-btn.cta{font-weight:700;padding:calc(10*var(--u)) calc(12*var(--u))}
+.ld-btn.card{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:calc(7*var(--u)) calc(9*var(--u));text-align:left}
+.ld-btn.card b{font-size:max(11px,calc(12.5*var(--u)));font-weight:700;color:#fff;line-height:1.15}
+.ld-btn.card small{font-size:max(9.5px,calc(10.5*var(--u)));color:rgba(210,220,238,.66);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ld-btn.span2{grid-column:span 2;flex-direction:row;justify-content:space-between;align-items:center}
+.ld-cchip{width:calc(9*var(--u));height:calc(9*var(--u));border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.45)}
+.theme-vespa .ld-btn.on{background:linear-gradient(135deg,rgba(158,98,255,.36),rgba(240,84,158,.24));border-color:#d8a8ff;color:#fff;box-shadow:0 0 calc(14*var(--u)) rgba(158,98,255,.32)}
+.theme-setglass .ld-btn.on{background:rgba(92,216,238,.26);border-color:#98ecff;color:#fff;box-shadow:0 0 calc(14*var(--u)) rgba(92,216,238,.26)}
+.ld-btn.cta{font-weight:700;padding:calc(9*var(--u)) calc(11*var(--u))}
 .theme-vespa .ld-btn.cta{background:linear-gradient(135deg,#e25b3d,#c63c7c);border-color:rgba(255,214,160,.6);color:#fff}
 .theme-vespa .ld-btn.cta:hover{filter:brightness(1.12)}
-.theme-setglass .ld-btn.cta{background:linear-gradient(135deg,rgba(78,186,226,.45),rgba(61,242,142,.3));border-color:rgba(170,245,255,.65);color:#fff}
-.ld-swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6*var(--u))}
-.ld-sw{all:unset;cursor:pointer;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.28);box-shadow:inset 0 2px 6px rgba(255,255,255,.38),0 2px 8px rgba(0,0,0,.35);transition:transform .16s,border-color .16s,box-shadow .16s}
+.theme-setglass .ld-btn.cta{background:linear-gradient(135deg,rgba(78,186,226,.48),rgba(61,242,142,.32));border-color:rgba(170,245,255,.68);color:#fff}
+.ld-swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(7*var(--u))}
+.ld-sw{all:unset;cursor:pointer;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.28);box-shadow:inset 0 2px 6px rgba(255,255,255,.42),0 2px 8px rgba(0,0,0,.38);transition:transform .16s,border-color .16s,box-shadow .16s}
 .ld-sw:hover{transform:scale(1.1)}
-.ld-sw.on{border-color:#fff;transform:scale(1.14);box-shadow:0 0 0 2px rgba(216,168,255,.75),inset 0 2px 6px rgba(255,255,255,.5)}
-.ld-row{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:calc(8*var(--u));padding:calc(7.5*var(--u)) calc(10*var(--u));border-radius:calc(11*var(--u));background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);transition:background .16s,border-color .16s}
+.ld-sw.on{border-color:#fff;transform:scale(1.14);box-shadow:0 0 0 2px rgba(216,168,255,.8),inset 0 2px 6px rgba(255,255,255,.55)}
+.ld-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(5*var(--u))}
+.ld-tog{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:calc(5.5*var(--u)) calc(6*var(--u));border-radius:999px;font-size:max(10px,calc(11*var(--u)));color:rgba(220,228,242,.72);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);white-space:nowrap}
+.ld-tog.on{background:rgba(61,242,142,.18);border-color:rgba(94,246,162,.55);color:#bdfcd8}
+.ld-plate-row{display:flex;align-items:center;gap:calc(6*var(--u))}
+.ld-plate-input{flex:1;min-width:0;box-sizing:border-box;background:rgba(6,8,16,.68);border:1.5px solid rgba(253,224,71,.42);border-radius:calc(9*var(--u));padding:calc(6.5*var(--u)) calc(10*var(--u));color:#fde047;font:800 max(12px,calc(13.5*var(--u)))/1.2 "JetBrainsMono",monospace;letter-spacing:.12em;text-transform:uppercase;outline:none;user-select:text}
+.ld-plate-input:focus{border-color:#fde047;box-shadow:0 0 0 2px rgba(253,224,71,.22)}
+.ld-spec-mini{margin-top:calc(7*var(--u));padding:calc(7*var(--u)) calc(9*var(--u));border-radius:calc(10*var(--u));background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column;gap:3px;font-size:max(10px,calc(11*var(--u)))}
+.ld-spec-line{display:flex;justify-content:space-between;color:rgba(224,232,246,.76)}
+.ld-spec-line b{font-family:"JetBrainsMono",monospace;color:#f5eee4;font-weight:600}
+.ld-spec-total{display:flex;justify-content:space-between;align-items:center;margin-top:3px;padding-top:4px;border-top:1px solid rgba(255,255,255,.12);color:#fff;font-weight:700}
+.ld-spec-total b{font-family:"JetBrainsMono",monospace;color:#fde047;font-size:max(12px,calc(13.5*var(--u)))}
+.ld-row{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:calc(8*var(--u));padding:calc(6.5*var(--u)) calc(9*var(--u));border-radius:calc(10*var(--u));background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);transition:background .16s,border-color .16s}
 .ld-row:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.26)}
-.ld-row .l{display:flex;align-items:center;gap:calc(8*var(--u));min-width:0}
-.ld-row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(11px,calc(12.8*var(--u)))}
-.ld-pill{flex:none;font:700 max(9.5px,calc(10.5*var(--u)))/1 "JetBrainsMono",monospace;padding:calc(4*var(--u)) calc(7*var(--u));border-radius:999px}
+.ld-row .l{display:flex;align-items:center;gap:calc(7*var(--u));min-width:0}
+.ld-row .meta{display:flex;flex-direction:column;min-width:0}
+.ld-row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(11px,calc(12.2*var(--u)));color:#f2f6fc}
+.ld-row .sub{font:500 max(9.5px,calc(10*var(--u)))/1.1 "JetBrainsMono",monospace;color:rgba(190,210,235,.64)}
+.ld-pill{flex:none;font:700 max(9.5px,calc(10*var(--u)))/1 "JetBrainsMono",monospace;padding:calc(4*var(--u)) calc(7*var(--u));border-radius:999px}
 .ld-pill.DONE{background:rgba(61,242,142,.2);color:#5ef6a2;border:1px solid rgba(61,242,142,.5)}
 .ld-pill.LIVE{background:rgba(92,216,238,.24);color:#8ceeff;border:1px solid rgba(92,216,238,.55)}
 .ld-pill.NEXT{background:rgba(255,255,255,.08);color:#a6b2c6;border:1px solid rgba(255,255,255,.18)}
-.ld-chk{width:calc(16*var(--u));height:calc(16*var(--u));border-radius:calc(5*var(--u));border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:max(10px,calc(11*var(--u)));flex:none;color:#0a1510}
+.ld-chk{width:calc(15*var(--u));height:calc(15*var(--u));border-radius:calc(4.5*var(--u));border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:max(9.5px,calc(10.5*var(--u)));flex:none;color:#0a1510}
 .ld-chk.on{background:#3df28e;border-color:#72ffae}
-.ld-stat{margin-top:calc(10*var(--u));padding:calc(8*var(--u)) calc(10*var(--u));border-radius:calc(10*var(--u));background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.09);display:flex;justify-content:space-between;align-items:center;font-size:max(11px,calc(12.5*var(--u)))}
-.ld-stat b{font-family:"JetBrainsMono",monospace;color:#82e8ff;font-size:max(12px,calc(14.5*var(--u)))}
-.ld-foot{margin-top:calc(10*var(--u));display:flex;justify-content:space-between;align-items:center;font-size:max(10px,calc(11*var(--u)));color:rgba(218,226,240,.58)}
-.ld-pill-fab{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:calc(8*var(--u));padding:calc(10*var(--u)) calc(14*var(--u));border-radius:999px;background:rgba(16,20,34,.84);border:1px solid rgba(210,230,255,.36);color:#f4f7ff;font-weight:600;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.ld-pbar{height:5px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin-bottom:calc(7*var(--u))}
+.ld-pbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#5cd8ee,#3df28e);transition:width .25s ease}
+.ld-ghead{display:flex;align-items:center;gap:5px;font-size:max(9.5px,calc(10.5*var(--u)));font-weight:700;letter-spacing:.08em;color:rgba(218,228,244,.72);margin:calc(6*var(--u)) 0 calc(4*var(--u))}
+.ld-ghead i{width:6px;height:6px;border-radius:50%;display:inline-block}
+.ld-lut-card{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;flex-direction:column;gap:calc(5*var(--u));padding:calc(8*var(--u)) calc(10*var(--u));border-radius:calc(11*var(--u));background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);transition:background .16s,border-color .16s}
+.ld-lut-card:hover{background:rgba(255,255,255,.12)}
+.ld-lut-card.on{background:rgba(92,216,238,.20);border-color:#98ecff;box-shadow:0 0 14px rgba(92,216,238,.24)}
+.ld-lut-top{display:flex;justify-content:space-between;align-items:center}
+.ld-lut-top b{font-size:max(11.5px,calc(13*var(--u)));color:#fff}
+.ld-lut-top span{font:600 max(9.5px,calc(10.5*var(--u)))/1 "JetBrainsMono",monospace;color:rgba(210,232,250,.82)}
+.ld-lut-strip{height:6px;border-radius:999px;width:100%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.ld-cam-bar{margin-top:calc(9*var(--u));padding-top:calc(8*var(--u));border-top:1px solid rgba(255,255,255,.10);display:flex;align-items:center;gap:calc(4*var(--u))}
+.ld-cam-bar span{font-size:max(9.5px,calc(10.5*var(--u)));color:rgba(205,218,238,.58);margin-right:2px;white-space:nowrap}
+.ld-cam-btn{all:unset;flex:1;cursor:pointer;text-align:center;padding:calc(4.5*var(--u)) calc(3*var(--u));border-radius:calc(7*var(--u));font-size:max(10px,calc(11*var(--u)));color:rgba(224,232,248,.76);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);white-space:nowrap;transition:background .14s,color .14s,border-color .14s}
+.ld-cam-btn:hover{background:rgba(255,255,255,.16);color:#fff}
+.ld-cam-btn.on{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.48);color:#fff;font-weight:700}
+.ld-actions{margin-top:calc(8*var(--u));display:grid;grid-template-columns:1.25fr 1fr;gap:calc(6*var(--u))}
+.ld-toast{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%) translateY(6px);padding:5px 12px;border-radius:999px;background:rgba(10,16,28,.94);border:1px solid rgba(152,236,255,.55);box-shadow:0 8px 24px rgba(0,0,0,.55);color:#fff;font-size:max(10.5px,calc(11.5*var(--u)));font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:28}
+.ld-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.ld-foot{margin-top:calc(8*var(--u));display:flex;justify-content:space-between;align-items:center;font-size:max(9.5px,calc(10.5*var(--u)));color:rgba(218,226,240,.54)}
+.ld-pill-fab{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:calc(8*var(--u));padding:calc(10*var(--u)) calc(14*var(--u));border-radius:999px;background:rgba(16,20,34,.88);border:1px solid rgba(210,230,255,.38);color:#f4f7ff;font-weight:700;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(0,0,0,.48)}
 .ld-qr-dock{--u:calc(var(--s,1)*1px);position:absolute;right:calc(48*var(--u));bottom:calc(116*var(--u));z-index:26;display:flex;align-items:flex-end;gap:calc(16*var(--u));pointer-events:auto;transition:opacity .4s ease,transform .4s ease}
 #ui .ld-qr-dock.off{opacity:0;pointer-events:none;visibility:hidden;transform:translateY(calc(16*var(--u)))}
 .ld-qr-card{display:flex;align-items:center;gap:calc(14*var(--u));padding:calc(13*var(--u)) calc(18*var(--u)) calc(13*var(--u)) calc(13*var(--u));border-radius:calc(20*var(--u));background:linear-gradient(155deg,rgba(20,24,38,.92),rgba(10,12,20,.96));border:1.5px solid rgba(244,196,120,.52);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 calc(18*var(--u)) calc(44*var(--u)) rgba(0,0,0,.62);color:#f5f0e6;text-decoration:none;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
@@ -571,7 +676,22 @@ const CSS = `
 .ld-qr-meta em{font-style:normal;font:700 max(10.5px,calc(12*var(--u)))/1 "JetBrainsMono",monospace;letter-spacing:.10em;color:#f7c273;white-space:nowrap}
 .ld-qr-meta b{font:800 max(13.5px,calc(18*var(--u)))/1.2 "NotoSerifTC",serif;color:#fff;white-space:nowrap}
 .ld-qr-meta small{font-size:max(11px,calc(12*var(--u)));color:rgba(238,234,224,.84);white-space:nowrap}
-.ld-qr-modal{--u:calc(var(--s,1)*1px);position:absolute;inset:0;z-index:48;background:rgba(5,7,14,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;pointer-events:auto}
+.ld-qr-play{all:unset;margin-top:2px;align-self:flex-start;cursor:pointer;padding:calc(5*var(--u)) calc(10*var(--u));border-radius:999px;background:linear-gradient(135deg,rgba(158,98,255,.45),rgba(92,216,238,.36));border:1px solid rgba(206,234,255,.55);color:#fff;font-size:max(10.5px,calc(11.5*var(--u)));font-weight:700;white-space:nowrap}
+.ld-qr-play:hover{filter:brightness(1.15)}
+.ld-qr-modal,.ld-app-modal{--u:calc(var(--s,1)*1px);position:absolute;inset:0;z-index:48;background:rgba(5,7,14,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;pointer-events:auto}
+.ld-app-modal{z-index:50;padding:calc(22*var(--u))}
+.ld-app-win{width:100%;height:100%;border-radius:calc(20*var(--u));overflow:hidden;display:flex;flex-direction:column;background:#090b12;border:1.5px solid rgba(200,224,255,.35);box-shadow:0 28px 90px rgba(0,0,0,.8)}
+.ld-app-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10*var(--u)) calc(16*var(--u));background:linear-gradient(180deg,rgba(24,30,48,.96),rgba(14,18,30,.96));border-bottom:1px solid rgba(255,255,255,.12)}
+.ld-app-left{display:flex;align-items:center;gap:10px}
+.ld-traffic{display:flex;gap:6px}
+.ld-traffic i{width:11px;height:11px;border-radius:50%;display:block}
+.ld-app-switch{display:flex;gap:4px;padding:3px;border-radius:999px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12)}
+.ld-app-switch button{all:unset;cursor:pointer;padding:5px 12px;border-radius:999px;font-size:max(11.5px,calc(13*var(--u)));font-weight:700;color:rgba(220,230,248,.72)}
+.ld-app-switch button.on{background:linear-gradient(135deg,rgba(158,98,255,.45),rgba(92,216,238,.38));color:#fff}
+.ld-app-right{display:flex;align-items:center;gap:8px}
+.ld-app-right a,.ld-app-right button{all:unset;cursor:pointer;padding:6px 13px;border-radius:999px;font-size:max(11.5px,calc(13*var(--u)));font-weight:700;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24)}
+.ld-app-right button.close{background:rgba(226,75,75,.28);border-color:rgba(255,140,140,.5)}
+.ld-app-frame{flex:1;width:100%;height:100%;border:0;background:#0a0b12}
 .ld-qr-modal-inner{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(48*var(--u));padding:calc(44*var(--u));border-radius:calc(32*var(--u));background:rgba(14,18,32,.96);border:1.5px solid rgba(244,184,106,.55);box-shadow:0 28px 90px rgba(0,0,0,.75);max-width:92vw}
 .ld-qr-big{display:flex;flex-direction:column;align-items:center;gap:calc(16*var(--u));text-align:center;color:#f7f2e8}
 .ld-qr-big .pic{width:calc(400*var(--u));height:calc(400*var(--u));min-width:240px;min-height:240px;border-radius:calc(22*var(--u));background:#fff;padding:calc(14*var(--u));box-sizing:border-box;box-shadow:0 12px 36px rgba(0,0,0,.45)}
@@ -579,49 +699,49 @@ const CSS = `
 .ld-qr-big b{font:800 max(18px,calc(30*var(--u)))/1.2 "NotoSerifTC",serif;color:#fff}
 .ld-qr-big span{font-size:max(12px,calc(15*var(--u)));color:rgba(232,238,250,.85);word-break:break-all;max-width:38ch}
 .ld-qr-close{position:absolute;top:calc(32*var(--u));right:calc(36*var(--u));all:unset;cursor:pointer;padding:calc(12*var(--u)) calc(22*var(--u));border-radius:999px;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.42);color:#fff;font-weight:700;font-size:max(14px,calc(18*var(--u)))}
-.ld-gear-grid .ld-row{padding:calc(6*var(--u)) calc(8*var(--u))}
+.ld-gear-grid .ld-row{padding:calc(5.5*var(--u)) calc(8*var(--u))}
 body.idle .ld-wrap{cursor:default}
-body.touch .ld-wrap{right:max(12px,env(safe-area-inset-right));width:min(308px,54vw);min-width:264px;max-width:min(320px,86vw);max-height:calc(100% - 76px);display:flex;flex-direction:column}
+body.touch .ld-wrap{right:max(12px,env(safe-area-inset-right));width:min(316px,56vw);min-width:268px;max-width:min(326px,86vw);max-height:calc(100% - 76px);display:flex;flex-direction:column}
 body.touch .ld-wrap.collapsed{width:auto;min-width:0;max-height:none}
 body.touch .ld-card{max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;backdrop-filter:none;-webkit-backdrop-filter:none;padding:12px;border-radius:14px}
-body.touch .ld-wrap.theme-vespa .ld-card{background:linear-gradient(160deg,rgba(20,16,32,.93),rgba(11,11,18,.95))}
-body.touch .ld-wrap.theme-setglass .ld-card{background:linear-gradient(155deg,rgba(24,36,54,.92),rgba(14,22,36,.95))}
-body.touch .ld-head{gap:8px;margin-bottom:10px}
-body.touch .ld-badge{padding:5px 9px;font-size:10.5px;gap:6px}
-body.touch .ld-dot{width:7px;height:7px}
-body.touch .ld-hbtns{gap:6px}
-body.touch .ld-iconbtn{min-height:32px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px}
-body.touch .ld-sec{margin-top:10px}
-body.touch .ld-lbl{font-size:11px;margin-bottom:6px}
+body.touch .ld-pride-bar{margin:-12px -12px 10px}
+body.touch .ld-wrap.theme-vespa .ld-card{background:linear-gradient(160deg,rgba(20,16,32,.94),rgba(11,11,18,.96))}
+body.touch .ld-wrap.theme-setglass .ld-card{background:linear-gradient(155deg,rgba(24,36,54,.94),rgba(14,22,36,.96))}
+body.touch .ld-head{gap:6px;margin-bottom:8px}
+body.touch .ld-iconbtn{min-height:32px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;font-size:11px}
+body.touch .ld-tab{min-height:32px;display:grid;place-items:center;font-size:11.5px;padding:4px}
+body.touch .ld-sec{margin-top:9px}
+body.touch .ld-lbl{font-size:11px;margin-bottom:5px}
 body.touch .ld-grid{gap:6px}
 body.touch .ld-gear-grid{grid-template-columns:1fr}
 body.touch .ld-btn{min-height:34px;padding:6px 8px;border-radius:10px;font-size:12px;line-height:1.2}
 body.touch .ld-btn.cta{min-height:36px;padding:7px 12px}
 body.touch .ld-row{min-height:34px;padding:6px 10px;border-radius:10px;gap:8px}
-body.touch .ld-row .l{gap:8px}
-body.touch .ld-row .t{font-size:12px}
 body.touch .ld-chk{width:16px;height:16px;min-width:16px;min-height:16px;border-radius:5px;font-size:11px}
 body.touch .ld-pill{padding:4px 8px;font-size:10px}
 body.touch .ld-swatches{gap:7px}
 body.touch .ld-sw{min-width:32px;min-height:32px}
-body.touch .ld-stat{margin-top:10px;padding:8px 10px;border-radius:10px;font-size:12px}
-body.touch .ld-foot{margin-top:10px;font-size:10.5px}
+body.touch .ld-cam-btn{min-height:30px;display:grid;place-items:center;font-size:11px}
+body.touch .ld-tog{min-height:30px;font-size:11px}
+body.touch .ld-plate-input{min-height:34px;font-size:13px}
+body.touch .ld-foot{margin-top:8px;font-size:10.5px}
 body.touch .ld-pill-fab{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(16,20,34,.92);min-height:40px;padding:8px 14px;font-size:13px}
-body.touch .ld-btn,body.touch .ld-row,body.touch .ld-sw,body.touch .ld-iconbtn,body.touch .ld-pill-fab,body.touch .ld-qr-card{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body.touch .ld-btn,body.touch .ld-row,body.touch .ld-sw,body.touch .ld-iconbtn,body.touch .ld-tab,body.touch .ld-cam-btn,body.touch .ld-tog,body.touch .ld-pill-fab,body.touch .ld-qr-card,body.touch .ld-qr-play{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body.touch .ld-qr-dock{right:max(14px,env(safe-area-inset-right));bottom:max(44px,calc(env(safe-area-inset-bottom) + 36px));gap:10px}
 body.touch .ld-qr-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(16,20,34,.92);padding:8px 10px 8px 8px;gap:8px}
 body.touch .ld-qr-box{width:54px;height:54px;min-width:54px;min-height:54px;padding:3px}
 body.touch .ld-qr-meta{white-space:normal;max-width:128px}
 body.touch .ld-qr-meta em,body.touch .ld-qr-meta b{white-space:nowrap}
-body.touch .ld-qr-meta small{display:none}
-body.touch .ld-qr-modal{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(5,7,14,.95)}
+body.touch .ld-qr-meta small,body.touch .ld-qr-play{display:none}
+body.touch .ld-qr-modal,body.touch .ld-app-modal{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(5,7,14,.95);padding:10px}
 body.touch .ld-qr-modal-inner{gap:18px;padding:18px;max-width:92vw;max-height:86vh;overflow:auto}
 body.touch .ld-qr-big .pic{width:min(34vw,180px);height:min(34vw,180px);min-width:120px;min-height:120px;padding:8px}
 body.touch .ld-qr-big span{font-size:11px}
 @media (orientation:portrait){
-  body.touch .ld-wrap{width:min(312px,84vw);max-height:calc(100% - 14px)}
+  body.touch .ld-wrap{width:min(316px,84vw);max-height:calc(100% - 14px)}
   body.touch .ld-wrap.collapsed{width:auto;max-height:none}
   body.touch .ld-card{padding:10px}
+  body.touch .ld-pride-bar{margin:-10px -10px 8px}
   body.touch .ld-qr-dock{bottom:10px;right:10px;gap:6px}
   body.touch .ld-qr-card{padding:6px 8px 6px 6px}
   body.touch .ld-qr-box{width:42px;height:42px;min-width:42px;min-height:42px}
@@ -647,7 +767,14 @@ export function syncAutoState(sceneId, patch) {
       changed = true;
     }
   }
-  if (changed && _syncRender && _activeScene === sceneId) _syncRender();
+  if (changed && sceneId.startsWith('vespa')) {
+    Object.assign(LIVE.vespa, patch);
+  }
+  if (changed && _syncRender && _activeScene === sceneId) {
+    // Avoid re-rendering while user is actively typing in the license plate input
+    const ae = typeof document !== 'undefined' ? document.activeElement : null;
+    if (!ae || !ae.classList || !ae.classList.contains('ld-plate-input')) _syncRender();
+  }
   return changed;
 }
 
@@ -687,25 +814,68 @@ function mountLiveUI(deck) {
   const apps = (window.__DECK && window.__DECK.apps) || {};
   const VESPA_URL = apps.vespa || 'https://leejast5899-wq.github.io/e915-vespa-setglass-deck/vespa/';
   const SETGLASS_URL = apps.setglass || 'https://leejast5899-wq.github.io/e915-vespa-setglass-deck/setglass/';
+  const localAppSrc = (which) => {
+    const isFile = typeof location !== 'undefined' && location.protocol === 'file:';
+    if (isFile) return which === 'vespa' ? VESPA_URL : SETGLASS_URL;
+    return which === 'vespa' ? './vespa/' : './setglass/';
+  };
   const qrDock = document.createElement('div');
   qrDock.className = 'ld-qr-dock off';
   qrDock.innerHTML = `
     <div class="ld-qr-card" data-open-qr="1" title="點擊放大全螢幕 QR 供台下掃描">
       <div class="ld-qr-box">${qrSvg(VESPA_URL)}</div>
-      <div class="ld-qr-meta"><em>APP 01 · 掃碼試玩</em><b>Vespa Pride 3D</b><small>點卡片放大全螢幕 QR</small></div>
+      <div class="ld-qr-meta"><em>APP 01 · 掃碼試玩</em><b>Vespa Pride 3D</b><small>點 QR 放大全螢幕</small><button class="ld-qr-play" type="button" data-open-app="vespa">▶ 簡報內直接試玩</button></div>
     </div>
     <div class="ld-qr-card" data-open-qr="1" title="點擊放大全螢幕 QR 供台下掃描">
       <div class="ld-qr-box">${qrSvg(SETGLASS_URL)}</div>
-      <div class="ld-qr-meta"><em>APP 02 · 掃碼試玩</em><b>SetGlass 片場助手</b><small>點卡片放大全螢幕 QR</small></div>
+      <div class="ld-qr-meta"><em>APP 02 · 掃碼試玩</em><b>SetGlass 片場助手</b><small>點 QR 放大全螢幕</small><button class="ld-qr-play" type="button" data-open-app="setglass">▶ 簡報內直接試玩</button></div>
     </div>`;
   for (const ev of ['pointerdown', 'pointerup', 'click']) qrDock.addEventListener(ev, stop);
-  qrDock.addEventListener('click', () => openQrModal(ui, VESPA_URL, SETGLASS_URL));
+  qrDock.addEventListener('click', (e) => {
+    const playBtn = e.target.closest('[data-open-app]');
+    if (playBtn) {
+      e.stopPropagation();
+      openAppModal(ui, deck, playBtn.dataset.openApp, localAppSrc, VESPA_URL, SETGLASS_URL);
+      return;
+    }
+    openQrModal(ui, VESPA_URL, SETGLASS_URL);
+  });
   ui.append(qrDock);
 
   const isTouch = document.body.classList.contains('touch') || matchMedia('(pointer:coarse)').matches;
   let collapsed = isTouch;
   let curScene = '';
   let lastPhone = false;
+  let vespaTab = 'model';
+  let setTab = 'shots';
+  let activeCam = 'hero';
+  let toastTimer = null;
+
+  const showToast = (msg) => {
+    const el = wrap.querySelector('.ld-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('on'), 1400);
+  };
+
+  // Isolate keyboard typing inside plate input from slide navigation shortcuts
+  for (const kev of ['keydown', 'keyup', 'keypress']) {
+    wrap.addEventListener(kev, (e) => {
+      if (e.target && e.target.tagName === 'INPUT') {
+        e.stopPropagation();
+        if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
+      }
+    });
+  }
+  wrap.addEventListener('input', (e) => {
+    const inp = e.target.closest('.ld-plate-input');
+    if (!inp) return;
+    const cleaned = inp.value.toUpperCase().replace(/[^A-Z0-9\-\s]/g, '').slice(0, 10);
+    if (inp.value !== cleaned) inp.value = cleaned;
+    syncVespaBuild({ plateText: cleaned || 'PRIDE-946' }, true);
+  });
 
   const isPhoneBeat = () => {
     const info = deck.info();
@@ -777,99 +947,227 @@ function mountLiveUI(deck) {
     if (!LIVE_SCENES.has(curScene) || lastPhone) return;
 
     if (collapsed) {
-      wrap.innerHTML = `<button class="ld-pill-fab" data-act="toggle"><span class="ld-dot"></span>展開實操面板</button>`;
+      wrap.innerHTML = `<button class="ld-pill-fab" data-act="toggle"><span class="ld-dot"></span>${isVespa ? '開啟 Vespa 控制台' : '開啟 SetGlass 控制台'}</button>`;
       return;
     }
 
-    let body = '';
-    if (curScene === 'vespashape') {
-      const st = LIVE.vespashape;
-      const meta = VARIANT_META.find((v) => v.id === st.variant) || VARIANT_META[0];
-      body = `
-        <div class="ld-sec">
-          <div class="ld-lbl"><span>五大經典車架切換</span><strong>${meta.label}</strong></div>
-          <div class="ld-grid">${VARIANT_META.map((v) => `<button class="ld-btn${st.variant === v.id ? ' on' : ''}" data-act="variant" data-val="${v.id}">${v.label}</button>`).join('')}
-            <button class="ld-btn${st.spin ? ' on' : ''}" data-act="spin">${st.spin ? '⏸ 暫停旋轉' : '▶ 展台旋轉'}</button>
+    let headHtml = '';
+    let tabsHtml = '';
+    let bodyHtml = '';
+    let camBarHtml = '';
+    let actionsHtml = '';
+
+    if (isVespa) {
+      const v = LIVE.vespa;
+      const activeVariant = v.manual ? v.variant : (LIVE[curScene]?.variant || v.variant);
+      const activePaint = v.manual ? v.paint : (LIVE[curScene]?.paint || v.paint);
+      const activeCal = v.manual ? v.caliper : (LIVE[curScene]?.caliper || v.caliper);
+      const activeShk = v.manual ? v.shock : (LIVE[curScene]?.shock || v.shock);
+      const activeExh = v.manual ? v.exhaust : (LIVE[curScene]?.exhaust || v.exhaust);
+      const activeStage = LIVE.vespastage.stage || v.stage;
+      const budget = calcVespaBudget({ paint: activePaint, caliper: activeCal, shock: activeShk, exhaust: activeExh });
+      const vMeta = VARIANT_META.find((x) => x.id === activeVariant) || VARIANT_META[0];
+      const pMeta = PAINT_META.find((x) => x.id === activePaint) || PAINT_META[0];
+
+      headHtml = `
+        <div class="ld-pride-bar"></div>
+        <div class="ld-head">
+          <div class="ld-app-id">
+            <span class="ld-dot"></span>
+            <div class="ld-app-titles">
+              <b>Vespa Pride 3D</b>
+              <span>${vMeta.label} · NT$ ${budget.total.toLocaleString()}</span>
+            </div>
           </div>
-        </div>
-        <div class="ld-stat"><span>幾何特徵</span><b>${meta.sub.split('・')[0]}</b></div>`;
-    } else if (curScene === 'vespacustom') {
-      const st = LIVE.vespacustom;
-      const pMeta = PAINT_META.find((p) => p.id === st.paint) || PAINT_META[0];
-      body = `
-        <div class="ld-sec">
-          <div class="ld-lbl"><span>六款驕傲烤漆</span><strong>${pMeta.label}</strong></div>
-          <div class="ld-swatches">${PAINT_META.map((p) => `<button class="ld-sw${st.paint === p.id ? ' on' : ''}" style="background:${p.hex}" title="${p.label}" data-act="paint" data-val="${p.id}"></button>`).join('')}</div>
-        </div>
-        <div class="ld-sec">
-          <div class="ld-lbl"><span>前輪卡鉗</span></div>
-          <div class="ld-grid c3">${CALIPER_META.map((c) => `<button class="ld-btn${st.caliper === c.id ? ' on' : ''}" data-act="caliper" data-val="${c.id}">${c.label}</button>`).join('')}</div>
-        </div>
-        <div class="ld-sec">
-          <div class="ld-lbl"><span>後避震與排氣管</span></div>
-          <div class="ld-grid c3">${SHOCK_META.map((s) => `<button class="ld-btn${st.shock === s.id ? ' on' : ''}" data-act="shock" data-val="${s.id}">${s.label}</button>`).join('')}</div>
-          <div class="ld-grid" style="margin-top:calc(6*var(--u))">${EXHAUST_META.map((e) => `<button class="ld-btn${st.exhaust === e.id ? ' on' : ''}" data-act="exhaust" data-val="${e.id}">${e.label}</button>`).join('')}</div>
+          <div class="ld-hbtns">
+            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="vespa" title="在簡報內開啟完整版 Vespa App">⛶ 實機</button>
+            <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">↺</button>
+            <button class="ld-iconbtn" data-act="toggle" title="收合面板">收合</button>
+          </div>
         </div>`;
-    } else if (curScene === 'vespastage') {
-      const st = LIVE.vespastage;
-      const budget = calcVespaBudget(st);
-      body = `
-        <div class="ld-sec">
-          <div class="ld-lbl"><span>台北四大展台切換</span></div>
-          <div class="ld-grid">${STAGE_META.map((g) => `<button class="ld-btn${st.stage === g.id ? ' on' : ''}" data-act="stage" data-val="${g.id}">${g.label}</button>`).join('')}</div>
-        </div>
-        <div class="ld-sec">
-          <div class="ld-grid">
-            <button class="ld-btn cta" data-act="rev">🔥 拉轉試車</button>
-            <button class="ld-btn" data-act="random">🎲 隨機神車</button>
-          </div>
-        </div>
-        <div class="ld-stat"><span>即時改裝估價</span><b>NT$ ${budget.total.toLocaleString()}</b></div>`;
-    } else if (curScene === 'setcall') {
-      const st = LIVE.setcall;
-      const pct = calcShotProgress(st.shots);
-      body = `
-        <div class="ld-sec">
-          <div class="ld-lbl"><span>《夜雨》分鏡狀態（點擊切換）</span><strong>${pct}%</strong></div>
-          <div class="ld-grid c1">${st.shots.map((sh, i) => `
-            <button class="ld-row" data-act="shot" data-val="${i}">
-              <span class="l"><b style="font-family:JetBrainsMono,monospace;color:#8ceeff">${sh.id}</b><span class="t">${sh.label}</span></span>
-              <span class="ld-pill ${sh.status}">${sh.status}</span>
-            </button>`).join('')}
-          </div>
-        </div>
-        <div class="ld-sec">
-          <button class="ld-btn cta" style="width:100%" data-act="clap">🎬 現場打板（Action!）</button>
+
+      tabsHtml = `
+        <div class="ld-tabs">
+          <button class="ld-tab${vespaTab === 'model' ? ' on' : ''}" data-act="vtab" data-val="model">01 車型塗裝</button>
+          <button class="ld-tab${vespaTab === 'chassis' ? ' on' : ''}" data-act="vtab" data-val="chassis">02 底盤改裝</button>
+          <button class="ld-tab${vespaTab === 'stage' ? ' on' : ''}" data-act="vtab" data-val="stage">03 展台規格</button>
         </div>`;
-    } else if (curScene === 'setgear') {
-      const st = LIVE.setgear;
-      const done = st.gear.filter((g) => g.checked).length;
-      body = `
-        <div class="ld-sec">
-          <div class="ld-lbl"><span>大仁館實景 LUT 切燈</span></div>
-          <div class="ld-grid c3">${LUT_META.map((l) => `<button class="ld-btn${st.lut === l.id ? ' on' : ''}" data-act="lut" data-val="${l.id}">${l.label}</button>`).join('')}</div>
-        </div>
-        <div class="ld-sec">
-          <div class="ld-lbl"><span>器材點交清單</span><strong>${done} / ${st.gear.length}</strong></div>
-          <div class="ld-grid ld-gear-grid">${st.gear.map((g, i) => `
-            <button class="ld-row" data-act="gear" data-val="${i}">
-              <span class="l"><span class="ld-chk${g.checked ? ' on' : ''}">${g.checked ? '✓' : ''}</span><span class="t">${g.label}</span></span>
-            </button>`).join('')}
+
+      if (vespaTab === 'model') {
+        bodyHtml = `
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>五大經典車型</span><strong>${vMeta.label}</strong></div>
+            <div class="ld-grid">${VARIANT_META.map((m, i) => `
+              <button class="ld-btn card${i === 4 ? ' span2' : ''}${activeVariant === m.id ? ' on' : ''}" data-act="variant" data-val="${m.id}">
+                <b>${m.label}</b><small>${m.sub}</small>
+              </button>`).join('')}
+            </div>
           </div>
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>六款驕傲烤漆</span><strong>${pMeta.label}</strong></div>
+            <div class="ld-swatches">${PAINT_META.map((p) => `<button class="ld-sw${activePaint === p.id ? ' on' : ''}" style="background:${p.grad}" title="${p.label}" data-act="paint" data-val="${p.id}"></button>`).join('')}</div>
+          </div>
+          <div class="ld-sec">
+            <div class="ld-toggles">
+              <button class="ld-tog${v.spin ? ' on' : ''}" data-act="spin">${v.spin ? '⏸ 旋轉中' : '▶ 展台轉'}</button>
+              <button class="ld-tog${v.flag ? ' on' : ''}" data-act="flag">🏳️‍🌈 彩虹旗</button>
+              <button class="ld-tog${v.headBeam ? ' on' : ''}" data-act="beam">💡 頭燈束</button>
+            </div>
+          </div>`;
+      } else if (vespaTab === 'chassis') {
+        bodyHtml = `
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>前輪卡鉗</span><strong>${(CALIPER_META.find((c) => c.id === activeCal) || CALIPER_META[0]).label}</strong></div>
+            <div class="ld-grid c3">${CALIPER_META.map((c) => `<button class="ld-btn${activeCal === c.id ? ' on' : ''}" data-act="caliper" data-val="${c.id}"><i class="ld-cchip" style="background:${c.hex}"></i>${c.label.replace('Brembo ', '')}</button>`).join('')}</div>
+          </div>
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>後避震器</span><strong>${(SHOCK_META.find((s) => s.id === activeShk) || SHOCK_META[0]).label}</strong></div>
+            <div class="ld-grid c3">${SHOCK_META.map((s) => `<button class="ld-btn${activeShk === s.id ? ' on' : ''}" data-act="shock" data-val="${s.id}"><i class="ld-cchip" style="background:${s.hex}"></i>${s.label.replace('Öhlins ', '')}</button>`).join('')}</div>
+          </div>
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>性能排氣管</span><strong>${(EXHAUST_META.find((e) => e.id === activeExh) || EXHAUST_META[0]).label}</strong></div>
+            <div class="ld-grid">${EXHAUST_META.map((e) => `<button class="ld-btn${activeExh === e.id ? ' on' : ''}" data-act="exhaust" data-val="${e.id}">${e.label}</button>`).join('')}</div>
+          </div>
+          <div class="ld-spec-mini">
+            <div class="ld-spec-total"><span>目前改裝估價</span><b>NT$ ${budget.total.toLocaleString()}</b></div>
+          </div>`;
+      } else {
+        bodyHtml = `
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>台北四大展台</span><strong>${(STAGE_META.find((g) => g.id === activeStage) || STAGE_META[0]).label}</strong></div>
+            <div class="ld-grid">${STAGE_META.map((g) => `
+              <button class="ld-btn card${activeStage === g.id ? ' on' : ''}" data-act="stage" data-val="${g.id}">
+                <b>${g.label}</b><small>${g.sub.split(' × ')[0]}</small>
+              </button>`).join('')}
+            </div>
+          </div>
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>客製車牌（即時更新 3D）</span><strong>${v.plateText}</strong></div>
+            <div class="ld-plate-row">
+              <input class="ld-plate-input" type="text" maxlength="10" value="${v.plateText}" placeholder="PRIDE-946" aria-label="客製車牌" />
+            </div>
+          </div>
+          <div class="ld-spec-mini">
+            ${budget.items.map(([k, pr]) => `<div class="ld-spec-line"><span>${k}</span><b>$${pr.toLocaleString()}</b></div>`).join('')}
+            <div class="ld-spec-total"><span>改裝總額</span><b>NT$ ${budget.total.toLocaleString()}</b></div>
+          </div>`;
+      }
+
+      camBarHtml = `
+        <div class="ld-cam-bar">
+          <span>視角</span>
+          ${VESPA_CAM_PRESETS.map((p) => `<button class="ld-cam-btn${activeCam === p.id ? ' on' : ''}" data-act="cam" data-val="${p.id}">${p.label}</button>`).join('')}
+        </div>`;
+
+      actionsHtml = `
+        <div class="ld-actions">
+          <button class="ld-btn cta" data-act="rev">🔥 拉轉試車</button>
+          <button class="ld-btn" data-act="random">🎲 隨機神車</button>
+        </div>`;
+    } else {
+      const shots = LIVE.setcall.shots;
+      const pct = calcShotProgress(shots);
+      const gear = LIVE.setgear.gear;
+      const doneGear = gear.filter((g) => g.checked).length;
+      const circ = 94.25;
+      const dashOff = (circ * (1 - pct / 100)).toFixed(1);
+
+      headHtml = `
+        <div class="ld-head">
+          <div class="ld-app-id">
+            <div class="ld-ring" title="今日《夜雨》拍攝進度">
+              <svg viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.2"/>
+                <circle cx="18" cy="18" r="15" fill="none" stroke="#5cd8ee" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOff}"/>
+              </svg>
+              <em>${pct}%</em>
+            </div>
+            <div class="ld-app-titles">
+              <b>SetGlass 片場助手</b>
+              <span>《夜雨》大仁館 · 260m</span>
+            </div>
+          </div>
+          <div class="ld-hbtns">
+            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="setglass" title="在簡報內開啟完整版 SetGlass App">⛶ 實機</button>
+            <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">↺</button>
+            <button class="ld-iconbtn" data-act="toggle" title="收合面板">收合</button>
+          </div>
+        </div>`;
+
+      tabsHtml = `
+        <div class="ld-tabs">
+          <button class="ld-tab${setTab === 'shots' ? ' on' : ''}" data-act="stab" data-val="shots">通告分鏡</button>
+          <button class="ld-tab${setTab === 'gear' ? ' on' : ''}" data-act="stab" data-val="gear">器材點交</button>
+          <button class="ld-tab${setTab === 'lut' ? ' on' : ''}" data-act="stab" data-val="lut">實景 LUT</button>
+        </div>`;
+
+      if (setTab === 'shots') {
+        bodyHtml = `
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>點擊分鏡列切換拍攝狀態</span><strong>${pct}%</strong></div>
+            <div class="ld-grid c1">${shots.map((sh, i) => `
+              <button class="ld-row" data-act="shot" data-val="${i}">
+                <span class="l">
+                  <b style="font-family:JetBrainsMono,monospace;color:#8ceeff">${sh.id}</b>
+                  <span class="meta"><span class="t">${sh.label}</span><span class="sub">${sh.time} · ${sh.lens}</span></span>
+                </span>
+                <span class="ld-pill ${sh.status}">${sh.status}</span>
+              </button>`).join('')}
+            </div>
+          </div>
+          <div class="ld-sec">
+            <button class="ld-btn cta" style="width:100%" data-act="clap">🎬 現場打板（Action!）</button>
+          </div>`;
+      } else if (setTab === 'gear') {
+        const ccuRows = gear.map((g, i) => ({ g, i })).filter(({ g }) => g.group === 'ccu');
+        const selfRows = gear.map((g, i) => ({ g, i })).filter(({ g }) => g.group === 'self');
+        const gPct = Math.round((doneGear / Math.max(1, gear.length)) * 100);
+        bodyHtml = `
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>開拍點交進度</span><strong>${doneGear} / ${gear.length} (${gPct}%)</strong></div>
+            <div class="ld-pbar"><i style="width:${gPct}%"></i></div>
+            <div class="ld-ghead"><i style="background:#ffaf5a"></i>文大免費借用</div>
+            <div class="ld-grid ld-gear-grid">${ccuRows.map(({ g, i }) => `
+              <button class="ld-row" data-act="gear" data-val="${i}">
+                <span class="l"><span class="ld-chk${g.checked ? ' on' : ''}">${g.checked ? '✓' : ''}</span><span class="t">${g.label}</span></span>
+              </button>`).join('')}
+            </div>
+            <div class="ld-ghead"><i style="background:#3df28e"></i>自備 ZV-E1 與電池</div>
+            <div class="ld-grid ld-gear-grid">${selfRows.map(({ g, i }) => `
+              <button class="ld-row" data-act="gear" data-val="${i}">
+                <span class="l"><span class="ld-chk${g.checked ? ' on' : ''}">${g.checked ? '✓' : ''}</span><span class="t">${g.label}</span></span>
+              </button>`).join('')}
+            </div>
+          </div>`;
+      } else {
+        bodyHtml = `
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>大仁館實景切燈與色調參考</span><strong>${(LUT_META.find((l) => l.id === LIVE.setgear.lut) || LUT_META[0]).label}</strong></div>
+            <div class="ld-grid c1">${LUT_META.map((l) => `
+              <button class="ld-lut-card${LIVE.setgear.lut === l.id ? ' on' : ''}" data-act="lut" data-val="${l.id}">
+                <div class="ld-lut-top"><b>${l.label}</b><span>${l.temp}</span></div>
+                <div class="ld-lut-strip" style="background:${l.grad}"></div>
+              </button>`).join('')}
+            </div>
+          </div>`;
+      }
+
+      camBarHtml = `
+        <div class="ld-cam-bar">
+          <span>視角</span>
+          ${SETGLASS_CAM_PRESETS.map((p) => `<button class="ld-cam-btn${activeCam === p.id ? ' on' : ''}" data-act="cam" data-val="${p.id}">${p.label}</button>`).join('')}
         </div>`;
     }
 
     wrap.innerHTML = `
+      <div class="ld-toast"></div>
       <div class="ld-card">
-        <div class="ld-head">
-          <span class="ld-badge"><span class="ld-dot"></span>${isVespa ? 'VESPA LIVE' : 'SETGLASS LIVE'}</span>
-          <div class="ld-hbtns">
-            <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">↺ 視角</button>
-            <button class="ld-iconbtn" data-act="toggle" title="收合面板">收合</button>
-          </div>
-        </div>
-        ${body}
-        <div class="ld-foot"><span>${isTouch ? '👆 單指旋轉 3D・雙指縮放' : '🖱 拖曳畫面可旋轉 3D・滾輪縮放'}</span><span>免切視窗</span></div>
+        ${headHtml}
+        ${tabsHtml}
+        ${bodyHtml}
+        ${camBarHtml}
+        ${actionsHtml}
+        <div class="ld-foot"><span>${isTouch ? '👆 拖曳轉3D・雙指縮放' : '🖱 拖曳轉3D・滾輪縮放'}</span><span>簡報內即時操作</span></div>
       </div>`;
   }
 
@@ -879,53 +1177,102 @@ function mountLiveUI(deck) {
     deck.audio && deck.audio.unlock && deck.audio.unlock();
     const act = btn.dataset.act, val = btn.dataset.val;
     if (act === 'toggle') { collapsed = !collapsed; playFoley('mech'); renderPanel(); return; }
-    if (act === 'resetCam') { ORBIT.reset(); playFoley('mech'); return; }
+    if (act === 'resetCam') { activeCam = 'hero'; ORBIT.reset(); playFoley('mech'); renderPanel(); showToast('↺ 視角已重置'); return; }
+    if (act === 'openApp') { openAppModal(ui, deck, val, localAppSrc, VESPA_URL, SETGLASS_URL); return; }
+    if (act === 'vtab') { vespaTab = val; playFoley('mech'); renderPanel(); return; }
+    if (act === 'stab') { setTab = val; playFoley('mech'); renderPanel(); return; }
+    if (act === 'cam') {
+      const list = curScene.startsWith('vespa') ? VESPA_CAM_PRESETS : SETGLASS_CAM_PRESETS;
+      const preset = list.find((p) => p.id === val) || list[0];
+      activeCam = preset.id;
+      ORBIT.tyaw = preset.yaw;
+      ORBIT.tpitch = preset.pitch;
+      ORBIT.tzoom = preset.zoom;
+      playFoley('mech');
+      renderPanel();
+      return;
+    }
 
-    if (curScene === 'vespashape') {
-      if (act === 'variant') { LIVE.vespashape.manual = true; LIVE.vespashape.variant = val; playFoley('mech'); }
-      else if (act === 'spin') { LIVE.vespashape.spin = !LIVE.vespashape.spin; playFoley('mech'); }
-    } else if (curScene === 'vespacustom') {
-      LIVE.vespacustom.manual = true;
-      if (act === 'paint') { LIVE.vespacustom.paint = val; playFoley('paint'); }
-      else if (act === 'caliper') { LIVE.vespacustom.caliper = val; playFoley('mech'); }
-      else if (act === 'shock') { LIVE.vespacustom.shock = val; playFoley('mech'); }
-      else if (act === 'exhaust') { LIVE.vespacustom.exhaust = val; playFoley('mech'); }
-    } else if (curScene === 'vespastage') {
-      LIVE.vespastage.manual = true;
-      if (act === 'stage') { LIVE.vespastage.stage = val; playFoley('lut'); }
-      else if (act === 'rev') { LIVE.vespastage.revUntil = performance.now() + 1450; playFoley('rev'); }
-      else if (act === 'random') {
-        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)].id;
-        LIVE.vespastage.variant = pick(VARIANT_META);
-        LIVE.vespastage.paint = pick(PAINT_META);
-        LIVE.vespastage.caliper = pick(CALIPER_META);
-        LIVE.vespastage.shock = pick(SHOCK_META);
-        LIVE.vespastage.exhaust = pick(EXHAUST_META);
-        LIVE.vespastage.specDirty = true;
-        LIVE.vespastage.revUntil = performance.now() + 900;
-        playFoley('paint');
+    if (curScene.startsWith('vespa')) {
+      if (act === 'variant') { syncVespaBuild({ variant: val }); playFoley('mech'); renderPanel(); showToast(`已切換 ${(VARIANT_META.find((m) => m.id === val) || {}).label || val}`); return; }
+      if (act === 'spin') { syncVespaBuild({ spin: !LIVE.vespa.spin }); playFoley('mech'); renderPanel(); return; }
+      if (act === 'flag') { syncVespaBuild({ flag: !LIVE.vespa.flag }); playFoley('mech'); renderPanel(); return; }
+      if (act === 'beam') { syncVespaBuild({ headBeam: !LIVE.vespa.headBeam }); playFoley('lut'); renderPanel(); return; }
+      if (act === 'paint') { syncVespaBuild({ paint: val }); playFoley('paint'); renderPanel(); showToast(`🎨 ${(PAINT_META.find((p) => p.id === val) || {}).label || val}`); return; }
+      if (act === 'caliper') { syncVespaBuild({ caliper: val }); playFoley('mech'); renderPanel(); return; }
+      if (act === 'shock') { syncVespaBuild({ shock: val }); playFoley('mech'); renderPanel(); return; }
+      if (act === 'exhaust') { syncVespaBuild({ exhaust: val }); playFoley('mech'); renderPanel(); return; }
+      if (act === 'stage') {
+        syncVespaBuild({ stage: val });
+        playFoley('lut');
+        renderPanel();
+        if (curScene !== 'vespastage') {
+          const idx = deck.scenes.findIndex((s) => s.id === 'vespastage');
+          if (idx >= 0) deck.jump(idx, 0);
+        }
+        showToast(`📍 ${(STAGE_META.find((g) => g.id === val) || {}).label || val}`);
+        return;
       }
-    } else if (curScene === 'setcall') {
-      LIVE.setcall.manual = true;
+      if (act === 'rev') {
+        syncVespaBuild({ revUntil: performance.now() + 1450 });
+        playFoley('rev');
+        showToast('🔥 拉轉試車！');
+        return;
+      }
+      if (act === 'random') {
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)].id;
+        syncVespaBuild({
+          variant: pick(VARIANT_META),
+          paint: pick(PAINT_META),
+          caliper: pick(CALIPER_META),
+          shock: pick(SHOCK_META),
+          exhaust: pick(EXHAUST_META),
+          revUntil: performance.now() + 900,
+        });
+        playFoley('paint');
+        renderPanel();
+        showToast('🎲 隨機神車配裝完成');
+        return;
+      }
+    } else {
       if (act === 'shot') {
+        LIVE.setcall.manual = true;
         const idx = +val;
         const order = ['NEXT', 'LIVE', 'DONE'];
         const sh = LIVE.setcall.shots[idx];
         sh.status = order[(order.indexOf(sh.status) + 1) % order.length];
         LIVE.setcall.panelDirty = true;
         playFoley(sh.status === 'DONE' ? 'check' : 'mech');
-      } else if (act === 'clap') {
+        renderPanel();
+        showToast(`${sh.id} → ${sh.status}`);
+        return;
+      }
+      if (act === 'clap') {
+        LIVE.setcall.manual = true;
         LIVE.setcall.clapUntil = performance.now() + 650;
         playFoley('clap');
+        const card = wrap.querySelector('.ld-card');
+        if (card) { card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 260); }
+        showToast('🎬 Action! 現場打板');
+        return;
       }
-    } else if (curScene === 'setgear') {
-      LIVE.setgear.manual = true;
-      if (act === 'lut') { LIVE.setgear.lut = val; LIVE.setgear.panelDirty = true; playFoley('lut'); }
-      else if (act === 'gear') {
+      if (act === 'lut') {
+        LIVE.setgear.manual = true;
+        LIVE.setgear.lut = val;
+        LIVE.setgear.panelDirty = true;
+        playFoley('lut');
+        renderPanel();
+        showToast(`🎨 ${(LUT_META.find((l) => l.id === val) || {}).label || val}`);
+        return;
+      }
+      if (act === 'gear') {
+        LIVE.setgear.manual = true;
         const g = LIVE.setgear.gear[+val];
         g.checked = !g.checked;
         LIVE.setgear.panelDirty = true;
         playFoley(g.checked ? 'check' : 'uncheck');
+        renderPanel();
+        return;
       }
     }
     renderPanel();
@@ -940,7 +1287,17 @@ function mountLiveUI(deck) {
     _activeScene = curScene;
     lastPhone = ph;
     ORBIT.enabled = LIVE_SCENES.has(curScene) && !ph;
-    if (changedScene || ph) ORBIT.reset();
+    if (changedScene) {
+      if (curScene === 'vespashape') vespaTab = 'model';
+      else if (curScene === 'vespacustom') vespaTab = 'chassis';
+      else if (curScene === 'vespastage') vespaTab = 'stage';
+      else if (curScene === 'setcall') setTab = 'shots';
+      else if (curScene === 'setgear') setTab = 'gear';
+    }
+    if (changedScene || ph) {
+      activeCam = 'hero';
+      ORBIT.reset();
+    }
     qrDock.classList.toggle('off', curScene !== 'finale');
     renderPanel();
   }
@@ -948,6 +1305,70 @@ function mountLiveUI(deck) {
   _syncRender = renderPanel;
   deck.on('move', syncScene);
   syncScene();
+}
+
+function openAppModal(ui, deck, initialApp, localAppSrc, vespaUrl, setglassUrl) {
+  playFoley('mech');
+  const existing = ui.querySelector('.ld-app-modal');
+  if (existing) existing.remove();
+  let cur = initialApp === 'setglass' ? 'setglass' : 'vespa';
+  const wasHeld = Boolean(deck.held);
+  if (deck.auto && !wasHeld) deck.hold(true);
+
+  const m = document.createElement('div');
+  m.className = 'ld-app-modal';
+  const renderModal = () => {
+    const extHref = cur === 'vespa' ? vespaUrl : setglassUrl;
+    m.innerHTML = `
+      <div class="ld-app-win">
+        <div class="ld-app-bar">
+          <div class="ld-app-left">
+            <div class="ld-traffic"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i></div>
+            <div class="ld-app-switch">
+              <button type="button" class="${cur === 'vespa' ? 'on' : ''}" data-sw="vespa">Vespa Pride 3D</button>
+              <button type="button" class="${cur === 'setglass' ? 'on' : ''}" data-sw="setglass">SetGlass 華岡片場助手</button>
+            </div>
+          </div>
+          <div class="ld-app-right">
+            <a href="${extHref}" target="_blank" rel="noopener noreferrer">↗ 新分頁開啟</a>
+            <button type="button" class="close" data-close="1">✕ 返回簡報（ESC）</button>
+          </div>
+        </div>
+        <iframe class="ld-app-frame" src="${localAppSrc(cur)}" title="${cur === 'vespa' ? 'Vespa Pride 3D' : 'SetGlass 華岡片場助手'}" allow="fullscreen"></iframe>
+      </div>`;
+  };
+  renderModal();
+
+  const stop = (e) => e.stopPropagation();
+  for (const ev of ['pointerdown', 'pointerup', 'click', 'wheel', 'dblclick']) m.addEventListener(ev, stop);
+  const close = () => {
+    removeEventListener('keydown', onKey, true);
+    m.remove();
+    if (deck.auto && !wasHeld) deck.hold(false);
+    playFoley('mech');
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    } else {
+      // Keep deck keyboard shortcuts inactive while interacting with embedded app
+      e.stopImmediatePropagation();
+    }
+  };
+  m.addEventListener('click', (e) => {
+    const sw = e.target.closest('[data-sw]');
+    if (sw) {
+      cur = sw.dataset.sw;
+      playFoley('mech');
+      renderModal();
+      return;
+    }
+    if (e.target === m || e.target.closest('[data-close]')) close();
+  });
+  addEventListener('keydown', onKey, true);
+  ui.append(m);
 }
 
 function openQrModal(ui, vespaUrl, setglassUrl) {

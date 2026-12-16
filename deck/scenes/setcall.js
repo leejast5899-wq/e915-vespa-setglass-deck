@@ -7,7 +7,7 @@ import { rig } from './lib/kit.js';
 import { sprite } from './lib/paper-kit.js';
 import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
 import { PAL, kraftPlinth, paperCinemaRig, paperLightStand, setGlassPanel } from './lib/vespa-setglass-kit.js';
-import { LIVE, ensureLiveUI, playCueFoley } from './lib/live-demo.js';
+import { LIVE, LUT_META, ensureLiveUI, playCueFoley } from './lib/live-demo.js';
 
 const S = byId('setcall');
 
@@ -120,6 +120,11 @@ export const setcall = {
       },
     });
 
+    const warmKey = new THREE.Color('#efd4b0'), coolKey = new THREE.Color('#c8e2f6');
+    const warmFog = new THREE.Color('#201b22'), coolFog = new THREE.Color('#142232');
+    const warmEmit = new THREE.Color('#ffd498'), coolEmit = new THREE.Color('#9cd0ea');
+    let lastLutId = '';
+
     ensureLiveUI();
     const sh = shell(ctx, st, 'setcall', { scrimStrength: 0.44 });
 
@@ -127,10 +132,23 @@ export const setcall = {
       update(s) {
         cut(s);
         const lv = LIVE.setcall;
+        const sg = LIVE.setgear;
         if (lv.panelDirty) {
           callPanel.redraw();
           shotPanel.redraw();
           lv.panelDirty = false;
+        }
+        if (sg.manual) {
+          const lutObj = LUT_META.find((l) => l.id === sg.lut) || LUT_META[1];
+          const k = lutObj.k;
+          W.keyLight.color.copy(warmKey).lerp(coolKey, k);
+          W.fogObj.color.copy(warmFog).lerp(coolFog, k);
+          backLight.diffM.emissive.copy(warmEmit).lerp(coolEmit, k);
+          backLight.volMat.color.copy(warmEmit).lerp(coolEmit, k);
+          if (sg.lut !== lastLutId) {
+            lastLutId = sg.lut;
+            lutFloat.redraw();
+          }
         }
         const callIn = s.k(1, 0.2, 1.6, E.out3);
         const shotIn = s.k(2, 0.1, 1.5, E.out3);

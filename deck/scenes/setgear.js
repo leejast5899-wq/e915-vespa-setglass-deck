@@ -127,6 +127,10 @@ export const setgear = {
           c.position.y = 0.42 + pop * 0.12 + Math.sin(s.t * 2 + i) * 0.014;
         });
 
+        // Cross-scene clapperboard reactivity when triggered from Act 6 SetGlass Console
+        const manClapRem = LIVE.setcall.clapUntil - performance.now();
+        camRig.clap(manClapRem > 0 ? Math.sin(Math.min(1, manClapRem / 650) * Math.PI) : 0);
+
         gearPanel.group.visible = lutK < 0.92;
         gearPanel.mat.opacity = lerp(0.96, 0.0, lutK);
         lutPanel.group.visible = lutK > 0.05;

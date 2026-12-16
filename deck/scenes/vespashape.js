@@ -7,7 +7,7 @@ import { rig } from './lib/kit.js';
 import { sprite } from './lib/paper-kit.js';
 import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
 import { PAL, kraftPlinth, paperVespa } from './lib/vespa-setglass-kit.js';
-import { LIVE, ensureLiveUI, syncAutoState, playCueFoley } from './lib/live-demo.js';
+import { LIVE, CALIPER_META, SHOCK_META, ensureLiveUI, syncAutoState, playCueFoley } from './lib/live-demo.js';
 
 const S = byId('vespashape');
 const VARIANTS = ['sprint', 'primavera', 'gts', '946', 'px'];
@@ -94,18 +94,29 @@ export const vespashape = {
     return {
       update(s) {
         cut(s);
-        if (LIVE.vespashape.spin) turntable.rotation.y += 0.0046;
-        vespa.flutterFlag(s.t, 0.85);
+        const lv = LIVE.vespa;
+        if (lv.spin) turntable.rotation.y += 0.0046;
         const autoIdx = Math.min(VARIANTS.length - 1, Math.floor(s.k(1, 0.4, 8.6, E.lin) * VARIANTS.length));
-        const activeVar = LIVE.vespashape.manual ? LIVE.vespashape.variant : VARIANTS[autoIdx];
-        if (!LIVE.vespashape.manual) {
+        const activeVar = lv.manual ? lv.variant : VARIANTS[autoIdx];
+        if (!lv.manual) {
           const prevVar = LIVE.vespashape.variant;
           syncAutoState('vespashape', { variant: activeVar });
           if (activeVar !== prevVar) s.once(`v_${activeVar}`, true, () => playCueFoley('mech', 0.55));
         }
         const idx = Math.max(0, VARIANTS.indexOf(activeVar));
         vespa.setVariant(activeVar);
-        vespa.setPaint(idx >= 2 ? 'violet' : 'kraft');
+        vespa.setPaint(lv.manual ? lv.paint : (idx >= 2 ? 'violet' : 'kraft'));
+        vespa.setFlagVisible(lv.flag);
+        vespa.setHeadBeamVisible(lv.headBeam);
+        vespa.setPlate(lv.plateText);
+        if (lv.manual) {
+          const cal = CALIPER_META.find((c) => c.id === lv.caliper) || CALIPER_META[0];
+          const shk = SHOCK_META.find((c) => c.id === lv.shock) || SHOCK_META[0];
+          vespa.setUpgrades({ caliperHex: cal.hex, shockHex: shk.hex, exhaustType: lv.exhaust });
+        }
+        const manRev = lv.revUntil > performance.now() ? Math.min(1, (lv.revUntil - performance.now()) / 350) : 0;
+        if (manRev > 0.005) vespa.rev(manRev, s.t);
+        else vespa.flutterFlag(s.t, 0.85);
         markers.forEach(({ mg, rim }, i) => {
           const active = i === idx;
           mg.position.y = 0.65 + (active ? 0.24 : 0) + Math.sin(s.t * 1.6 + i) * 0.025;

@@ -263,24 +263,28 @@ export const PAINT_PRESETS = {
 
 export const PRIDE_SWATCH_KEYS = ['rainbow', 'sunset', 'neon', 'pastel', 'chameleon', 'mint'];
 
+function drawPlate(g, w, h, text = 'PRIDE-946') {
+  const clean = String(text || 'PRIDE-946').trim().slice(0, 10).toUpperCase() || 'PRIDE-946';
+  g.fillStyle = '#f2f3f6';
+  rrect(g, 4, 4, w - 8, h - 8, 10);
+  g.fill();
+  g.strokeStyle = '#181a22';
+  g.lineWidth = 5;
+  g.stroke();
+  PAL.rainbow.forEach((col, i) => {
+    g.fillStyle = col;
+    g.fillRect(14 + i * ((w - 28) / 6), 12, (w - 28) / 6 + 1, 10);
+  });
+  g.fillStyle = '#121318';
+  const sz = clean.length > 8 ? 34 : 40;
+  g.font = font(800, sz, 'mono');
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(clean, w / 2, h * 0.62);
+}
+
 function makePlateTex(text = 'PRIDE-946') {
-  return cachedTex(`plate:${text}`, () => canvasTex(256, 128, (g, w, h) => {
-    g.fillStyle = '#f2f3f6';
-    rrect(g, 4, 4, w - 8, h - 8, 10);
-    g.fill();
-    g.strokeStyle = '#181a22';
-    g.lineWidth = 5;
-    g.stroke();
-    PAL.rainbow.forEach((col, i) => {
-      g.fillStyle = col;
-      g.fillRect(14 + i * ((w - 28) / 6), 12, (w - 28) / 6 + 1, 10);
-    });
-    g.fillStyle = '#121318';
-    g.font = font(800, 40, 'mono');
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(text, w / 2, h * 0.62);
-  }, { srgb: true }));
+  return cachedTex(`plate:${text}`, () => canvasTex(256, 128, (g, w, h) => drawPlate(g, w, h, text), { srgb: true }));
 }
 
 function makePrideFlagTex() {
@@ -678,15 +682,16 @@ export function paperVespa(_W, {
   headG.add(lampCasing, lampBezel, lampLens, headGlow.mesh);
 
   // Feathered Fresnel volumetric LED headlight mist beam (zero hard cone edges)
+  let headBeamMesh = null;
   if (headBeam) {
     const beamGeo = new THREE.ConeGeometry(0.46, 1.85, 28, 1, true);
     beamGeo.translate(0, -0.925, 0);
     const beamMat = makeSoftBeamMat('#f4e2c8', 0.15);
-    const beam = new THREE.Mesh(beamGeo, beamMat);
-    beam.position.set(0.13, 0.01, 0);
-    beam.rotation.z = Math.PI / 2 + 0.14;
-    beam.userData.noShadow = true;
-    headG.add(beam);
+    headBeamMesh = new THREE.Mesh(beamGeo, beamMat);
+    headBeamMesh.position.set(0.13, 0.01, 0);
+    headBeamMesh.rotation.z = Math.PI / 2 + 0.14;
+    headBeamMesh.userData.noShadow = true;
+    headG.add(headBeamMesh);
   }
 
   // Ruby LED taillight + chrome surround + PRIDE-946 plate
@@ -698,11 +703,14 @@ export function paperVespa(_W, {
   tailGlow.mesh.position.set(-0.91, 0.56, 0);
   root.add(tailFrame, tailMesh, tailGlow.mesh);
 
+  const plateFaceMat = new THREE.MeshStandardMaterial({ map: makePlateTex(plateText), roughness: 0.2, metalness: 0.15 });
+  let curPlateText = plateText;
+  let customPlateTex = null;
   const plateMesh = new THREE.Mesh(
     new THREE.BoxGeometry(0.012, 0.125, 0.245),
     [
       forgedBlackM,
-      new THREE.MeshStandardMaterial({ map: makePlateTex(plateText), roughness: 0.2, metalness: 0.15 }),
+      plateFaceMat,
       forgedBlackM, forgedBlackM, forgedBlackM, forgedBlackM,
     ]
   );
@@ -803,8 +811,31 @@ export function paperVespa(_W, {
         muffler.material = exhaustType === 'carbon' ? carbonM : titaniumM;
       }
     },
+    setPlate(text) {
+      const clean = String(text || 'PRIDE-946').trim().slice(0, 10).toUpperCase() || 'PRIDE-946';
+      if (clean === curPlateText) return;
+      curPlateText = clean;
+      if (!customPlateTex) {
+        customPlateTex = canvasTex(256, 128, (g, w, h) => drawPlate(g, w, h, clean), { srgb: true });
+        plateFaceMat.map = customPlateTex;
+        plateFaceMat.needsUpdate = true;
+      } else {
+        const cv = customPlateTex.image;
+        if (cv) {
+          drawPlate(cv.getContext('2d'), cv.width, cv.height, clean);
+          customPlateTex.needsUpdate = true;
+        }
+      }
+    },
+    setFlagVisible(on) {
+      flagGroup.visible = Boolean(on);
+    },
+    setHeadBeamVisible(on) {
+      if (headBeamMesh) headBeamMesh.visible = Boolean(on);
+      headGlow.mesh.visible = Boolean(on);
+    },
     flutterFlag(t, wind = 1.0) {
-      if (!showFlag) return;
+      if (!flagGroup.visible) return;
       const pos = flagGeo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const x = flagOrigPos[i * 3];

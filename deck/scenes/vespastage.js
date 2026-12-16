@@ -144,12 +144,20 @@ export const vespastage = {
         st.look.exposure = stg.exp;
 
         if (lv.manual) {
+          const v = LIVE.vespa;
           vespa.setVariant(lv.variant);
           vespa.setPaint(lv.paint);
+          vespa.setFlagVisible(v.flag);
+          vespa.setHeadBeamVisible(v.headBeam);
+          vespa.setPlate(v.plateText);
           const cal = CALIPER_META.find((c) => c.id === lv.caliper) || CALIPER_META[0];
           const shk = SHOCK_META.find((c) => c.id === lv.shock) || SHOCK_META[0];
           vespa.setUpgrades({ caliperHex: cal.hex, shockHex: shk.hex, exhaustType: lv.exhaust });
           if (lv.specDirty) { specPanel.redraw(); lv.specDirty = false; }
+        } else {
+          vespa.setFlagVisible(LIVE.vespa.flag);
+          vespa.setHeadBeamVisible(LIVE.vespa.headBeam);
+          vespa.setPlate(LIVE.vespa.plateText);
         }
 
         vespa.rev(curRev, s.t);

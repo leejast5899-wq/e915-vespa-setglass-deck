@@ -75,19 +75,23 @@ export const vespacustom = {
     return {
       update(s) {
         cut(s);
+        const lv = LIVE.vespa;
         const total = PRIDE_SWATCH_KEYS.length;
         const prog = s.k(0, 0.8, 5.8, E.lin) * 2.5 + s.k(1, 0.4, 8.8, E.lin) * 3.5;
         const autoPaint = PRIDE_SWATCH_KEYS[Math.min(total - 1, Math.floor(prog))];
-        const pKey = LIVE.vespacustom.manual ? LIVE.vespacustom.paint : autoPaint;
+        const pKey = lv.manual ? lv.paint : autoPaint;
         vespa.setPaint(pKey);
+        if (lv.manual) vespa.setVariant(lv.variant);
+        vespa.setFlagVisible(lv.flag);
+        vespa.setHeadBeamVisible(lv.headBeam);
+        vespa.setPlate(lv.plateText);
         hud.setActive(pKey, s.t);
-        vespa.flutterFlag(s.t, 1.0);
 
         const upgradeK = s.k(1, 2.2, 4.5, E.io2);
         const autoCalId = upgradeK > 0.5 ? 'gold' : 'red';
         const autoShkId = 'ohlins';
         const autoExhId = s.k(2, 0.2, 1.5, E.lin) > 0.3 ? 'titanium' : 'carbon';
-        if (!LIVE.vespacustom.manual) {
+        if (!lv.manual) {
           const prevPaint = LIVE.vespacustom.paint;
           const prevCal = LIVE.vespacustom.caliper;
           const prevExh = LIVE.vespacustom.exhaust;
@@ -101,14 +105,17 @@ export const vespacustom = {
           if (autoCalId !== prevCal) s.once(`c_${autoCalId}`, true, () => playCueFoley('mech', 0.6));
           if (autoExhId !== prevExh) s.once(`e_${autoExhId}`, true, () => playCueFoley('mech', 0.6));
         }
-        const calMeta = CALIPER_META.find((c) => c.id === LIVE.vespacustom.caliper) || CALIPER_META[0];
-        const shkMeta = SHOCK_META.find((c) => c.id === LIVE.vespacustom.shock) || SHOCK_META[0];
+        const calMeta = CALIPER_META.find((c) => c.id === (lv.manual ? lv.caliper : autoCalId)) || CALIPER_META[0];
+        const shkMeta = SHOCK_META.find((c) => c.id === (lv.manual ? lv.shock : autoShkId)) || SHOCK_META[0];
         vespa.setUpgrades({
-          caliperHex: LIVE.vespacustom.manual ? calMeta.hex : (autoCalId === 'gold' ? '#f0b828' : PAL.bremboRed),
-          shockHex: LIVE.vespacustom.manual ? shkMeta.hex : PAL.ohlinsGold,
-          exhaustType: LIVE.vespacustom.manual ? LIVE.vespacustom.exhaust : autoExhId,
+          caliperHex: lv.manual ? calMeta.hex : (autoCalId === 'gold' ? '#f0b828' : PAL.bremboRed),
+          shockHex: lv.manual ? shkMeta.hex : PAL.ohlinsGold,
+          exhaustType: lv.manual ? lv.exhaust : autoExhId,
         });
-        vespa.group.rotation.y = 0.22 + Math.sin(s.t * 0.25) * 0.12;
+        const manRev = lv.revUntil > performance.now() ? Math.min(1, (lv.revUntil - performance.now()) / 350) : 0;
+        if (manRev > 0.005) vespa.rev(manRev, s.t);
+        else vespa.flutterFlag(s.t, 1.0);
+        vespa.group.rotation.y = 0.22 + (lv.spin ? Math.sin(s.t * 0.25) * 0.12 : 0);
         sh.update(s);
       },
       render(rt, s) { st.render(rt, s); },
