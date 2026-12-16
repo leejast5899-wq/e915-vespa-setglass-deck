@@ -7,23 +7,49 @@ const FRAG_HEAD = `precision highp float; precision highp int; precision highp s
 in vec2 vUv; out vec4 o; uniform vec2 uRes; uniform float uTime;
 `;
 
-export function createGfx(canvas, { headless = false } = {}) {
+export function createGfx(canvas, { headless = false, qs = null } = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: headless });
   const isMobile = (typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+  const gl = r.getContext();
+  const dbgExt = gl.getExtension('WEBGL_debug_renderer_info');
+  const rendererName = dbgExt ? String(gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || '') : '';
+  const isSoftwareGPU = /swiftshader|llvmpipe|software|basic render|microsoft basic|warp/i.test(rendererName);
+  const forcedQ = qs && typeof qs.get === 'function' ? (qs.get('quality') || '').toLowerCase() : '';
+  let gpuTier = 'mid';
+  if (forcedQ === 'low' || forcedQ === 'mid' || forcedQ === 'high') {
+    gpuTier = forcedQ;
+  } else if (isMobile || isSoftwareGPU) {
+    gpuTier = 'low';
+  } else if (/intel|uhd|hd graphics|iris|mali|adreno|powervr|apple gpu|radeon\(tm\) graphics|vega [0-9]/i.test(rendererName)) {
+    gpuTier = 'low';
+  } else if (/rtx|gtx 1[6-9]|gtx 2|rx [6-9]|radeon pro|apple m[1-9]|arc a/i.test(rendererName)) {
+    gpuTier = 'high';
+  } else if ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+             (typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4)) {
+    gpuTier = 'low';
+  }
+  const isLowEnd = gpuTier === 'low';
+  if (typeof window !== 'undefined') window.__GPU_TIER = gpuTier;
+
   r.autoClear = false;
   r.toneMapping = THREE.NoToneMapping;
   r.outputColorSpace = THREE.LinearSRGBColorSpace;
-  r.shadowMap.enabled = headless || !isMobile;
-  r.shadowMap.type = THREE.PCFSoftShadowMap;
-  r.shadowMap.autoUpdate = true;
-  r.debug.checkShaderErrors = true;
-  const gl = r.getContext();
+  r.shadowMap.enabled = headless || (!isMobile && !isSoftwareGPU);
+  r.shadowMap.type = (isLowEnd && !headless) ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  r.shadowMap.autoUpdate = false;
+  r.shadowMap.needsUpdate = true;
+  // Disable synchronous shader-error glGetProgramParameter stalls in production so KHR_parallel_shader_compile works smoothly
+  r.debug.checkShaderErrors = Boolean(qs && typeof qs.has === 'function' && qs.has('debug'));
   gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear');
 
+  const _tmpScale = new THREE.Vector3();
   const bindSceneShadows = (scene) => {
     if (!r.shadowMap.enabled || !scene?.userData?._autoShadow) return;
     if (scene.userData._shadowChildCount === scene.children.length) return;
     scene.userData._shadowChildCount = scene.children.length;
+    scene.userData._shadowWarmFrames = 3;
+    scene.updateMatrixWorld(true);
+    const minCastRadius = isLowEnd ? 0.14 : 0.085;
     scene.traverse((obj) => {
       if (!obj.isMesh || obj.userData?.noShadow) return;
       if (obj.userData?.receiveShadowOnly) {
@@ -36,8 +62,22 @@ export function createGfx(canvas, { headless = false } = {}) {
       if (!primary) return;
       if (primary.side === THREE.BackSide || primary.blending === THREE.AdditiveBlending || primary.depthWrite === false) return;
       const isGhost = primary.transparent && (primary.opacity ?? 1) < 0.72;
-      obj.castShadow = !isGhost;
-      obj.receiveShadow = !isGhost;
+      if (isGhost) {
+        obj.castShadow = false;
+        obj.receiveShadow = false;
+        return;
+      }
+      // Skip tiny decorative parts (screws, LEDs, thin trim) from shadow depth pass to cut draw calls drastically
+      let worldRad = 1;
+      if (obj.geometry) {
+        if (!obj.geometry.boundingSphere) obj.geometry.computeBoundingSphere();
+        if (obj.geometry.boundingSphere) {
+          obj.getWorldScale(_tmpScale);
+          worldRad = obj.geometry.boundingSphere.radius * Math.max(Math.abs(_tmpScale.x), Math.abs(_tmpScale.y), Math.abs(_tmpScale.z));
+        }
+      }
+      obj.castShadow = worldRad >= minCastRadius;
+      obj.receiveShadow = true;
     });
   };
 
@@ -52,13 +92,13 @@ export function createGfx(canvas, { headless = false } = {}) {
   const fit = (t) => { t.setSize(Math.max(1, Math.round(g.W * t._scale)), Math.max(1, Math.round(g.H * t._scale))); if (t._dyn) vp(t); };
 
   const g = {
-    THREE, r, gl, isMobile, W: 2, H: 2, aspect: 1, q: 1, q3: 1, owner: null, errors: [],
+    THREE, r, gl, isMobile, gpuTier, isLowEnd, isSoftwareGPU, perfLv: 0, W: 2, H: 2, aspect: 1, q: 1, q3: 1, owner: null, errors: [],
     // dyn targets (the 3D scene buffers) are additionally scaled by q3, so a weak GPU can render the scene smaller while
     // text, slides and UI drawn after post stay at full resolution
     target({ scale = 1, w = 0, h = 0, samples = 0, depth = false, dyn = false, type = THREE.HalfFloatType, filter = THREE.LinearFilter, wrap = THREE.ClampToEdgeWrapping, mips = false, format = THREE.RGBAFormat } = {}) {
       const es = scale;
-      // Mobile GPUs (iOS Safari / Android) choke or OOM on 4x MSAA HalfFloat FBOs; drop MSAA on mobile for 60fps & stability.
-      const effSamples = isMobile && !headless ? 0 : samples;
+      // Drop MSAA on mobile & integrated/low-end GPUs; cap desktop MSAA at 2x to halve HalfFloat FBO resolve bandwidth
+      const effSamples = headless ? samples : ((isMobile || isLowEnd) ? 0 : Math.min(samples, 2));
       const rt = new THREE.WebGLRenderTarget(w || Math.max(1, Math.round(g.W * es)), h || Math.max(1, Math.round(g.H * es)), {
         samples: effSamples, depthBuffer: depth, type, format, minFilter: mips ? THREE.LinearMipmapLinearFilter : filter, magFilter: filter, wrapS: wrap, wrapT: wrap, generateMipmaps: mips,
       });
@@ -95,6 +135,16 @@ export function createGfx(canvas, { headless = false } = {}) {
     },
     draw(scene, camera, rt, { clear = true, color = null, alpha = 1 } = {}) {
       bindSceneShadows(scene);
+      if (r.shadowMap.enabled && scene?.userData?._autoShadow) {
+        const stride = headless ? 1 : (isLowEnd ? 4 : gpuTier === 'mid' ? 2 : 2);
+        const warmLeft = scene.userData._shadowWarmFrames || 0;
+        const fc = (scene.userData._shadowFrame = ((scene.userData._shadowFrame || 0) + 1));
+        if (warmLeft > 0 || scene.userData._shadowDirty || fc % stride === 0) {
+          r.shadowMap.needsUpdate = true;
+          if (warmLeft > 0) scene.userData._shadowWarmFrames = warmLeft - 1;
+          scene.userData._shadowDirty = false;
+        }
+      }
       r.setRenderTarget(rt || null);
       if (clear) { if (color !== null) r.setClearColor(color, alpha); else r.setClearColor(0x000000, 1); r.clear(true, true, false); }
       r.render(scene, camera);
@@ -107,8 +157,8 @@ export function createGfx(canvas, { headless = false } = {}) {
   };
   const copyP = g.pass('uniform sampler2D tA; void main(){ o=texture(tA,vUv); }', { tA: null });
 
-  // ---- bloom: 6-level energy-conserving down/up chain (4-level on mobile to halve fullscreen pass bandwidth)
-  const LV = isMobile && !headless ? 4 : 6, down = [], up = [];
+  // ---- bloom: energy-conserving down/up chain (4-level on desktop, 3-level on mobile/iGPU to slash fullscreen bandwidth)
+  const LV = headless ? 6 : ((isMobile || isLowEnd) ? 3 : 4), down = [], up = [];
   for (let i = 0; i < LV; i++) { const s = 1 / (2 << i); down.push(g.target({ scale: s })); up.push(g.target({ scale: s })); }
   const dP = g.pass(`uniform sampler2D tA; uniform vec2 uPx,uSS; uniform float uThr,uKnee,uFirst;
     vec3 s(vec2 d){ vec3 c=texture(tA,min((vUv+d*uPx/uSS)*uSS,uSS-uPx*.5)).rgb; c=clamp(c,0.,400.); if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); float rq=clamp(l-uThr+uKnee,0.,2.*uKnee); rq=rq*rq/(4.*uKnee+1e-4); float k=max(rq,l-uThr)/max(l,1e-4); c*=k; c/=1.+dot(c,vec3(.2126,.7152,.0722))*.1; } return c; }
@@ -140,17 +190,19 @@ export function createGfx(canvas, { headless = false } = {}) {
   // look: { exposure, bloom, threshold, knee, radius, tone:'agx'|'aces'|'none', contrast, saturation, vignette, grain, ca, halation, lift, gain, fade, fadeColor, warm, time }
   g.post = (src, dst, L = {}) => {
     const { exposure = 1, bloom = 0, threshold = 1, knee = 0.5, radius = 0.85, tone = 'agx', contrast = 1, saturation = 1, vignette = 0, grain = 0, ca = 0, halation = 0, lift = [0, 0, 0], gain = [1, 1, 1], fade = 0, fadeColor = [0, 0, 0], warm = 0, time = 0 } = L;
-    // g.lite: a heavy transition on a weak GPU skips the bloom chain for its 1–2 s (two scenes' post at full res)
-    if (bloom > 0 && !g.lite) {
+    // g.lite / adaptive perfLv >= 4 skips the bloom chain to keep weak GPUs locked smooth
+    const skipBloom = Boolean(g.lite) || (!headless && g.perfLv >= 4);
+    const lowPost = !headless && (isMobile || isLowEnd || g.perfLv >= 3);
+    if (bloom > 0 && !skipBloom) {
       let s = src;
       for (let i = 0; i < LV; i++) { dP.u.tA.value = s.texture; dP.u.uPx.value.set(1 / s.width, 1 / s.height); dP.u.uFirst.value = i ? 0 : 1; if (i === 0 && src._vs) dP.u.uSS.value.set(...src._vs); else dP.u.uSS.value.set(1, 1); dP.u.uThr.value = threshold; dP.u.uKnee.value = knee; dP.render(down[i]); s = down[i]; }
       let u = down[LV - 1];
       for (let i = LV - 2; i >= 0; i--) { uP.u.tA.value = u.texture; uP.u.tB.value = down[i].texture; uP.u.uPx.value.set(1 / u.width, 1 / u.height); uP.u.uR.value = radius; uP.render(up[i]); u = up[i]; }
     }
     const G = grade.u;
-    G.tA.value = src.texture; if (src._vs) G.uSS.value.set(...src._vs); else G.uSS.value.set(1, 1); G.tB.value = bloom > 0 && !g.lite ? up[0].texture : black.texture; G.uExp.value = exposure; G.uBloom.value = bloom / LV * 1.05;
-    G.uTone.value = tone === 'aces' ? 2 : tone === 'agx' ? 1 : 0; G.uCon.value = contrast; G.uSat.value = saturation; G.uVig.value = vignette; G.uGrain.value = g.still || (isMobile && !headless) ? 0 : grain;
-    G.uCA.value = isMobile && !headless ? 0 : ca; G.uHal.value = halation; G.uLift.value.set(...lift); G.uGain.value.set(...gain); G.uFade.value = fade; G.uFadeC.value.set(...fadeColor); G.uWarm.value = warm; G.uTime.value = time;
+    G.tA.value = src.texture; if (src._vs) G.uSS.value.set(...src._vs); else G.uSS.value.set(1, 1); G.tB.value = bloom > 0 && !skipBloom ? up[0].texture : black.texture; G.uExp.value = exposure; G.uBloom.value = bloom / LV * 1.05;
+    G.uTone.value = tone === 'aces' ? 2 : tone === 'agx' ? 1 : 0; G.uCon.value = contrast; G.uSat.value = saturation; G.uVig.value = vignette; G.uGrain.value = g.still || lowPost ? 0 : grain;
+    G.uCA.value = lowPost ? 0 : ca; G.uHal.value = halation; G.uLift.value.set(...lift); G.uGain.value.set(...gain); G.uFade.value = fade; G.uFadeC.value.set(...fadeColor); G.uWarm.value = warm; G.uTime.value = time;
     grade.render(dst);
   };
   const pres = g.pass(HASH + `uniform sampler2D tA; uniform float uBlack; void main(){ vec3 c=texture(tA,vUv).rgb*(1.-uBlack); float n=hash13(vec3(gl_FragCoord.xy,fract(uTime)*61.))+hash13(vec3(gl_FragCoord.xy,fract(uTime)*61.+7.))-1.; o=vec4(c+n/255.,1.); }`, { tA: null, uBlack: 0 });

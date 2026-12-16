@@ -4,7 +4,9 @@ import * as THREE from 'three';
 
 const ENV_CACHE = new WeakMap();
 let MAPS = null;
+let CONTACT_SHADOW_TEX = null;
 const IS_MOBILE = (typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) || (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || ''));
+const isLowTier = (gfx) => Boolean(IS_MOBILE || gfx?.isLowEnd || (typeof window !== 'undefined' && window.__GPU_TIER === 'low'));
 
 function makeCanvas(w, h, draw) {
   const cv = document.createElement('canvas');
@@ -17,7 +19,7 @@ function makeRepeatTex(cv, rx = 1, ry = 1, srgb = false) {
   const t = new THREE.CanvasTexture(cv);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
-  t.anisotropy = IS_MOBILE ? 2 : 8;
+  t.anisotropy = isLowTier() ? 2 : 4;
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.needsUpdate = true;
   return t;
@@ -32,7 +34,7 @@ function loadEmbeddedRepeatTex(key, rx = 9, ry = 9, srgb = false) {
   const tex = new THREE.Texture(img);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(rx, ry);
-  tex.anisotropy = IS_MOBILE ? 2 : 8;
+  tex.anisotropy = isLowTier() ? 2 : 4;
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   img.onload = () => {
     tex.needsUpdate = true;
@@ -89,8 +91,9 @@ function makeSoftboxTexture() {
 // Procedural PBR micro-surface texture library (generated once, 100% offline)
 export function getPBRMaps() {
   if (MAPS) return MAPS;
-  const s256 = IS_MOBILE ? 128 : 256;
-  const s512 = IS_MOBILE ? 256 : 512;
+  const low = isLowTier();
+  const s256 = low ? 128 : 256;
+  const s512 = low ? 256 : 512;
 
   // 1. Ultra-fine satin automotive metallic flake normal map (subtle shimmer, zero noisy speckle)
   const flakeCv = makeCanvas(s256, s256, (g, w, h) => {
@@ -225,7 +228,7 @@ export function getPBRMaps() {
 // ---------------------------------------------------------------- HDR PMREM Diffused Silk Softbox Environment
 // One massive overhead silk diffuser + restrained 3400K warm bounce & 4400K overcast Taipei blue-hour fill
 export function getStudioEnv(gfx, preset = 'studio') {
-  const key = IS_MOBILE ? 'studio' : preset;
+  const key = isLowTier(gfx) ? 'studio' : preset;
   let byPreset = ENV_CACHE.get(gfx.r);
   if (!byPreset) { byPreset = new Map(); ENV_CACHE.set(gfx.r, byPreset); }
   if (byPreset.has(key)) return byPreset.get(key);
@@ -302,20 +305,22 @@ export function getStudioEnv(gfx, preset = 'studio') {
 }
 
 // ---------------------------------------------------------------- Soft Ground Ambient-Occlusion Contact Shadow
+// Shares a single radial-gradient CanvasTexture across the entire deck to avoid allocating dozens of redundant GPU textures
 export function contactShadow(radius = 1.2, opacity = 0.52) {
-  const eff = opacity * 0.74;
-  const cv = makeCanvas(128, 128, (g, w, h) => {
-    const gr = g.createRadialGradient(w / 2, h / 2, w * 0.06, w / 2, h / 2, w * 0.48);
-    gr.addColorStop(0, `rgba(2, 3, 6, ${eff})`);
-    gr.addColorStop(0.55, `rgba(3, 4, 8, ${eff * 0.48})`);
-    gr.addColorStop(1, 'rgba(3, 4, 8, 0)');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, w, h);
-  });
-  const tex = new THREE.CanvasTexture(cv);
+  if (!CONTACT_SHADOW_TEX) {
+    const cv = makeCanvas(128, 128, (g, w, h) => {
+      const gr = g.createRadialGradient(w / 2, h / 2, w * 0.06, w / 2, h / 2, w * 0.48);
+      gr.addColorStop(0, 'rgba(2, 3, 6, 1.0)');
+      gr.addColorStop(0.55, 'rgba(3, 4, 8, 0.48)');
+      gr.addColorStop(1, 'rgba(3, 4, 8, 0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+    });
+    CONTACT_SHADOW_TEX = new THREE.CanvasTexture(cv);
+  }
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(radius * 2, radius * 2),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: CONTACT_SHADOW_TEX, transparent: true, opacity: opacity * 0.74, depthWrite: false })
   );
   m.rotation.x = -Math.PI / 2;
   m.userData.noShadow = true;
@@ -360,13 +365,14 @@ export function studioBackdrop({
 // ---------------------------------------------------------------- Matte-to-Damp Dark Mineral Slate / Asphalt Surface
 export function dampSlateFloor({ size = 56, color = '#14161e', wetness = 0.68 } = {}) {
   const maps = getPBRMaps();
+  const low = isLowTier();
   const w = Math.max(0, Math.min(1, wetness));
   const hasReal = Boolean(maps.asphaltDiff && maps.asphaltNormal);
   // Real asphalt diffuse is already dark mineral grey (~0.4 sRGB), so lift tint slightly to preserve grain legibility
   const baseCol = hasReal
     ? new THREE.Color(color).lerp(new THREE.Color('#4a5468'), 0.54)
     : new THREE.Color(color);
-  const mat = new THREE.MeshPhysicalMaterial({
+  const commonOpts = {
     color: baseCol,
     ...(hasReal ? {
       map: maps.asphaltDiff,
@@ -379,11 +385,17 @@ export function dampSlateFloor({ size = 56, color = '#14161e', wetness = 0.68 } 
     metalness: 0.06 + w * 0.04,
     roughness: 0.94 - w * 0.28,
     roughnessMap: maps.asphaltRough,
-    clearcoat: IS_MOBILE ? 0 : Math.min(0.42, w * 0.40),
-    clearcoatRoughness: 0.22,
-    reflectivity: 0.65,
     envMapIntensity: 0.84 + w * 0.46,
-  });
+  };
+  // Use lighter MeshStandardMaterial on mobile & low-end/iGPU PCs to avoid expensive dual-lobe clearcoat over huge floor area
+  const mat = low
+    ? new THREE.MeshStandardMaterial(commonOpts)
+    : new THREE.MeshPhysicalMaterial({
+        ...commonOpts,
+        clearcoat: Math.min(0.42, w * 0.40),
+        clearcoatRoughness: 0.22,
+        reflectivity: 0.65,
+      });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
   mesh.rotation.x = -Math.PI / 2;
   mesh.receiveShadow = true;
@@ -426,8 +438,9 @@ export function cinemaWorld(ctx, scene, {
   const skyDome = studioBackdrop(backdropOpts);
   scene.add(skyDome);
 
+  const low = isLowTier(ctx?.gfx);
   // Lift deep shadow floor smoothly so dark areas retain tonal nuance (no crushed-black pockets)
-  const hemi = new THREE.HemisphereLight('#8ca0be', '#252430', Math.min(0.84, Math.max(0.58, hemiIntensity * (IS_MOBILE ? 1.38 : 1.18))));
+  const hemi = new THREE.HemisphereLight('#8ca0be', '#252430', Math.min(0.92, Math.max(0.62, hemiIntensity * (low ? 1.46 : 1.18))));
   scene.add(hemi);
 
   // Single grounded shadow-casting soft key light (subtractive intensity + softened color temperature)
@@ -438,7 +451,8 @@ export function cinemaWorld(ctx, scene, {
   const shadowsOn = Boolean(ctx?.gfx?.r?.shadowMap?.enabled);
   keyLight.castShadow = shadowsOn;
   if (shadowsOn) {
-    const smSize = 2048;
+    // 1024 shadow map on ordinary/iGPU PCs (75% less depth fill vs 2048); 1536 on high-end GPUs
+    const smSize = low ? 1024 : (ctx?.gfx?.gpuTier === 'mid' ? 1024 : 1536);
     keyLight.shadow.mapSize.set(smSize, smSize);
     keyLight.shadow.camera.left = -shadowExtent;
     keyLight.shadow.camera.right = shadowExtent;
@@ -448,7 +462,7 @@ export function cinemaWorld(ctx, scene, {
     keyLight.shadow.camera.far = shadowFar;
     keyLight.shadow.bias = -0.00035;
     keyLight.shadow.normalBias = 0.024;
-    keyLight.shadow.radius = 4.5;
+    keyLight.shadow.radius = low ? 2.2 : 3.8;
   }
   scene.add(keyLight);
 
@@ -466,10 +480,13 @@ export function cinemaWorld(ctx, scene, {
   accentLight.position.set(...violetPos);
   scene.add(accentLight);
 
-  // Gentle broad front-fill bounce (opens shadow detail without washing out grounded contact shadows)
-  const fillLight = new THREE.PointLight('#ede5dc', 0.48, 16, 1.8);
-  fillLight.position.set(0.6, 2.6, 4.6);
-  scene.add(fillLight);
+  // Gentle broad front-fill bounce (skip extra PointLight BRDF on low-end GPUs; already compensated in hemi lift)
+  let fillLight = null;
+  if (!low) {
+    fillLight = new THREE.PointLight('#ede5dc', 0.48, 16, 1.8);
+    fillLight.position.set(0.6, 2.6, 4.6);
+    scene.add(fillLight);
+  }
 
   return {
     skyDome, hemi, keyLight, rimLight, accentLight, fillLight,

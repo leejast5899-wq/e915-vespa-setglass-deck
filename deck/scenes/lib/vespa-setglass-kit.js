@@ -7,6 +7,15 @@ import { hasGLB, loadGLB } from './gltf.js';
 import { LIVE, calcVespaBudget, calcShotProgress } from './live-demo.js';
 
 const IS_MOBILE = (typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) || (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || ''));
+const isLowTier = () => IS_MOBILE || (typeof window !== 'undefined' && window.__GPU_TIER === 'low');
+
+const STATIC_TEX_CACHE = new Map();
+function cachedTex(key, factory) {
+  if (STATIC_TEX_CACHE.has(key)) return STATIC_TEX_CACHE.get(key);
+  const t = factory();
+  STATIC_TEX_CACHE.set(key, t);
+  return t;
+}
 
 export const PAL = {
   slate: '#1a1d26',
@@ -102,6 +111,16 @@ function makeSoftBeamMat(hex = '#f2e6d4', opacity = 0.13) {
 
 function makeClearcoatMat(hex, { iridescence = 0.12, roughness = 0.22, metalness = 0.42 } = {}) {
   const maps = getPBRMaps();
+  if (isLowTier()) {
+    return new THREE.MeshStandardMaterial({
+      color: new THREE.Color(hex),
+      metalness: Math.min(0.62, metalness + 0.1),
+      roughness: Math.max(0.14, roughness - 0.06),
+      normalMap: maps.flakeNormal,
+      normalScale: new THREE.Vector2(0.04, 0.04),
+      envMapIntensity: 1.32,
+    });
+  }
   return new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(hex),
     metalness,
@@ -111,7 +130,7 @@ function makeClearcoatMat(hex, { iridescence = 0.12, roughness = 0.22, metalness
     clearcoat: 1.0,
     clearcoatRoughness: 0.06,
     reflectivity: 0.9,
-    iridescence: IS_MOBILE ? 0 : iridescence * 0.42,
+    iridescence: iridescence * 0.42,
     iridescenceIOR: 1.38,
     envMapIntensity: 1.2,
   });
@@ -119,35 +138,32 @@ function makeClearcoatMat(hex, { iridescence = 0.12, roughness = 0.22, metalness
 
 function makeAluminumMat(hex = '#c4cbd4', { roughness = 0.34, metalness = 0.86 } = {}) {
   const maps = getPBRMaps();
-  return new THREE.MeshPhysicalMaterial({
+  return new THREE.MeshStandardMaterial({
     color: new THREE.Color(hex),
     metalness,
     roughness,
     bumpMap: maps.brushedBump,
     bumpScale: 0.004,
-    clearcoat: 0.0,
     envMapIntensity: 1.05,
   });
 }
 
 function makeCarbonMat() {
   const maps = getPBRMaps();
-  return new THREE.MeshPhysicalMaterial({
+  return new THREE.MeshStandardMaterial({
     color: new THREE.Color('#e6e8ec'),
     map: maps.carbonColor,
     bumpMap: maps.carbonBump,
     bumpScale: 0.008,
-    metalness: 0.12,
-    roughness: 0.62,
-    clearcoat: 0.1,
-    clearcoatRoughness: 0.36,
-    envMapIntensity: 0.78,
+    metalness: 0.14,
+    roughness: 0.58,
+    envMapIntensity: 0.8,
   });
 }
 
 function makeKnurledRubberMat(hex = '#181a1f') {
   const maps = getPBRMaps();
-  return new THREE.MeshPhysicalMaterial({
+  return new THREE.MeshStandardMaterial({
     color: new THREE.Color(hex),
     metalness: 0.02,
     roughness: 0.9,
@@ -158,6 +174,14 @@ function makeKnurledRubberMat(hex = '#181a1f') {
 }
 
 function makeOpticalGlassMat() {
+  if (isLowTier()) {
+    return new THREE.MeshStandardMaterial({
+      color: new THREE.Color('#0c1522'),
+      metalness: 0.35,
+      roughness: 0.06,
+      envMapIntensity: 1.45,
+    });
+  }
   return new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#0c1522'),
     metalness: 0.12,
@@ -175,15 +199,13 @@ function makeOpticalGlassMat() {
 // ---------------------------------------------------------------- Matte Volcanic Basalt & Bead-Blasted Aluminum Plinth
 export function kraftPlinth(_W, { r = 1.65, h = 0.24, accent = PAL.cyan } = {}) {
   const G = new THREE.Group();
-  const slateM = new THREE.MeshPhysicalMaterial({
+  const slateM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#191c24'),
     metalness: 0.06,
-    roughness: 0.74,
+    roughness: 0.72,
     bumpMap: getPBRMaps().asphaltBump,
     bumpScale: 0.005,
-    clearcoat: 0.08,
-    clearcoatRoughness: 0.32,
-    envMapIntensity: 0.68,
+    envMapIntensity: 0.7,
   });
   const cncRingM = makeAluminumMat('#9ca4b0', { roughness: 0.28, metalness: 0.9 });
   const darkCncM = makeAluminumMat('#22252e', { roughness: 0.42, metalness: 0.78 });
@@ -242,7 +264,7 @@ export const PAINT_PRESETS = {
 export const PRIDE_SWATCH_KEYS = ['rainbow', 'sunset', 'neon', 'pastel', 'chameleon', 'mint'];
 
 function makePlateTex(text = 'PRIDE-946') {
-  return canvasTex(256, 128, (g, w, h) => {
+  return cachedTex(`plate:${text}`, () => canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = '#f2f3f6';
     rrect(g, 4, 4, w - 8, h - 8, 10);
     g.fill();
@@ -258,11 +280,11 @@ function makePlateTex(text = 'PRIDE-946') {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(text, w / 2, h * 0.62);
-  }, { srgb: true });
+  }, { srgb: true }));
 }
 
 function makePrideFlagTex() {
-  return canvasTex(256, 168, (g, w, h) => {
+  return cachedTex('pride_flag', () => canvasTex(256, 168, (g, w, h) => {
     const bh = h / PAL.rainbow.length;
     PAL.rainbow.forEach((col, i) => {
       g.fillStyle = col;
@@ -275,7 +297,7 @@ function makePrideFlagTex() {
     gr.addColorStop(1, 'rgba(0,0,0,0.18)');
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
-  }, { srgb: true });
+  }, { srgb: true }));
 }
 
 export function paperVespa(_W, {
@@ -299,87 +321,100 @@ export function paperVespa(_W, {
   const chromeM = makeAluminumMat('#cfd6df', { roughness: 0.2, metalness: 0.92 });
   const forgedBlackM = makeAluminumMat('#1f222a', { roughness: 0.46, metalness: 0.76 });
   const goldAnodizedM = makeAluminumMat('#c89c3c', { roughness: 0.3, metalness: 0.86 });
-  const redGoldLeverM = new THREE.MeshPhysicalMaterial({
+  const low = isLowTier();
+  const redGoldLeverM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#a62c32'),
-    metalness: 0.8,
-    roughness: 0.28,
-    clearcoat: 0.3,
+    metalness: 0.82,
+    roughness: 0.24,
     envMapIntensity: 0.95,
   });
   // Fine-grain oiled caramel-brown stitched leather saddle (zero diamond rubber bump)
-  const seatM = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#7c4c2c'),
-    metalness: 0.02,
-    roughness: 0.78,
-    sheen: 0.45,
-    sheenColor: new THREE.Color('#b07d52'),
-    sheenRoughness: 0.62,
-    envMapIntensity: 0.55,
-  });
+  const seatM = low
+    ? new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#7c4c2c'),
+        metalness: 0.02,
+        roughness: 0.78,
+        envMapIntensity: 0.58,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#7c4c2c'),
+        metalness: 0.02,
+        roughness: 0.78,
+        sheen: 0.45,
+        sheenColor: new THREE.Color('#b07d52'),
+        sheenRoughness: 0.62,
+        envMapIntensity: 0.55,
+      });
   const tireM = makeKnurledRubberMat('#17181d');
-  const whitewallM = new THREE.MeshPhysicalMaterial({
+  const whitewallM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#dedad0'),
     roughness: 0.72,
     metalness: 0.0,
-    clearcoat: 0.0,
     envMapIntensity: 0.55,
   });
   const rotorM = makeAluminumMat('#aeb6c0', { roughness: 0.28, metalness: 0.9 });
-  const caliperM = new THREE.MeshPhysicalMaterial({
+  const caliperM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#b0262c'),
-    metalness: 0.74,
-    roughness: 0.28,
-    clearcoat: 0.38,
-    clearcoatRoughness: 0.16,
-    emissive: new THREE.Color('#000000'),
-    emissiveIntensity: 0.0,
-    envMapIntensity: 0.95,
+    metalness: 0.76,
+    roughness: 0.24,
+    envMapIntensity: 0.98,
   });
-  const shockM = new THREE.MeshPhysicalMaterial({
+  const shockM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#cfa032'),
-    metalness: 0.78,
-    roughness: 0.28,
-    clearcoat: 0.32,
-    clearcoatRoughness: 0.18,
-    emissive: new THREE.Color('#000000'),
-    emissiveIntensity: 0.0,
-    envMapIntensity: 0.95,
+    metalness: 0.8,
+    roughness: 0.24,
+    envMapIntensity: 0.98,
   });
   const carbonM = makeCarbonMat();
-  const titaniumM = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#667ea8'),
-    metalness: 0.9,
-    roughness: 0.26,
-    iridescence: 0.55,
-    iridescenceIOR: 1.55,
-    iridescenceThicknessRange: [200, 480],
-    clearcoat: 0.22,
-    envMapIntensity: 1.25,
-  });
-  const smokedGlassM = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#161b24'),
-    metalness: 0.05,
-    roughness: 0.1,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.08,
-    transparent: true,
-    opacity: 0.48,
-    side: THREE.DoubleSide,
-    envMapIntensity: 1.25,
-  });
-  const headLensM = new THREE.MeshPhysicalMaterial({
+  const titaniumM = low
+    ? new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#667ea8'),
+        metalness: 0.9,
+        roughness: 0.22,
+        envMapIntensity: 1.25,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#667ea8'),
+        metalness: 0.9,
+        roughness: 0.26,
+        iridescence: 0.55,
+        iridescenceIOR: 1.55,
+        iridescenceThicknessRange: [200, 480],
+        clearcoat: 0.22,
+        envMapIntensity: 1.25,
+      });
+  const smokedGlassM = low
+    ? new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#161b24'),
+        metalness: 0.15,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.48,
+        side: THREE.DoubleSide,
+        envMapIntensity: 1.25,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#161b24'),
+        metalness: 0.05,
+        roughness: 0.1,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.08,
+        transparent: true,
+        opacity: 0.48,
+        side: THREE.DoubleSide,
+        envMapIntensity: 1.25,
+      });
+  const headLensM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#fff6e8'),
     emissive: new THREE.Color('#ffe2b4'),
     emissiveIntensity: 1.35,
     roughness: 0.08,
-    clearcoat: 0.9,
   });
-  const tailLensM = new THREE.MeshPhysicalMaterial({
+  const tailLensM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#c82436'),
     emissive: new THREE.Color('#d62a3e'),
     emissiveIntensity: 1.15,
     roughness: 0.14,
-    clearcoat: 0.85,
   });
 
   // Wheels: Vintage whitewall tires + forged matte-black 5-spoke rims + gold-core wave floating disc
@@ -511,15 +546,11 @@ export function paperVespa(_W, {
   const stripeGroup = new THREE.Group();
   const mutedPride = ['#b8404e', '#c6733c', '#c8aa44', '#3d8f62', '#3d6ea8', '#7356a6'];
   mutedPride.forEach((hex, idx) => {
-    const sm = new THREE.MeshPhysicalMaterial({
+    const sm = new THREE.MeshStandardMaterial({
       color: new THREE.Color(hex),
-      emissive: new THREE.Color('#000000'),
-      emissiveIntensity: 0.0,
-      metalness: 0.34,
-      roughness: 0.24,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.0,
+      metalness: 0.38,
+      roughness: 0.18,
+      envMapIntensity: 1.05,
     });
     const yOff = 0.35 + idx * 0.022;
     const stripGeo = beveledShape([[-0.73, yOff], [-0.21, yOff + 0.06], [-0.21, yOff + 0.079], [-0.73, yOff + 0.019]], 0.01, { bevel: 0.004, segs: 2 });
@@ -571,12 +602,10 @@ export function paperVespa(_W, {
   const flagGeo = new THREE.PlaneGeometry(0.28, 0.175, 12, 4);
   flagGeo.translate(-0.14, 0, 0); // anchor right edge on flagpole so it streams backward
   const flagOrigPos = new Float32Array(flagGeo.attributes.position.array);
-  const flagMat = new THREE.MeshPhysicalMaterial({
+  const flagMat = new THREE.MeshStandardMaterial({
     map: makePrideFlagTex(),
-    roughness: 0.42,
+    roughness: 0.44,
     metalness: 0.06,
-    sheen: 0.8,
-    sheenColor: new THREE.Color('#ffffff'),
     side: THREE.DoubleSide,
   });
   const flagMesh = new THREE.Mesh(flagGeo, flagMat);
@@ -673,7 +702,7 @@ export function paperVespa(_W, {
     new THREE.BoxGeometry(0.012, 0.125, 0.245),
     [
       forgedBlackM,
-      new THREE.MeshPhysicalMaterial({ map: makePlateTex(plateText), roughness: 0.22, clearcoat: 0.7 }),
+      new THREE.MeshStandardMaterial({ map: makePlateTex(plateText), roughness: 0.2, metalness: 0.15 }),
       forgedBlackM, forgedBlackM, forgedBlackM, forgedBlackM,
     ]
   );
@@ -702,7 +731,7 @@ export function paperVespa(_W, {
   // Subtle damp-asphalt ambient tint under chassis (NO cheap RGB LED gaming bricks)
   const underglowGroup = new THREE.Group();
   if (underglow) {
-    const ugTex = canvasTex(512, 256, (g, w, h) => {
+    const ugTex = cachedTex('vespa_underglow', () => canvasTex(512, 256, (g, w, h) => {
       const gr = g.createLinearGradient(w * 0.12, 0, w * 0.88, 0);
       mutedPride.forEach((col, i) => gr.addColorStop(i / (mutedPride.length - 1), col));
       g.fillStyle = gr;
@@ -714,7 +743,7 @@ export function paperVespa(_W, {
       rg.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = rg;
       g.fillRect(0, 0, w, h);
-    }, { srgb: true });
+    }, { srgb: true }));
     const ugPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(1.65, 0.88),
       new THREE.MeshBasicMaterial({
@@ -750,7 +779,7 @@ export function paperVespa(_W, {
     setPaint(name) {
       const p = PAINT_PRESETS[name] || PAINT_PRESETS.violet;
       bodyM.color.set(p.hex);
-      bodyM.iridescence = IS_MOBILE ? 0 : p.iridescence * 0.42;
+      if ('iridescence' in bodyM) bodyM.iridescence = isLowTier() ? 0 : p.iridescence * 0.42;
       stripeGroup.visible = !!p.stripe;
     },
     setVariant(v) {
@@ -817,16 +846,26 @@ export function vespaConfiguratorHUD({
   const pillG = new THREE.Group();
   pillG.position.set(...orbPos);
 
-  const glassM = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#161c26'),
-    metalness: 0.08,
-    roughness: 0.2,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.12,
-    transparent: true,
-    opacity: 0.44,
-    envMapIntensity: 1.05,
-  });
+  const low = isLowTier();
+  const glassM = low
+    ? new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#161c26'),
+        metalness: 0.12,
+        roughness: 0.18,
+        transparent: true,
+        opacity: 0.48,
+        envMapIntensity: 1.05,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#161c26'),
+        metalness: 0.08,
+        roughness: 0.2,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.12,
+        transparent: true,
+        opacity: 0.44,
+        envMapIntensity: 1.05,
+      });
   const pillMesh = new THREE.Mesh(
     beveledShape([[-pillW / 2, -pillH / 2], [pillW / 2, -pillH / 2], [pillW / 2, pillH / 2], [-pillW / 2, pillH / 2]], 0.036, { bevel: 0.022, segs: 3 }),
     glassM
@@ -853,22 +892,31 @@ export function vespaConfiguratorHUD({
     const og = new THREE.Group();
     const x = -orbSpread * 2.5 + i * orbSpread;
     og.position.set(x, 0, 0.09);
-    const sphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.112, 24, 24),
-      new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color(p.hex),
-        metalness: 0.45,
-        roughness: 0.2,
-        normalMap: maps.flakeNormal,
-        normalScale: new THREE.Vector2(0.04, 0.04),
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.06,
-        iridescence: p.iridescence * 0.45,
-        emissive: new THREE.Color(p.hex),
-        emissiveIntensity: 0.04,
-        envMapIntensity: 1.15,
-      })
-    );
+    const orbMat = low
+      ? new THREE.MeshStandardMaterial({
+          color: new THREE.Color(p.hex),
+          metalness: 0.52,
+          roughness: 0.16,
+          normalMap: maps.flakeNormal,
+          normalScale: new THREE.Vector2(0.04, 0.04),
+          emissive: new THREE.Color(p.hex),
+          emissiveIntensity: 0.04,
+          envMapIntensity: 1.25,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(p.hex),
+          metalness: 0.45,
+          roughness: 0.2,
+          normalMap: maps.flakeNormal,
+          normalScale: new THREE.Vector2(0.04, 0.04),
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.06,
+          iridescence: p.iridescence * 0.45,
+          emissive: new THREE.Color(p.hex),
+          emissiveIntensity: 0.04,
+          envMapIntensity: 1.15,
+        });
+    const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.112, low ? 16 : 24, low ? 16 : 24), orbMat);
     const halo = new THREE.Mesh(
       new THREE.TorusGeometry(0.144, 0.006, 8, 32),
       new THREE.MeshStandardMaterial({
@@ -1048,11 +1096,11 @@ export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
   }
   G.add(camG);
 
-  // Matte-black Acrylic Clapperboard
+  // Matte-black Acrylic Clapperboard (static CanvasTextures cached & shared across Acts 1, 5, 6, 7)
   const slateG = new THREE.Group();
   slateG.position.set(0.52, 0, 0.44);
   slateG.rotation.y = -0.35;
-  const slateTex = canvasTex(384, 300, (g, w, h) => {
+  const slateTex = cachedTex('slate_face', () => canvasTex(384, 300, (g, w, h) => {
     g.fillStyle = '#14161c'; g.fillRect(0, 0, w, h);
     g.strokeStyle = 'rgba(224,230,238,0.78)'; g.lineWidth = 4;
     g.strokeRect(10, 10, w - 20, h - 20);
@@ -1065,9 +1113,9 @@ export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
     g.font = font(800, 36, 'mono'); g.fillText('SETGLASS', 28, 72);
     g.font = font(600, 30, 'mono'); g.fillText('S1-01', 30, 168); g.fillText('35mm', 216, 168);
     g.fillStyle = '#8ec8dc'; g.fillText('夜雨 · TAKE 2', 30, 260);
-  }, { srgb: true });
+  }, { srgb: true }));
   const acrylicSide = makeAluminumMat('#1f222a', { roughness: 0.38, metalness: 0.35 });
-  const acrylicFace = new THREE.MeshPhysicalMaterial({ map: slateTex, roughness: 0.36, clearcoat: 0.25, clearcoatRoughness: 0.22, envMapIntensity: 0.7 });
+  const acrylicFace = new THREE.MeshStandardMaterial({ map: slateTex, roughness: 0.32, metalness: 0.08, envMapIntensity: 0.72 });
   const board = new THREE.Mesh(
     new THREE.BoxGeometry(0.38, 0.29, 0.024),
     [acrylicSide, acrylicSide, acrylicSide, acrylicSide, acrylicFace, acrylicSide]
@@ -1077,16 +1125,16 @@ export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
 
   const stickPivot = new THREE.Group();
   stickPivot.position.set(-0.19, 0.295, 0);
-  const stickTex = canvasTex(384, 60, (g, w, h) => {
+  const stickTex = cachedTex('slate_stick', () => canvasTex(384, 60, (g, w, h) => {
     g.fillStyle = '#111218'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#eef3fa';
     for (let x = -24; x < w + 24; x += 64) {
       g.beginPath(); g.moveTo(x, h); g.lineTo(x + 30, h); g.lineTo(x + 50, 0); g.lineTo(x + 20, 0); g.closePath(); g.fill();
     }
-  }, { srgb: true });
+  }, { srgb: true }));
   const stick = new THREE.Mesh(
     new THREE.BoxGeometry(0.38, 0.052, 0.026),
-    [acrylicSide, acrylicSide, acrylicSide, acrylicSide, new THREE.MeshPhysicalMaterial({ map: stickTex, roughness: 0.12, clearcoat: 0.92 }), acrylicSide]
+    [acrylicSide, acrylicSide, acrylicSide, acrylicSide, new THREE.MeshStandardMaterial({ map: stickTex, roughness: 0.16, metalness: 0.1 }), acrylicSide]
   );
   stick.position.set(0.19, 0.026, 0);
   stickPivot.add(stick);
@@ -1325,14 +1373,15 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
     }
   };
 
-  const pScale = IS_MOBILE ? 0.5 : 1;
+  const low = isLowTier();
+  const pScale = low ? 0.5 : 1;
   const tex = canvasTex(Math.round(1024 * pScale), Math.round(640 * pScale), (g) => {
     g.save();
     g.scale(pScale, pScale);
     drawPanel(g, 1024, 640);
     g.restore();
   }, { srgb: true });
-  if (IS_MOBILE) tex.anisotropy = 2;
+  tex.anisotropy = low ? 2 : 4;
   const redraw = () => {
     const cv = tex.image;
     if (!cv) return;
@@ -1350,16 +1399,25 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
   G.add(mesh);
 
   // Optically understated Apple VisionOS frosted glass slab + razor-thin specular top rim
-  const glassSlabM = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#18202c'),
-    metalness: 0.06,
-    roughness: 0.18,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.12,
-    transparent: true,
-    opacity: 0.34,
-    envMapIntensity: 1.1,
-  });
+  const glassSlabM = low
+    ? new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#18202c'),
+        metalness: 0.1,
+        roughness: 0.18,
+        transparent: true,
+        opacity: 0.36,
+        envMapIntensity: 1.1,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#18202c'),
+        metalness: 0.06,
+        roughness: 0.18,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.12,
+        transparent: true,
+        opacity: 0.34,
+        envMapIntensity: 1.1,
+      });
   const slabMesh = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, h + 0.04, 0.026), glassSlabM);
   G.add(slabMesh);
 
@@ -1383,15 +1441,24 @@ export function paperPrototypeBox(_W, { size = 0.66 } = {}) {
   const G = new THREE.Group();
   const aluM = makeAluminumMat('#b4becb', { roughness: 0.2, metalness: 0.95 });
   const darkM = makeAluminumMat('#20232c', { roughness: 0.26, metalness: 0.92 });
-  const glassM = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#1c334a'),
-    metalness: 0.15,
-    roughness: 0.06,
-    clearcoat: 1.0,
-    transparent: true,
-    opacity: 0.56,
-    envMapIntensity: 2.1,
-  });
+  const glassM = isLowTier()
+    ? new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#1c334a'),
+        metalness: 0.22,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.56,
+        envMapIntensity: 1.9,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#1c334a'),
+        metalness: 0.15,
+        roughness: 0.06,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: 0.56,
+        envMapIntensity: 2.1,
+      });
 
   const base = new THREE.Mesh(new THREE.BoxGeometry(size, 0.03, size), darkM);
   base.position.y = 0.015;
@@ -1444,14 +1511,12 @@ export function rainbowCrosswalk(_W, { w = 4.8, d = 1.9 } = {}) {
   const maps = getPBRMaps();
   const base = new THREE.Mesh(
     new THREE.BoxGeometry(w + 0.6, 0.028, d + 0.5),
-    new THREE.MeshPhysicalMaterial({
+    new THREE.MeshStandardMaterial({
       color: new THREE.Color('#14161e'),
-      roughness: 0.84,
+      roughness: 0.82,
       roughnessMap: maps.asphaltRough,
       bumpMap: maps.asphaltBump,
       bumpScale: 0.008,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.3,
       envMapIntensity: 0.72,
     })
   );
@@ -1464,17 +1529,13 @@ export function rainbowCrosswalk(_W, { w = 4.8, d = 1.9 } = {}) {
   const roadPaintCols = ['#9e3c46', '#ad6538', '#b0963e', '#3a7a56', '#385e8c', '#624b8a'];
   const bw = w / roadPaintCols.length;
   roadPaintCols.forEach((hex, i) => {
-    const m = new THREE.MeshPhysicalMaterial({
+    const m = new THREE.MeshStandardMaterial({
       color: new THREE.Color(hex),
-      emissive: new THREE.Color('#000000'),
-      emissiveIntensity: 0.0,
       metalness: 0.02,
-      roughness: 0.76,
+      roughness: 0.74,
       roughnessMap: maps.asphaltRough,
       bumpMap: maps.asphaltBump,
       bumpScale: 0.006,
-      clearcoat: 0.14,
-      clearcoatRoughness: 0.32,
       envMapIntensity: 0.65,
     });
     const bar = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.84, 0.008, d), m);
@@ -1492,7 +1553,7 @@ export function paperLightStand(_W, { scale = 1, beamColor = '#f4d9b4' } = {}) {
   const G = new THREE.Group();
   const steelM = makeAluminumMat('#262932', { roughness: 0.42, metalness: 0.84 });
   const chromeM = makeAluminumMat('#bac2cc', { roughness: 0.24, metalness: 0.9 });
-  const fabricM = new THREE.MeshPhysicalMaterial({ color: '#181a20', roughness: 0.92, metalness: 0.02, envMapIntensity: 0.45 });
+  const fabricM = new THREE.MeshStandardMaterial({ color: '#181a20', roughness: 0.92, metalness: 0.02, envMapIntensity: 0.45 });
   const diffM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#fff4e4'),
     emissive: new THREE.Color(beamColor),
@@ -1540,7 +1601,7 @@ export function paperLightStand(_W, { scale = 1, beamColor = '#f4d9b4' } = {}) {
 // ---------------------------------------------------------------- Matte Pelican-Style Equipment Case & Pinhole-LED NP-FZ100 Cells
 export function paperGearCrate(_W, { accent = PAL.cyan, label = 'GEAR' } = {}) {
   const G = new THREE.Group();
-  const caseM = new THREE.MeshPhysicalMaterial({
+  const caseM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#1f222a'),
     roughness: 0.68,
     metalness: 0.18,

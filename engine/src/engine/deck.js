@@ -10,7 +10,7 @@ import { createCostMeter, decideLevel, percentile, stepDown, readsWait } from '.
 
 export async function createDeck({ canvas, scenes, transitions, audio, qs = new URLSearchParams() }) {
   const headless = qs.has('headless');
-  const gfx = createGfx(canvas, { headless });
+  const gfx = createGfx(canvas, { headless, qs });
   gfx.still = qs.has('still');
   const view = createView();
   let ppu = 1;
@@ -129,14 +129,14 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     cur = to; tr = null; trScale(false); sceneT0 = performance.now(); fire('move'); settle(); if (queued) { queued = 0; deck.advance(); }
   }
   function settle() {
-    // On mobile, aggressively park every non-current scene to stay well under iOS Safari WebGL VRAM limits;
-    // on desktop, keep immediate neighbours warm for instant cuts.
-    const keepRange = gfx.isMobile && !headless ? 0 : 1;
+    // On mobile & integrated/low-end PCs, park every non-current scene to stay well under shared-VRAM limits;
+    // on mid/high desktop GPUs, keep immediate neighbours warm for instant cuts.
+    const keepRange = (gfx.isMobile || gfx.isLowEnd) && !headless ? 0 : 1;
     R.forEach((r, i) => { if (Math.abs(i - cur) > keepRange) r.park(true); });
     const here = cur;
     if (keepRange > 0) setTimeout(() => { if (tr || cur !== here) return; for (const d of [-1, 1]) { const r = R[cur + d]; if (r) r.park(false); } }, 400);
     for (const k in T) if (k !== 'fade' && T[k].inst && !T[k].parked && k !== (scenes[cur + 1] || {}).enterWith && k !== scenes[cur].enterWith) { gfx.park(T[k], true); T[k].parked = true; }
-    if (!headless && !gfx.isMobile) for (const d of [1, 2]) { const r = R[cur + d]; if (r && !r._warm) setTimeout(() => warm(r, { bg: d === 1 ? true : 'idle' }), 250 * d); }
+    if (!headless && !gfx.isMobile && !gfx.isLowEnd) for (const d of [1, 2]) { const r = R[cur + d]; if (r && !r._warm) setTimeout(() => warm(r, { bg: d === 1 ? true : 'idle' }), 250 * d); }
   }
   // compile every program a callback would draw, without drawing: render() is swapped for compileAsync, which uses
   // KHR_parallel_shader_compile where available, so shader compilation no longer freezes the main thread
@@ -224,11 +224,14 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   }
   function resize() {
     snapBox();
-    const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight; const coarse = matchMedia('(pointer:coarse)').matches || gfx.isMobile; let dpr = Math.min(devicePixelRatio || 1, coarse ? 2 : 3);
+    const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight;
+    const coarse = matchMedia('(pointer:coarse)').matches || gfx.isMobile;
+    const maxDpr = coarse ? 2 : (gfx.isLowEnd ? 1.25 : gfx.gpuTier === 'mid' ? 1.5 : 2);
+    let dpr = Math.min(devicePixelRatio || 1, maxDpr);
     if (qs.get('px')) dpr = +qs.get('px');
-    // the canvas is a fixed 16:9 box (CSS); render it at the device's real pixel density, capped by a pixel budget (phones ~720p
-    // to keep PBR + bloom locked smooth without thermal throttling or OOM; desktop 4K — text and UI stay crisp)
-    let W = cw * dpr, H = ch * dpr; const k = Math.min(1, Math.sqrt((coarse ? 1280 * 720 : 3840 * 2160) / (W * H))); W = Math.round(W * k); H = Math.round(H * k);
+    // Pixel budget scaled by hardware tier: phones 720p, ordinary/iGPU PCs 900p, mid desktop 1080p, high dGPU/Apple Silicon 1440p
+    const maxPixels = coarse ? (1280 * 720) : (gfx.isLowEnd ? (1600 * 900) : gfx.gpuTier === 'mid' ? (1920 * 1080) : (2560 * 1440));
+    let W = cw * dpr, H = ch * dpr; const k = Math.min(1, Math.sqrt(maxPixels / (W * H))); W = Math.round(W * k); H = Math.round(H * k);
     const key = W + 'x' + H + '@' + Q; if (key === lastSize) return; lastSize = key;   // nothing changed: don't reallocate targets or re-raster text
     view.resize(W, H); gfx.resize(Math.max(2, Math.round(W * Q)), Math.max(2, Math.round(H * Q)), W, H); ppu = view.scale * Q; view.ppu = ppu; gfx.q = Q; type.refresh();
     for (const r of R) if (r.ready && r.inst.resize) r.inst.resize();
@@ -246,10 +249,10 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   const remember = () => { try { localStorage.setItem(LVKEY, String(lv)); } catch { /* private mode */ } };
   if (!qs.get('lv') && !qs.has('fixq') && !headless) {
     let restored = false;
-    try { const v = +localStorage.getItem(LVKEY); if (v > 0 && v < LEVELS.length) { lv = v; Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; restored = true; } } catch { /* none */ }
-    if (!restored && gfx.isMobile) { lv = 1; Q = LEVELS[1][1]; gfx.q3 = LEVELS[1][0]; }
+    try { const v = +localStorage.getItem(LVKEY); if (v > 0 && v < LEVELS.length) { lv = v; Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; gfx.perfLv = lv; restored = true; } } catch { /* none */ }
+    if (!restored && (gfx.isMobile || gfx.isLowEnd)) { lv = 1; Q = LEVELS[1][1]; gfx.q3 = LEVELS[1][0]; gfx.perfLv = 1; }
   }
-  if (qs.get('lv')) { lv = Math.min(LEVELS.length - 1, +qs.get('lv') || 0); Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; }   // ?lv=N: start at a level (tests)
+  if (qs.get('lv')) { lv = Math.min(LEVELS.length - 1, +qs.get('lv') || 0); Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; gfx.perfLv = lv; }   // ?lv=N: start at a level (tests)
   // a transition draws two scenes per frame: if the measured cost says that won't fit, render both a little smaller for the
   // transition's 1–2 s (3D buffers only — text is untouched), then go back
   function trScale(on) {
@@ -260,14 +263,14 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     gfx.lite = want > 18;                                                    // still heavy: drop bloom for the cut
   }
   const ev = (k, v) => { if (window.__prof) (window.__prof.ev = window.__prof.ev || []).push([Math.round(performance.now()), k, v]); };
-  function setLevel(i) { ev('level', i); lv = i; stableN = 0; const [q3, q] = LEVELS[i]; if (q !== Q) { Q = q; gfx.q3 = q3; resize(); } else gfx.setQ3(q3); }
-  // Adaptive quality, one decision per ~second of steady playback (costmeter.js decideLevel, unit-tested):
+  function setLevel(i) { ev('level', i); lv = i; gfx.perfLv = i; stableN = 0; const [q3, q] = LEVELS[i]; if (q !== Q) { Q = q; gfx.q3 = q3; resize(); } else gfx.setQ3(q3); }
+  // Adaptive quality, one decision per ~0.7s of steady playback (costmeter.js decideLevel, unit-tested):
   // lower only when frames are actually dropped and the GPU looks like the cause; raise only when the GPU is
   // measurably light and nothing drops. The display period is measured, so 30/60/120 Hz and Remote Desktop all work.
   const ivs = [];
   function adapt(ms) {
-    if (headless || document.hidden || ms > 250 || tr || qs.has('fixq') || warming || performance.now() - sceneT0 < 1500) { ivs.length = 0; return; }
-    ivs.push(ms); if (ivs.length < 60) return;
+    if (headless || document.hidden || ms > 250 || tr || qs.has('fixq') || warming || performance.now() - sceneT0 < 1200) { ivs.length = 0; return; }
+    ivs.push(ms); if (ivs.length < 40) return;
     const period = Math.max(4, percentile(ivs, 0.25)); lastPeriod = period; const jank = ivs.filter((x) => x > period * 1.5).length / ivs.length;
     const cost = TQ ? (meter.ready() ? meter.value() : null) : null; cEma = cost ?? 0; ivs.length = 0;
     if (TQ && cost == null) return;                                       // timer on but no samples yet

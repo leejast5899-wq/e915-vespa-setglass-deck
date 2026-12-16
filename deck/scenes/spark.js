@@ -71,12 +71,12 @@ export const spark = {
     const camRig = paperCinemaRig(W, { scale: 1.02, showAudioTray: true });
     camRig.group.rotation.y = -0.54;
     setStage.add(camRig.group);
-    const glassCard = setGlassPanel(W, { kind: 'callsheet', w: 1.65, h: 1.02 });
-    glassCard.group.position.set(0.16, 1.15, -0.55);
-    glassCard.group.rotation.y = -0.28;
-    const lutMini = setGlassPanel(W, { kind: 'lut', w: 1.05, h: 0.65 });
-    lutMini.group.position.set(0.88, 1.62, -0.78);
-    lutMini.group.rotation.y = -0.36;
+    const glassCard = setGlassPanel(W, { kind: 'callsheet', w: 1.46, h: 0.90 });
+    glassCard.group.position.set(-0.14, 1.06, -0.52);
+    glassCard.group.rotation.y = -0.18;
+    const lutMini = setGlassPanel(W, { kind: 'lut', w: 0.90, h: 0.56 });
+    lutMini.group.position.set(1.20, 1.54, -0.58);
+    lutMini.group.rotation.y = -0.32;
     setStage.add(glassCard.group, lutMini.group);
     scene.add(setStage);
 
@@ -123,8 +123,8 @@ export const spark = {
         setStage.visible = riseR > 0.005;
         setStage.scale.setScalar(Math.max(0.001, riseR));
         setStage.position.y = plinth.topY - (1 - riseR) * 0.32;
-        glassCard.group.position.y = 1.15 + Math.sin(s.t * 1.2) * 0.028;
-        lutMini.group.position.y = 1.62 + Math.cos(s.t * 1.3) * 0.024;
+        glassCard.group.position.y = 1.06 + Math.sin(s.t * 1.2) * 0.024;
+        lutMini.group.position.y = 1.54 + Math.cos(s.t * 1.3) * 0.020;
         camRig.clap((1 - s.k(1, 3.4, 3.85, E.out3)) * riseR);
 
         glowL.U.uI.value = 0.12 + 0.24 * riseL;

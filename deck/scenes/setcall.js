@@ -53,9 +53,9 @@ export const setcall = {
     scene.add(fgCol);
 
     // Background octagonal COB LED softbox cutting warm-golden tungsten volumetric beam through thin rain mist (setglass_hero.prompt.md)
-    const backLight = paperLightStand(W, { scale: 1.05, beamColor: '#ffd498' });
-    backLight.group.position.set(-2.95, 0, -2.55);
-    backLight.group.rotation.y = -0.35;
+    const backLight = paperLightStand(W, { scale: 1.02, beamColor: '#ffd498' });
+    backLight.group.position.set(-4.35, 0, -2.55);
+    backLight.group.rotation.y = -0.18;
     scene.add(backLight.group);
 
     const plinth = kraftPlinth(W, { r: 1.65, h: 0.22, accent: PAL.cyan });
@@ -82,7 +82,7 @@ export const setcall = {
     shotPanel.group.rotation.y = -0.20;
 
     const lutFloat = setGlassPanel(W, { kind: 'lut', w: 1.35, h: 0.84 });
-    lutFloat.group.position.set(1.35, 2.48, -1.55);
+    lutFloat.group.position.set(1.35, 2.74, -1.55);
     lutFloat.group.rotation.y = -0.28;
     scene.add(callPanel.group, shotPanel.group, lutFloat.group);
 
@@ -134,7 +134,7 @@ export const setcall = {
         const shotIn = s.k(2, 0.1, 1.5, E.out3);
         callPanel.group.position.y = 1.52 + 0.12 * callIn + Math.sin(s.t * 1.1) * 0.026;
         shotPanel.group.position.y = 1.52 + 0.12 * shotIn + Math.cos(s.t * 1.1) * 0.026;
-        lutFloat.group.position.y = 2.48 + Math.sin(s.t * 1.35) * 0.024;
+        lutFloat.group.position.y = 2.74 + Math.sin(s.t * 1.35) * 0.024;
         const autoClap = 1 - s.k(1, 2.5, 2.95, E.out3);
         const manRem = lv.clapUntil - performance.now();
         const manClap = manRem > 0 ? Math.sin(Math.min(1, manRem / 650) * Math.PI) : 0;

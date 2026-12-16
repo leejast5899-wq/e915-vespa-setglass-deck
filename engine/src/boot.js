@@ -60,7 +60,8 @@ export async function boot({ scenes, transitions, audio }) {
   }
   window.__deck = deck;
   deck.errors = errors;
-  performance.mark('deck:warm0'); if (!qs.has('quick') && !qs.has('headless')) await deck.warmAll((p) => { bar.style.transform = `scaleX(${p.toFixed(3)})`; bar.parentNode.style.setProperty('--p', p.toFixed(3)); pct.textContent = Math.round(p * 100); }, { upTo: qs.has('full') ? 99 : (touch ? 1 : 2) });   // fast mobile start: warm only scene 1 on phones (lazy-load rest on demand to prevent iOS VRAM spikes)
+  const lowStart = touch || deck.gfx.isLowEnd;
+  performance.mark('deck:warm0'); if (!qs.has('quick') && !qs.has('headless')) await deck.warmAll((p) => { bar.style.transform = `scaleX(${p.toFixed(3)})`; bar.parentNode.style.setProperty('--p', p.toFixed(3)); pct.textContent = Math.round(p * 100); }, { upTo: qs.has('full') ? 99 : (lowStart ? 1 : 2) });   // fast start on phones & ordinary/iGPU PCs: warm only scene 1 (lazy-load rest on demand)
   // ready: wait for a click / key (this also unlocks audio). Autoplay and automation start by themselves.
   if (!qs.has('headless')) {
     lbl.textContent = touch ? tr('Tap to begin', '탭하여 시작') : tr('Click to begin', '클릭하여 시작'); load.classList.add('ready');
@@ -87,8 +88,8 @@ export async function boot({ scenes, transitions, audio }) {
   await deck.start(id, m && m[2] ? +m[2] - 1 : 0);
   if (!qs.has('headless')) { const hold = () => deck.freeze(document.body.classList.contains('upright')); addEventListener('resize', hold); addEventListener('rotate-sync', hold); hold(); }
   if (!qs.has('headless')) installUI(deck, scenes);
-  // the rest of the scenes are prepared in the background on desktop; phones load scenes on demand to avoid OOM/jank
-  if (!qs.has('headless') && !qs.has('quick') && !touch) setTimeout(() => deck.warmRest(), 1500);
+  // the rest of the scenes are prepared in the background on mid/high desktop GPUs; phones & low-end PCs load scenes on demand to avoid OOM/jank
+  if (!qs.has('headless') && !qs.has('quick') && !lowStart) setTimeout(() => deck.warmRest(), 1500);
   window.ready = true;
   return deck;
 }
