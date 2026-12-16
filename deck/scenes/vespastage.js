@@ -7,7 +7,7 @@ import { rig } from './lib/kit.js';
 import { sprite } from './lib/paper-kit.js';
 import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
 import { paperVespa, vespaConfiguratorHUD, rainbowCrosswalk, setGlassPanel } from './lib/vespa-setglass-kit.js';
-import { LIVE, CALIPER_META, SHOCK_META, ensureLiveUI } from './lib/live-demo.js';
+import { LIVE, CALIPER_META, SHOCK_META, ensureLiveUI, playCueFoley } from './lib/live-demo.js';
 
 const S = byId('vespastage');
 
@@ -22,11 +22,11 @@ export const vespastage = {
 
     const W = cinemaWorld(ctx, scene, {
       envPreset: 'neon', envI: 1.7,
-      fog: '#090814', density: 0.025,
+      fog: '#090713', density: 0.025,
       keyColor: '#ffb468', keyIntensity: 3.1, keyPos: [-4.6, 5.2, 5.4],
       rimColor: '#4edcff', rimIntensity: 3.6, rimPos: [5.0, 3.6, -3.5],
       violetColor: '#f0549e', violetIntensity: 3.0, violetPos: [-3.2, 2.2, -3.8],
-      backdropOpts: { top: '#05050f', mid: '#18102d', bottom: '#271426', glowL: '#4c1b30', glowR: '#0d2e44' },
+      backdropOpts: { top: '#05040e', mid: '#1b0d24', bottom: '#2e1222', glowL: '#621d38', glowR: '#0c344a' },
     });
 
     const road = dampSlateFloor({ size: 52, color: '#0e1018', wetness: 0.94 });
@@ -37,7 +37,7 @@ export const vespastage = {
     scene.add(crosswalk);
 
     // Ximen Red House octagonal dark-brick pavilion silhouette + warm wall-washer + neon magenta/cyan rim pillars
-    const brickM = new THREE.MeshPhysicalMaterial({ color: '#543032', metalness: 0.04, roughness: 0.86, clearcoat: 0.0 });
+    const brickM = new THREE.MeshStandardMaterial({ color: '#583134', metalness: 0.04, roughness: 0.86 });
     const archGlowM = new THREE.MeshStandardMaterial({ color: '#f0cfa0', emissive: '#d8a066', emissiveIntensity: 0.56 });
     const pavG = new THREE.Group();
     pavG.position.set(-2.35, 0, -6.2);
@@ -129,6 +129,8 @@ export const vespastage = {
         const autoRev = s.k(1, 2.0, 3.4, E.out2) * (1 - s.k(1, 7.2, 9.0, E.in2));
         const manualRev = lv.revUntil > performance.now() ? Math.min(1, (lv.revUntil - performance.now()) / 350) : 0;
         curRev = Math.max(autoRev, manualRev);
+        s.once('stage_rev', s.at(1) >= 2.0, () => playCueFoley('rev', 0.65));
+        s.once('stage_spec', s.at(2) >= 0.25, () => playCueFoley('mech', 0.45));
         cut(s);
         const stg = STAGE_THEMES[lv.stage] || STAGE_THEMES.ximen;
         W.keyLight.color.set(stg.key);

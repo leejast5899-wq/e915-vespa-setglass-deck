@@ -9,6 +9,7 @@ import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
 import {
   PAL, kraftPlinth, paperVespa, vespaConfiguratorHUD, paperCinemaRig, setGlassPanel, paperPrototypeBox,
 } from './lib/vespa-setglass-kit.js';
+import { playCueFoley } from './lib/live-demo.js';
 
 const S = byId('spark');
 
@@ -22,27 +23,29 @@ export const spark = {
     const { scene, cam } = st;
     scene.add(cam);
 
+    // Act 1: Afternoon architectural lab atmosphere (soft warm-grey daylight so Act 2's night garage feels like a real time shift)
     const W = cinemaWorld(ctx, scene, {
-      envPreset: 'studio', envI: 1.5,
-      fog: '#0b0d16', density: 0.026,
-      keyColor: '#ffbe78', keyIntensity: 3.4, keyPos: [-5.2, 5.8, 4.6],
-      rimColor: '#56dcff', rimIntensity: 3.2, rimPos: [5.6, 3.6, -4.4],
-      violetColor: '#9e62ff', violetIntensity: 2.4, violetPos: [-4.4, 2.4, -4.6],
-      backdropOpts: { top: '#060812', mid: '#121526', bottom: '#171520', glowL: '#422214', glowR: '#0d2b3c' },
+      envPreset: 'dawn', envI: 1.56,
+      fog: '#1b1f2b', density: 0.020,
+      keyColor: '#ffe2be', keyIntensity: 3.6, keyPos: [-5.2, 6.2, 4.8],
+      rimColor: '#a6d2ee', rimIntensity: 2.8, rimPos: [5.6, 4.0, -4.4],
+      violetColor: '#d8aa7e', violetIntensity: 1.8, violetPos: [-4.4, 2.6, -4.6],
+      hemiIntensity: 0.56,
+      backdropOpts: { top: '#131a2c', mid: '#262d40', bottom: '#363034', glowL: '#6e472e', glowR: '#234460' },
     });
 
-    const floor = dampSlateFloor({ size: 54, color: '#10131c', wetness: 0.78 });
+    const floor = dampSlateFloor({ size: 54, color: '#242934', wetness: 0.42 });
     scene.add(floor.mesh);
 
-    const towerM = new THREE.MeshPhysicalMaterial({ color: '#181b24', metalness: 0.18, roughness: 0.78, clearcoat: 0.0 });
-    const slitM = new THREE.MeshStandardMaterial({ color: '#e6be94', emissive: '#d8a674', emissiveIntensity: 0.55 });
-    const cyanSlitM = new THREE.MeshStandardMaterial({ color: '#9ec4d8', emissive: '#7cb2cc', emissiveIntensity: 0.58 });
-    [[-6.2, 3.8, 1.4], [-3.8, 5.2, 1.3], [-1.2, 6.4, 1.1], [1.6, 4.6, 1.4], [4.2, 5.6, 1.5], [6.6, 3.6, 1.3]].forEach(([x, h, w], idx) => {
+    // Subtle distant studio columns pushed wide & far back (no bright vertical lines piercing behind floating UI cards)
+    const towerM = new THREE.MeshStandardMaterial({ color: '#242936', metalness: 0.16, roughness: 0.80 });
+    const slitM = new THREE.MeshStandardMaterial({ color: '#dec2a2', emissive: '#c89e74', emissiveIntensity: 0.28 });
+    [[-6.8, 4.2, 1.5], [-4.5, 5.4, 1.3], [4.8, 5.6, 1.4], [7.0, 4.0, 1.4]].forEach(([x, h, w], idx) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.9), towerM);
-      b.position.set(x, h / 2, -9.2 - (idx % 2) * 1.4);
+      b.position.set(x, h / 2, -10.6 - (idx % 2) * 1.4);
       scene.add(b);
-      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.03, h * 0.78, 0.04), idx % 2 === 0 ? slitM : cyanSlitM);
-      slit.position.set(x + (idx % 2 === 0 ? w * 0.45 : -w * 0.45), h * 0.48, b.position.z + 0.46);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.025, h * 0.72, 0.03), slitM);
+      slit.position.set(x + (x < 0 ? w * 0.45 : -w * 0.45), h * 0.48, b.position.z + 0.46);
       scene.add(slit);
     });
 
@@ -126,6 +129,8 @@ export const spark = {
         glassCard.group.position.y = 1.06 + Math.sin(s.t * 1.2) * 0.024;
         lutMini.group.position.y = 1.54 + Math.cos(s.t * 1.3) * 0.020;
         camRig.clap((1 - s.k(1, 3.4, 3.85, E.out3)) * riseR);
+        s.once('spark_unfold', s.at(1) >= 0.45, () => playCueFoley('mech', 0.48));
+        s.once('spark_clap', s.at(1) >= 3.82, () => playCueFoley('clap', 0.52));
 
         glowL.U.uI.value = 0.12 + 0.24 * riseL;
         glowR.U.uI.value = 0.12 + 0.26 * riseR;

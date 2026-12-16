@@ -7,7 +7,7 @@ import { rig } from './lib/kit.js';
 import { sprite } from './lib/paper-kit.js';
 import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
 import { PAL, PRIDE_SWATCH_KEYS, kraftPlinth, paperVespa, vespaConfiguratorHUD } from './lib/vespa-setglass-kit.js';
-import { LIVE, CALIPER_META, SHOCK_META, ensureLiveUI } from './lib/live-demo.js';
+import { LIVE, CALIPER_META, SHOCK_META, ensureLiveUI, syncAutoState, playCueFoley } from './lib/live-demo.js';
 
 const S = byId('vespacustom');
 
@@ -57,9 +57,9 @@ export const vespacustom = {
     scene.add(gPink.mesh, gCyan.mesh);
 
     const cut = rig(cam, [
-      { p: [2.15, 1.18, 4.05], t: [0.48, 0.96, -0.28], fov: 29 },
-      { p: [2.55, 0.74, 3.25], t: [1.05, 0.58, -0.14], fov: 23, ease: 2.5 },
-      { p: [-2.55, 0.76, 4.15], t: [0.52, 0.62, 0.45], fov: 25, ease: 2.4 },
+      { p: [2.35, 1.24, 4.35], t: [0.46, 0.94, -0.24], fov: 30 },
+      { p: [2.58, 0.96, 4.08], t: [0.62, 0.74, -0.14], fov: 28, ease: 2.5 },
+      { p: [-2.48, 0.98, 4.48], t: [0.34, 0.74, 0.14], fov: 28, ease: 2.4 },
     ], {
       ease: 2.4,
       orbit: true,
@@ -84,12 +84,29 @@ export const vespacustom = {
         vespa.flutterFlag(s.t, 1.0);
 
         const upgradeK = s.k(1, 2.2, 4.5, E.io2);
+        const autoCalId = upgradeK > 0.5 ? 'gold' : 'red';
+        const autoShkId = 'ohlins';
+        const autoExhId = s.k(2, 0.2, 1.5, E.lin) > 0.3 ? 'titanium' : 'carbon';
+        if (!LIVE.vespacustom.manual) {
+          const prevPaint = LIVE.vespacustom.paint;
+          const prevCal = LIVE.vespacustom.caliper;
+          const prevExh = LIVE.vespacustom.exhaust;
+          syncAutoState('vespacustom', {
+            paint: pKey,
+            caliper: autoCalId,
+            shock: autoShkId,
+            exhaust: autoExhId,
+          });
+          if (pKey !== prevPaint) s.once(`p_${pKey}`, true, () => playCueFoley('paint', 0.55));
+          if (autoCalId !== prevCal) s.once(`c_${autoCalId}`, true, () => playCueFoley('mech', 0.6));
+          if (autoExhId !== prevExh) s.once(`e_${autoExhId}`, true, () => playCueFoley('mech', 0.6));
+        }
         const calMeta = CALIPER_META.find((c) => c.id === LIVE.vespacustom.caliper) || CALIPER_META[0];
         const shkMeta = SHOCK_META.find((c) => c.id === LIVE.vespacustom.shock) || SHOCK_META[0];
         vespa.setUpgrades({
-          caliperHex: LIVE.vespacustom.manual ? calMeta.hex : (upgradeK > 0.5 ? '#f0b828' : PAL.bremboRed),
+          caliperHex: LIVE.vespacustom.manual ? calMeta.hex : (autoCalId === 'gold' ? '#f0b828' : PAL.bremboRed),
           shockHex: LIVE.vespacustom.manual ? shkMeta.hex : PAL.ohlinsGold,
-          exhaustType: LIVE.vespacustom.manual ? LIVE.vespacustom.exhaust : (s.k(2, 0.2, 1.5, E.lin) > 0.3 ? 'titanium' : 'carbon'),
+          exhaustType: LIVE.vespacustom.manual ? LIVE.vespacustom.exhaust : autoExhId,
         });
         vespa.group.rotation.y = 0.22 + Math.sin(s.t * 0.25) * 0.12;
         sh.update(s);

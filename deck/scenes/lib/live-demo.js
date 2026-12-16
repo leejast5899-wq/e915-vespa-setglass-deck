@@ -154,10 +154,20 @@ export const ORBIT = {
 
 // ---------------------------------------------------------------- Offline Procedural Web Audio Studio Foley
 let _actx = null;
-function getAudioCtx() {
+function getAudioCtx(requireRunning = false) {
   if (typeof window === 'undefined') return null;
   const deck = window.__deck;
-  if (deck && deck.muted) return null;
+  if (deck && (deck.muted || deck.audio?.quiet)) return null;
+  const shared = deck?.audio?.ctx;
+  if (shared && typeof shared.createOscillator === 'function') {
+    if (shared.state === 'running') return shared;
+    if (requireRunning) return null;
+    shared.resume().catch(() => {});
+    return shared;
+  }
+  if (requireRunning) {
+    return _actx && _actx.state === 'running' ? _actx : null;
+  }
   if (!_actx) {
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return null;
@@ -175,13 +185,17 @@ function makeNoiseBuf(ctx, dur) {
   return buf;
 }
 
-export function playFoley(kind) {
+export function playCueFoley(kind, gainScale = 0.68) {
+  playFoley(kind, gainScale, true);
+}
+
+export function playFoley(kind, gainScale = 1.0, requireRunning = false) {
   try {
-    const ctx = getAudioCtx();
+    const ctx = getAudioCtx(requireRunning);
     if (!ctx) return;
     const now = ctx.currentTime;
     const master = ctx.createGain();
-    master.gain.value = 0.52;
+    master.gain.value = 0.52 * gainScale;
     master.connect(ctx.destination);
 
     if (kind === 'rev') {
@@ -616,6 +630,26 @@ body.touch .ld-qr-big span{font-size:11px}
 
 let _installed = false;
 let _polling = false;
+let _syncRender = null;
+let _activeScene = '';
+
+/**
+ * Keep the right-hand LIVE HUD synchronized with autoplay 3D scene transitions
+ * without touching manual user overrides or causing redundant DOM re-renders.
+ */
+export function syncAutoState(sceneId, patch) {
+  const st = LIVE[sceneId];
+  if (!st || st.manual || !patch) return false;
+  let changed = false;
+  for (const [k, v] of Object.entries(patch)) {
+    if (st[k] !== v) {
+      st[k] = v;
+      changed = true;
+    }
+  }
+  if (changed && _syncRender && _activeScene === sceneId) _syncRender();
+  return changed;
+}
 
 export function ensureLiveUI() {
   if (_installed || _polling || typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -903,6 +937,7 @@ function mountLiveUI(deck) {
     const ph = isPhoneBeat();
     const changedScene = info.scene !== curScene;
     curScene = info.scene;
+    _activeScene = curScene;
     lastPhone = ph;
     ORBIT.enabled = LIVE_SCENES.has(curScene) && !ph;
     if (changedScene || ph) ORBIT.reset();
@@ -910,6 +945,7 @@ function mountLiveUI(deck) {
     renderPanel();
   }
 
+  _syncRender = renderPanel;
   deck.on('move', syncScene);
   syncScene();
 }

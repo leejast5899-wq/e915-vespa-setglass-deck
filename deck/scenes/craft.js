@@ -9,6 +9,7 @@ import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
 import {
   PAL, kraftPlinth, paperVespa, vespaConfiguratorHUD, paperCinemaRig, setGlassPanel,
 } from './lib/vespa-setglass-kit.js';
+import { playCueFoley } from './lib/live-demo.js';
 
 const S = byId('craft');
 
@@ -21,19 +22,21 @@ export const craft = {
     });
     const { scene, cam } = st; scene.add(cam);
 
+    // Act 7: Taipei pre-dawn overlook (warm peach-amber sunrise breaking into cool indigo-blue sky)
     const W = cinemaWorld(ctx, scene, {
-      envPreset: 'dawn', envI: 1.58,
-      fog: '#151324', density: 0.022,
-      keyColor: '#ffca8e', keyIntensity: 3.4, keyPos: [3.5, 4.8, -6.5],
-      rimColor: '#56dcff', rimIntensity: 2.9, rimPos: [5.5, 3.4, 3.8],
-      violetColor: '#9e62ff', violetIntensity: 2.5, violetPos: [-5.2, 2.8, 3.2],
-      backdropOpts: { top: '#0c0e22', mid: '#2c2246', bottom: '#4d2c28', glowL: '#5c301c', glowR: '#1a2f4d' },
+      envPreset: 'dawn', envI: 1.62,
+      fog: '#211c2c', density: 0.019,
+      keyColor: '#ffd4a0', keyIntensity: 3.6, keyPos: [3.5, 4.8, -6.5],
+      rimColor: '#8cd6f2', rimIntensity: 2.8, rimPos: [5.5, 3.4, 3.8],
+      violetColor: '#d094b8', violetIntensity: 2.3, violetPos: [-5.2, 2.8, 3.2],
+      hemiIntensity: 0.62,
+      backdropOpts: { top: '#141d36', mid: '#3b2d4c', bottom: '#724234', glowL: '#8a4c2a', glowR: '#254466' },
     });
 
-    const floor = dampSlateFloor({ size: 58, color: '#13141e', wetness: 0.88 });
+    const floor = dampSlateFloor({ size: 58, color: '#1d1f2b', wetness: 0.65 });
     scene.add(floor.mesh);
 
-    const glassTowerM = new THREE.MeshPhysicalMaterial({ color: '#1b202b', metalness: 0.32, roughness: 0.62, clearcoat: 0.15 });
+    const glassTowerM = new THREE.MeshStandardMaterial({ color: '#242938', metalness: 0.34, roughness: 0.58 });
     [[-10, 4.5], [-6.5, 6.2], [-3.2, 3.8], [3.5, 4.2], [6.8, 6.8], [10.4, 4.8]].forEach(([x, h]) => {
       const t = new THREE.Mesh(new THREE.BoxGeometry(1.8, h, 1.4), glassTowerM);
       t.position.set(x, h / 2, -11.5);
@@ -95,6 +98,7 @@ export const craft = {
         callCard.group.position.y = 2.02 + Math.sin(s.t * 1.1) * 0.03;
         specCard.group.position.y = 2.02 + Math.cos(s.t * 1.1) * 0.03;
         bridgeGlow.U.uI.value = 0.16 + 0.24 * k;
+        s.once('craft_merge', s.at(1) >= 0.8, () => playCueFoley('check', 0.45));
         sh.update(s);
       },
       render(rt, s) { st.render(rt, s); },

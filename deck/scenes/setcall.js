@@ -7,7 +7,7 @@ import { rig } from './lib/kit.js';
 import { sprite } from './lib/paper-kit.js';
 import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
 import { PAL, kraftPlinth, paperCinemaRig, paperLightStand, setGlassPanel } from './lib/vespa-setglass-kit.js';
-import { LIVE, ensureLiveUI } from './lib/live-demo.js';
+import { LIVE, ensureLiveUI, playCueFoley } from './lib/live-demo.js';
 
 const S = byId('setcall');
 
@@ -20,21 +20,23 @@ export const setcall = {
     });
     const { scene, cam } = st; scene.add(cam);
 
+    // Act 5: Yangmingshan 07:30 misty blue-grey rainy morning (clear atmospheric contrast vs Ximen midnight)
     const W = cinemaWorld(ctx, scene, {
-      envPreset: 'mist', envI: 1.48,
-      fog: '#0c1626', density: 0.036,
-      keyColor: '#bfe0ff', keyIntensity: 2.8, keyPos: [4.2, 6.2, 4.5],
-      rimColor: '#56dcff', rimIntensity: 3.3, rimPos: [-4.8, 3.8, -4.0],
-      violetColor: '#ffb870', violetIntensity: 1.9, violetPos: [-3.2, 2.4, -2.6],
-      backdropOpts: { top: '#08101e', mid: '#14243a', bottom: '#1d2d40', glowL: '#2a221d', glowR: '#113448' },
+      envPreset: 'mist', envI: 1.52,
+      fog: '#142232', density: 0.032,
+      keyColor: '#d0e6f8', keyIntensity: 3.0, keyPos: [4.2, 6.2, 4.5],
+      rimColor: '#6ad8f4', rimIntensity: 3.1, rimPos: [-4.8, 3.8, -4.0],
+      violetColor: '#ffc280', violetIntensity: 1.8, violetPos: [-3.2, 2.4, -2.6],
+      hemiIntensity: 0.56,
+      backdropOpts: { top: '#0c1828', mid: '#1d344a', bottom: '#283f50', glowL: '#3a342c', glowR: '#1a445c' },
     });
 
-    const ground = dampSlateFloor({ size: 52, color: '#131924', wetness: 0.9 });
+    const ground = dampSlateFloor({ size: 52, color: '#18212d', wetness: 0.9 });
     scene.add(ground.mesh);
 
-    // Architectural wet stone colonnade of Da-Ren Hall
-    const stoneM = new THREE.MeshPhysicalMaterial({ color: '#28303b', metalness: 0.02, roughness: 0.88, clearcoat: 0.0 });
-    const eaveM = new THREE.MeshPhysicalMaterial({ color: '#1d222b', metalness: 0.08, roughness: 0.84, clearcoat: 0.0 });
+    // Architectural wet stone colonnade of Da-Ren Hall (lightweight MeshStandardMaterial)
+    const stoneM = new THREE.MeshStandardMaterial({ color: '#303946', metalness: 0.02, roughness: 0.88 });
+    const eaveM = new THREE.MeshStandardMaterial({ color: '#212732', metalness: 0.08, roughness: 0.84 });
     for (let i = -2; i <= 2; i++) {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 3.5, 20), stoneM);
       col.position.set(i * 2.15, 1.75, -4.4);
@@ -47,7 +49,7 @@ export const setcall = {
     scene.add(eaves);
 
     // Dirty foreground stone pillar silhouette on far-left edge for Edward Yang / Mark Lee depth framing
-    const fgColM = new THREE.MeshPhysicalMaterial({ color: '#141a24', metalness: 0.02, roughness: 0.92, clearcoat: 0.0 });
+    const fgColM = new THREE.MeshStandardMaterial({ color: '#161d28', metalness: 0.02, roughness: 0.92 });
     const fgCol = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 3.8, 16), fgColM);
     fgCol.position.set(-3.25, 1.9, 1.55);
     scene.add(fgCol);
@@ -139,6 +141,8 @@ export const setcall = {
         const manRem = lv.clapUntil - performance.now();
         const manClap = manRem > 0 ? Math.sin(Math.min(1, manRem / 650) * Math.PI) : 0;
         camRig.clap(Math.max(autoClap, manClap));
+        s.once('setcall_clap', s.at(1) >= 2.92, () => playCueFoley('clap', 0.72));
+        s.once('setcall_shot', s.at(2) >= 0.25, () => playCueFoley('check', 0.48));
         rain.position.y = -((s.t * 3.0) % 1.4);
         sh.update(s);
       },

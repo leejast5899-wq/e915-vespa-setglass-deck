@@ -1,61 +1,66 @@
 {
   "level": {
     "amb": 0.16,
-    "sfx": 0.42,
-    "cue": 0.65
+    "sfx": 0.40,
+    "cue": 0.62
   },
   "scenes": {
     "spark": {
       "amb": "amb-room",
       "pool": ["sfx-ping"],
+      "every": [12, 20],
+      "gain": [0.28, 0.48]
+    },
+    "vespashape": {
+      "amb": "amb-street",
+      "ambGain": 1.05,
+      "pool": ["sfx-lock"],
       "every": [11, 18],
       "gain": [0.32, 0.55]
     },
-    "vespashape": {
-      "amb": "amb-room",
-      "pool": ["sfx-lock"],
-      "every": [10, 17],
-      "gain": [0.35, 0.6]
-    },
     "vespacustom": {
-      "amb": "amb-room",
+      "amb": "amb-street",
+      "ambGain": 1.05,
       "pool": ["sfx-lock", "sfx-ping"],
-      "every": [9, 16],
-      "gain": [0.35, 0.6]
+      "every": [10, 17],
+      "gain": [0.32, 0.52]
     },
     "vespastage": {
-      "amb": "amb-room",
+      "amb": "amb-street",
       "ambGain": 1.15,
       "pool": ["sfx-shutter"],
-      "every": [10, 18],
-      "gain": [0.38, 0.65]
+      "every": [12, 20],
+      "gain": [0.32, 0.52]
     },
     "setcall": {
-      "amb": "amb-room",
+      "amb": "amb-rain",
+      "ambGain": 1.18,
       "pool": ["sfx-shutter"],
-      "every": [10, 18],
-      "gain": [0.35, 0.6]
+      "every": [12, 20],
+      "gain": [0.30, 0.48]
     },
     "setgear": {
-      "amb": "amb-room",
-      "ambGain": 1.1,
+      "amb": "amb-rain",
+      "ambGain": 1.12,
       "pool": ["sfx-ping"],
-      "every": [9, 16],
-      "gain": [0.32, 0.55]
+      "every": [10, 18],
+      "gain": [0.28, 0.48]
     },
     "craft": {
-      "amb": "amb-room"
+      "amb": "amb-room",
+      "ambGain": 0.95
     },
     "finale": {
-      "amb": "amb-room"
+      "amb": "amb-room",
+      "ambGain": 0.90
     }
   },
   "cues": {
     "spark:1": "sfx-ping",
     "vespashape:1": "sfx-lock",
     "vespacustom:1": "sfx-lock",
-    "vespastage:1": "sfx-shutter",
-    "setcall:1": "sfx-shutter",
+    "vespastage:1": "sfx-rev",
+    "setcall:1": "sfx-clap",
     "setgear:1": "sfx-ping",
     "craft:1": "sfx-ping"
   }

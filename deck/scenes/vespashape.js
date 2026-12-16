@@ -7,7 +7,7 @@ import { rig } from './lib/kit.js';
 import { sprite } from './lib/paper-kit.js';
 import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
 import { PAL, kraftPlinth, paperVespa } from './lib/vespa-setglass-kit.js';
-import { LIVE, ensureLiveUI } from './lib/live-demo.js';
+import { LIVE, ensureLiveUI, syncAutoState, playCueFoley } from './lib/live-demo.js';
 
 const S = byId('vespashape');
 const VARIANTS = ['sprint', 'primavera', 'gts', '946', 'px'];
@@ -21,20 +21,21 @@ export const vespashape = {
     });
     const { scene, cam } = st; scene.add(cam);
 
+    // Warm amber-tungsten Taipei custom garage palette (distinct from Act 1 afternoon & Act 3 neon purple)
     const W = cinemaWorld(ctx, scene, {
-      envPreset: 'studio', envI: 1.58,
-      fog: '#0a0c16', density: 0.03,
-      keyColor: '#ffba72', keyIntensity: 3.3, keyPos: [-5.0, 5.6, 5.0],
-      rimColor: '#56dcff', rimIntensity: 3.3, rimPos: [5.4, 3.4, -4.2],
-      violetColor: '#9e62ff', violetIntensity: 2.6, violetPos: [-3.8, 2.5, -4.4],
-      backdropOpts: { top: '#050710', mid: '#121325', bottom: '#171422', glowL: '#3c2114', glowR: '#162344' },
+      envPreset: 'studio', envI: 1.54,
+      fog: '#141114', density: 0.026,
+      keyColor: '#ffbe70', keyIntensity: 3.5, keyPos: [-5.0, 5.6, 5.0],
+      rimColor: '#98c4dc', rimIntensity: 2.6, rimPos: [5.4, 3.4, -4.2],
+      violetColor: '#d98a4a', violetIntensity: 2.2, violetPos: [-3.8, 2.5, -4.4],
+      backdropOpts: { top: '#0c0b10', mid: '#1d171c', bottom: '#281d18', glowL: '#543018', glowR: '#1a2736' },
     });
 
-    const floor = dampSlateFloor({ size: 48, color: '#10121b', wetness: 0.8 });
+    const floor = dampSlateFloor({ size: 48, color: '#161418', wetness: 0.72 });
     scene.add(floor.mesh);
 
-    const archM = new THREE.MeshPhysicalMaterial({ color: '#20232c', metalness: 0.45, roughness: 0.64, clearcoat: 0.0 });
-    const ledStripM = new THREE.MeshStandardMaterial({ color: '#e6edf4', emissive: '#c2d8ea', emissiveIntensity: 0.85 });
+    const archM = new THREE.MeshStandardMaterial({ color: '#242228', metalness: 0.48, roughness: 0.62 });
+    const ledStripM = new THREE.MeshStandardMaterial({ color: '#fff0d8', emissive: '#e6be8c', emissiveIntensity: 0.82 });
     for (let i = -2; i <= 2; i++) {
       const z = -2.0 - i * 1.45;
       const colL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.6, 0.22), archM); colL.position.set(-3.5, 1.8, z);
@@ -95,8 +96,13 @@ export const vespashape = {
         cut(s);
         if (LIVE.vespashape.spin) turntable.rotation.y += 0.0046;
         vespa.flutterFlag(s.t, 0.85);
-        const autoIdx = Math.min(VARIANTS.length - 1, Math.floor(s.k(1, 0.4, 9.2, E.lin) * VARIANTS.length));
+        const autoIdx = Math.min(VARIANTS.length - 1, Math.floor(s.k(1, 0.4, 8.6, E.lin) * VARIANTS.length));
         const activeVar = LIVE.vespashape.manual ? LIVE.vespashape.variant : VARIANTS[autoIdx];
+        if (!LIVE.vespashape.manual) {
+          const prevVar = LIVE.vespashape.variant;
+          syncAutoState('vespashape', { variant: activeVar });
+          if (activeVar !== prevVar) s.once(`v_${activeVar}`, true, () => playCueFoley('mech', 0.55));
+        }
         const idx = Math.max(0, VARIANTS.indexOf(activeVar));
         vespa.setVariant(activeVar);
         vespa.setPaint(idx >= 2 ? 'violet' : 'kraft');

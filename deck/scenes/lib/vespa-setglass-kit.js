@@ -934,12 +934,12 @@ export function vespaConfiguratorHUD({
   });
   G.add(pillG);
 
-  // Restrained hairline white-silver callout leader lines pointing to caliper & exhaust
+  // Restrained hairline white-silver callout leader lines with real readable CanvasTexture spec badges
   const calloutGroup = new THREE.Group();
   if (callouts) {
-    const makeCallout = (from, bend, to) => {
+    const makeCallout = (from, bend, to, { title = '', sub = '', accent = '#82e8ff' } = {}) => {
       const cg = new THREE.Group();
-      const lineMat = new THREE.LineBasicMaterial({ color: '#d6e0ec', transparent: true, opacity: 0.56 });
+      const lineMat = new THREE.LineBasicMaterial({ color: '#d6e0ec', transparent: true, opacity: 0.62 });
       const line = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints([
           new THREE.Vector3(...from),
@@ -950,34 +950,51 @@ export function vespaConfiguratorHUD({
       );
       const node = new THREE.Mesh(
         new THREE.SphereGeometry(0.018, 12, 12),
-        new THREE.MeshStandardMaterial({ color: '#e6edf6', emissive: '#cfdbe8', emissiveIntensity: 0.75 })
+        new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.65 })
       );
       node.position.set(...from);
-      const pill = new THREE.Mesh(
-        beveledShape([[-0.20, -0.048], [0.20, -0.048], [0.20, 0.048], [-0.20, 0.048]], 0.018, { bevel: 0.01, segs: 2 }),
-        glassM
+      const pw = 0.64, ph = 0.165;
+      const tex = cachedTex(`callout:${title}:${sub}`, () => canvasTex(384, 104, (g, w, h) => {
+        g.clearRect(0, 0, w, h);
+        g.fillStyle = 'rgba(14, 20, 34, 0.90)';
+        rrect(g, 3, 3, w - 6, h - 6, 18);
+        g.fill();
+        g.strokeStyle = 'rgba(214, 232, 250, 0.58)';
+        g.lineWidth = 2.5;
+        g.stroke();
+        g.fillStyle = accent;
+        g.fillRect(18, 22, 6, h - 44);
+        g.fillStyle = '#f6f8fc';
+        g.font = font(700, 30, 'sans');
+        g.textBaseline = 'middle';
+        g.fillText(title, 36, 40);
+        g.fillStyle = '#a8bdd4';
+        g.font = font(500, 20, 'mono');
+        g.fillText(sub, 36, 74);
+      }, { srgb: true }));
+      const cx = to[0] + (to[0] >= bend[0] ? pw / 2 + 0.02 : -pw / 2 - 0.02);
+      const badge = new THREE.Mesh(
+        new THREE.PlaneGeometry(pw, ph),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.96, side: THREE.DoubleSide })
       );
-      pill.position.set(to[0] + (to[0] >= bend[0] ? 0.20 : -0.20), to[1], to[2]);
-      const bar = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.012, 0.022),
-        new THREE.MeshStandardMaterial({ color: '#dbe4f0', emissive: '#c4d4e6', emissiveIntensity: 0.45 })
-      );
-      bar.position.copy(pill.position);
-      bar.position.z += 0.01;
-      cg.add(line, node, pill, bar);
+      badge.position.set(cx, to[1], to[2] + 0.01);
+      badge.userData.noShadow = true;
+      cg.add(line, node, badge);
       return cg;
     };
 
     calloutGroup.add(
       makeCallout(
         caliperAnchor,
-        [caliperAnchor[0] + 0.35, caliperAnchor[1] + 0.26, caliperAnchor[2] + 0.1],
-        [caliperAnchor[0] + 0.62, caliperAnchor[1] + 0.26, caliperAnchor[2] + 0.1]
+        [caliperAnchor[0] + 0.30, caliperAnchor[1] + 0.28, caliperAnchor[2] + 0.12],
+        [caliperAnchor[0] + 0.50, caliperAnchor[1] + 0.28, caliperAnchor[2] + 0.12],
+        { title: 'Brembo 對四卡鉗', sub: 'CNC 陽極 · 浮動碟', accent: '#f26a6a' }
       ),
       makeCallout(
         exhaustAnchor,
-        [exhaustAnchor[0] - 0.35, exhaustAnchor[1] + 0.24, exhaustAnchor[2] + 0.08],
-        [exhaustAnchor[0] - 0.62, exhaustAnchor[1] + 0.24, exhaustAnchor[2] + 0.08]
+        [exhaustAnchor[0] - 0.30, exhaustAnchor[1] + 0.28, exhaustAnchor[2] + 0.10],
+        [exhaustAnchor[0] - 0.50, exhaustAnchor[1] + 0.28, exhaustAnchor[2] + 0.10],
+        { title: '手工燒鈦排氣管', sub: '藍紫金熱染 · 輕量管', accent: '#7cd8ff' }
       )
     );
   }
@@ -1096,10 +1113,11 @@ export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
   }
   G.add(camG);
 
-  // Matte-black Acrylic Clapperboard (static CanvasTextures cached & shared across Acts 1, 5, 6, 7)
+  // Matte-black Acrylic Clapperboard (proportioned realistically beside ZV-E1 monopod, cached textures)
   const slateG = new THREE.Group();
-  slateG.position.set(0.52, 0, 0.44);
+  slateG.position.set(0.45, 0, 0.36);
   slateG.rotation.y = -0.35;
+  slateG.scale.setScalar(0.74);
   const slateTex = cachedTex('slate_face', () => canvasTex(384, 300, (g, w, h) => {
     g.fillStyle = '#14161c'; g.fillRect(0, 0, w, h);
     g.strokeStyle = 'rgba(224,230,238,0.78)'; g.lineWidth = 4;
@@ -1485,12 +1503,14 @@ export function paperPrototypeBox(_W, { size = 0.66 } = {}) {
   }
 
   const coreMesh = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.11, 0),
-    new THREE.MeshStandardMaterial({ color: '#ecc898', emissive: '#d8a05c', emissiveIntensity: 1.35, roughness: 0.24 })
+    new THREE.OctahedronGeometry(0.105, 0),
+    new THREE.MeshStandardMaterial({ color: '#ecc898', emissive: '#d8a05c', emissiveIntensity: 1.25, roughness: 0.24 })
   );
-  coreMesh.position.set(0, 0.26, 0);
-  const coreGlow = sprite('#e8bc82', 0.85, 0);
-  coreGlow.mesh.position.set(0, 0.26, 0);
+  coreMesh.position.set(0, 0.29, 0);
+  // Keep halo radius (0.23) strictly below y=0.29 so the billboard NEVER intersects the plinth floor with a hard cut edge
+  const coreGlow = sprite('#e8bc82', 0.46, 0);
+  coreGlow.mesh.position.set(0, 0.29, 0);
+  coreGlow.mesh.userData.noShadow = true;
   G.add(coreMesh, coreGlow.mesh);
 
   return {
@@ -1499,8 +1519,8 @@ export function paperPrototypeBox(_W, { size = 0.66 } = {}) {
       const ang = (1 - fold) * (Math.PI / 2 - 0.05);
       flaps.forEach(({ piv }) => { piv.rotation.x = ang; });
       coreMesh.rotation.y += 0.02;
-      coreMesh.scale.setScalar(0.4 + 0.8 * glowAmt);
-      coreGlow.U.uI.value = glowAmt * 1.45;
+      coreMesh.scale.setScalar(0.4 + 0.72 * glowAmt);
+      coreGlow.U.uI.value = glowAmt * 0.78;
     },
   };
 }

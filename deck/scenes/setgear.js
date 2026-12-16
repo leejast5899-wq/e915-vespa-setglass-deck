@@ -8,7 +8,7 @@ import { cinemaWorld, dampSlateFloor } from './lib/pbr-studio.js';
 import {
   PAL, kraftPlinth, paperCinemaRig, paperLightStand, paperGearCrate, setGlassPanel,
 } from './lib/vespa-setglass-kit.js';
-import { LIVE, LUT_META, ensureLiveUI } from './lib/live-demo.js';
+import { LIVE, LUT_META, ensureLiveUI, syncAutoState, playCueFoley } from './lib/live-demo.js';
 
 const S = byId('setgear');
 
@@ -21,13 +21,14 @@ export const setgear = {
     });
     const { scene, cam } = st; scene.add(cam);
 
+    // Act 6: Warm Dusk 5200K shifting live into Cool Rainy Night 3800K
     const W = cinemaWorld(ctx, scene, {
-      envPreset: 'studio', envI: 1.48,
-      fog: '#151320', density: 0.028,
-      keyColor: '#ffbe76', keyIntensity: 3.3, keyPos: [-4.6, 5.6, 4.4],
-      rimColor: '#56dcff', rimIntensity: 2.8, rimPos: [5.2, 3.6, -4.0],
-      violetColor: '#ffb060', violetIntensity: 2.4, violetPos: [-2.0, 2.2, 0.8],
-      backdropOpts: { top: '#0c1020', mid: '#211c32', bottom: '#2d2022', glowL: '#4a2816', glowR: '#12293e' },
+      envPreset: 'studio', envI: 1.50,
+      fog: '#1e1920', density: 0.026,
+      keyColor: '#ffc880', keyIntensity: 3.4, keyPos: [-4.6, 5.6, 4.4],
+      rimColor: '#6ad8f6', rimIntensity: 2.8, rimPos: [5.2, 3.6, -4.0],
+      violetColor: '#ffb868', violetIntensity: 2.5, violetPos: [-2.0, 2.2, 0.8],
+      backdropOpts: { top: '#111322', mid: '#2c2232', bottom: '#3e2924', glowL: '#66381c', glowR: '#163046' },
     });
 
     const floor = dampSlateFloor({ size: 48, color: '#13151e', wetness: 0.84 });
@@ -92,8 +93,16 @@ export const setgear = {
     return {
       update(s) {
         const lv = LIVE.setgear;
+        const autoLutK = s.k(2, 0.3, 2.8, E.io3);
+        if (!lv.manual) {
+          const autoLutId = autoLutK > 0.45 ? 'rain' : 'dusk';
+          if (syncAutoState('setgear', { lut: autoLutId })) {
+            lv.panelDirty = true;
+            if (autoLutId === 'rain') s.once('gear_lut_rain', true, () => playCueFoley('lut', 0.62));
+          }
+        }
         const lutObj = LUT_META.find((l) => l.id === lv.lut) || LUT_META[0];
-        const lutK = lv.manual ? lutObj.k : s.k(2, 0.3, 2.8, E.io3);
+        const lutK = lv.manual ? lutObj.k : autoLutK;
         curLutK = lutK;
         cut(s);
         if (lv.panelDirty) {
@@ -110,6 +119,8 @@ export const setgear = {
         lutPanel.edgeBarM.emissive.copy(warmAccent).lerp(coolAccent, lutK);
 
         const autoCheck = s.k(1, 0.5, 4.5, E.lin);
+        s.once('gear_chk1', autoCheck >= 0.35, () => playCueFoley('check', 0.44));
+        s.once('gear_chk2', autoCheck >= 0.85, () => playCueFoley('check', 0.48));
         crateSelf.cells.forEach((c, i) => {
           const item = lv.gear[4 + i];
           const pop = lv.manual ? (item && item.checked ? 1 : 0) : Math.max(0, Math.min(1, autoCheck * 4 - i));

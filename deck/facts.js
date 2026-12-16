@@ -13,13 +13,13 @@ export const FACTS = {
     verified: true,
   },
   'V-02': {
-    claim: '支援 Brembo 卡鉗、Öhlins 金瓶避震、燒鈦排氣管、4 大台北展台、客製 PRIDE-946 車牌、拉轉試車與即時改裝估價單。',
+    claim: '支援 Brembo 紅金／CNC 彩鈦卡鉗、Öhlins 金瓶避震、手工燒鈦與蠍子碳纖排氣管、4 大台北展台、PRIDE-946 車牌、拉轉試車與即時改裝估價單。',
     short: '底盤改裝・展台與估價單',
     source: 'Vespa Pride 3D 改裝清單',
     verified: true,
   },
   'S-01': {
-    claim: 'SetGlass 華岡片場助手採玻璃擬態介面，整合《夜雨》劇組通告時間軸（07:30 起、42% 進度）與 S1-01～S1-04 動態分鏡表。',
+    claim: 'SetGlass 華岡片場助手採玻璃擬態介面，整合《夜雨》劇組通告時間軸（07:30 起、即時進度 63%）與 S1-01～S1-04 動態分鏡表。',
     short: 'SetGlass 通告與動態分鏡',
     source: 'SetGlass 片場系統規格',
     verified: true,
