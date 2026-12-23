@@ -8,6 +8,7 @@
     "lint": "node tools/lint-deck.mjs",
     "audit": "node tools/audit-offline.mjs engine/src deck",
     "build": "node tools/build.mjs",
+    "build:vespa": "node tools/build-vespa.mjs",
     "verify": "node tools/verify.mjs",
     "new-scene": "node tools/new-scene.mjs",
     "e2e": "uv run --with playwright --with pillow python -X utf8 tools/e2e-slides.py docs/index.html",

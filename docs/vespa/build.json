@@ -1,0 +1,27 @@
+{
+  "buildId": "623631507054",
+  "sourceHash": "588a3d53c1213532",
+  "bundle": "assets/app.97c3e2b876.js",
+  "three": "r181",
+  "esbuild": "0.25.12",
+  "precache": [
+    "./index.html",
+    "./manifest.webmanifest",
+    "./icons/icon.svg",
+    "./assets/app.97c3e2b876.js"
+  ],
+  "sizes": {
+    "index.html": {
+      "bytes": 43426,
+      "gzip": 11415
+    },
+    "assets/app.97c3e2b876.js": {
+      "bytes": 587966,
+      "gzip": 160918
+    },
+    "sw.js": {
+      "bytes": 4782,
+      "gzip": 1850
+    }
+  }
+}

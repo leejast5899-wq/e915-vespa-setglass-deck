@@ -42,8 +42,8 @@ const ENV_PROFILES = {
 
 export function createStudioEnvMap(renderer, showroomId = 'ximen') {
   const cfg = ENV_PROFILES[showroomId] || ENV_PROFILES.ximen;
+  // fromScene() only needs the cubemap path, so the equirectangular shader is never compiled.
   const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(cfg.bg);

@@ -2,11 +2,15 @@
 
 const DESKTOP_MQ = '(min-width: 901px)';
 
+// onHeightChange(px, mode): mode is 'instant' (already there), 'drag' (following a finger) or
+// 'animated' (travelling there with the CSS height transition).
 export function createBottomSheet(sheetEl, handleEl, options = {}) {
   const onHeightChange = options.onHeightChange || (() => {});
+  const desktopQuery = window.matchMedia(DESKTOP_MQ);
   let detent = options.initialDetent || 'half';
   let currentHeight = 0;
   let dragging = false;
+  let dragHeights = null;
   let startY = 0;
   let startH = 0;
   let lastY = 0;
@@ -14,7 +18,7 @@ export function createBottomSheet(sheetEl, handleEl, options = {}) {
   let velocity = 0;
   let moved = false;
 
-  const isDesktop = () => window.matchMedia(DESKTOP_MQ).matches;
+  const isDesktop = () => desktopQuery.matches;
 
   function getDetentHeights() {
     const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -25,17 +29,23 @@ export function createBottomSheet(sheetEl, handleEl, options = {}) {
     return { collapsed, half, expanded };
   }
 
-  function applyHeight(px, animate = true) {
+  function applyHeight(px, mode) {
+    const still = mode !== 'animated';
     if (isDesktop()) {
       sheetEl.style.height = '';
       sheetEl.classList.remove('dragging');
-      onHeightChange(0);
+      document.body.classList.remove('sheet-dragging');
+      currentHeight = 0;
+      onHeightChange(0, 'instant');
       return;
     }
     currentHeight = Math.round(px);
-    sheetEl.classList.toggle('dragging', !animate);
+    // No height transition unless the sheet is travelling to a detent; the quick dock gives up its
+    // own transition only while it has to stay glued to a finger.
+    sheetEl.classList.toggle('dragging', still);
+    document.body.classList.toggle('sheet-dragging', mode === 'drag');
     sheetEl.style.height = `${currentHeight}px`;
-    onHeightChange(currentHeight);
+    onHeightChange(currentHeight, mode);
   }
 
   function setDetent(next, animate = true) {
@@ -43,11 +53,11 @@ export function createBottomSheet(sheetEl, handleEl, options = {}) {
     sheetEl.dataset.detent = next;
     document.body.classList.toggle('sheet-expanded', next === 'expanded' && !isDesktop());
     if (isDesktop()) {
-      applyHeight(0, false);
+      applyHeight(0, 'instant');
       return;
     }
     const h = getDetentHeights();
-    applyHeight(h[next] ?? h.half, animate);
+    applyHeight(h[next] ?? h.half, animate ? 'animated' : 'instant');
   }
 
   function getDetent() {
@@ -63,8 +73,9 @@ export function createBottomSheet(sheetEl, handleEl, options = {}) {
     lastY = e.clientY;
     lastT = performance.now();
     velocity = 0;
-    startH = currentHeight || getDetentHeights()[detent];
-    sheetEl.classList.add('dragging');
+    // Measured once per drag: reading computed style on every move would force a style recalc per event.
+    dragHeights = getDetentHeights();
+    startH = currentHeight || dragHeights[detent];
     try {
       handleEl.setPointerCapture(e.pointerId);
     } catch {
@@ -85,15 +96,14 @@ export function createBottomSheet(sheetEl, handleEl, options = {}) {
     lastY = e.clientY;
     lastT = now;
 
-    const h = getDetentHeights();
+    const h = dragHeights;
     const nextH = Math.max(h.collapsed - 16, Math.min(h.expanded + 18, startH - dy));
-    applyHeight(nextH, false);
+    if (Math.round(nextH) !== currentHeight) applyHeight(nextH, 'drag');
   }
 
   function onPointerUp() {
     if (!dragging) return;
     dragging = false;
-    sheetEl.classList.remove('dragging');
     if (isDesktop()) return;
 
     if (!moved) {
@@ -103,7 +113,6 @@ export function createBottomSheet(sheetEl, handleEl, options = {}) {
       return;
     }
 
-    const h = getDetentHeights();
     if (velocity < -0.55) {
       setDetent(detent === 'collapsed' ? 'half' : 'expanded', true);
       return;
@@ -113,7 +122,7 @@ export function createBottomSheet(sheetEl, handleEl, options = {}) {
       return;
     }
 
-    const entries = Object.entries(h);
+    const entries = Object.entries(dragHeights || getDetentHeights());
     entries.sort((a, b) => Math.abs(a[1] - currentHeight) - Math.abs(b[1] - currentHeight));
     setDetent(entries[0][0], true);
   }
@@ -132,6 +141,7 @@ export function createBottomSheet(sheetEl, handleEl, options = {}) {
   return {
     setDetent,
     getDetent,
+    getHeight: () => currentHeight,
     refresh: () => setDetent(detent, false),
     dispose() {
       handleEl.removeEventListener('pointerdown', onPointerDown);

@@ -1,12 +1,13 @@
 // Main Mobile-First PWA controller for Vespa Pride 3D.
 import {
-  CALIPERS, CAMERAS, CREATOR_CREDIT, CURATED_PRESETS, DISCS, EXHAUSTS, FINISHES,
-  GRIPS, LIVERIES, MIRRORS, MODELS, RACKS, RIMS, SADDLES, SHOCKS, SHOWROOMS,
-  STICKERS, STOCK_STATE, TIRES, TRIMS, UNDERGLOWS, WINDSHIELDS,
+  CALIPERS, CAMERAS, CURATED_PRESETS, DISCS, EXHAUSTS, LIVERIES, MIRRORS, MODELS,
+  SHOCKS, SHOWROOMS, STOCK_STATE, WINDSHIELDS,
   buildRandomState, calcBudget, decodeStateFromHash, encodeStateToHash,
   findById, formatNTD, sanitizePlate
 } from './config.js';
 import { haptic, isMuted, playRev, playTick, setMuted, unlockAudio } from './audio.js';
+import { ICON_SOUND_OFF, ICON_SOUND_ON } from './icons.js';
+import { escapeHtml, renderBudgetBreakdown } from './markup.js';
 import { downloadPoster, generatePoster, sharePoster } from './poster.js';
 import { createBottomSheet } from './sheet.js';
 import {
@@ -40,11 +41,31 @@ let toastTimer = 0;
 let deferredPrompt = null;
 let currentPosterBlob = null;
 let currentPosterUrl = '';
+let posterTicket = 0;
+let sheetPx = 0;
 
-const stageWrap = $('stageWrap');
 const canvas = $('canvas3d');
 const sheetEl = $('consoleSheet');
 const sheetHandle = $('sheetHandle');
+const quickDock = document.querySelector('.quick-dock');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// The option grids are prerendered into index.html at build time, so every control already exists.
+const ui = {
+  cams: [...document.querySelectorAll('[data-cam]')],
+  tabs: [...document.querySelectorAll('.tab-btn')],
+  panes: [...document.querySelectorAll('.tab-pane')],
+  sets: [...document.querySelectorAll('[data-set]')],
+  toggles: [...document.querySelectorAll('[data-toggle]')].map((row) => ({
+    row,
+    key: row.dataset.toggle,
+    pill: row.querySelector('.toggle-pill')
+  }))
+};
+
+function setText(el, text) {
+  if (el.textContent !== text) el.textContent = text;
+}
 
 function showToast(msg) {
   const el = $('toast');
@@ -56,135 +77,117 @@ function showToast(msg) {
 
 function scheduleSave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => saveCurrentState(state), 220);
+  saveTimer = setTimeout(() => {
+    saveTimer = 0;
+    saveCurrentState(state);
+  }, 220);
+}
+
+// Leaving right after a change must not lose it to the save debounce.
+function flushSave() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  saveCurrentState(state);
+}
+
+// Stand-in used when WebGL is unavailable: the configurator, budget and share link keep working.
+function createFallbackScene() {
+  const noop = () => {};
+  return {
+    applyState: noop,
+    setCameraPreset: noop,
+    setBottomInset: noop,
+    setAutoSpin: noop,
+    setSuspended: noop,
+    triggerRev: noop,
+    resize: noop,
+    dispose: noop,
+    getPerf: () => null,
+    captureFrame(w = 960, h = 620) {
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#0c0816';
+      ctx.fillRect(0, 0, w, h);
+      return out;
+    }
+  };
+}
+
+function markStageReady() {
+  document.body.classList.add('stage-ready');
+  const loader = $('stageLoader');
+  if (loader) setTimeout(() => loader.remove(), 450);
 }
 
 // Initialize 3D Scene
-const vespaScene = createVespaScene(canvas, {
-  onUserInteract: () => {
-    unlockAudio();
-    if (autoSpin) {
-      autoSpin = false;
-      vespaScene.setAutoSpin(false);
-      syncUI();
+let vespaScene;
+try {
+  vespaScene = createVespaScene(canvas, {
+    initialState: state,
+    frostCanvas: $('sheetFrost'),
+    onFirstFrame: markStageReady,
+    onUserInteract: () => {
+      unlockAudio();
+      if (autoSpin) {
+        autoSpin = false;
+        vespaScene.setAutoSpin(false);
+        syncUI();
+      }
     }
-  }
-});
+  });
+} catch (err) {
+  console.error('3D stage unavailable:', err);
+  vespaScene = createFallbackScene();
+  document.body.classList.add('stage-failed');
+  const loaderText = $('stageLoaderText');
+  if (loaderText) loaderText.textContent = '此裝置無法啟用 3D 畫面，仍可調整配置與複製連結';
+}
 vespaScene.setAutoSpin(autoSpin);
 
 // Initialize Mobile 3-Detent Bottom Sheet
 const sheet = createBottomSheet(sheetEl, sheetHandle, {
   initialDetent: 'half',
-  onHeightChange: (px) => {
-    if (!zenMode) vespaScene.setBottomInset(px);
-    // Lift quick dock smoothly above the bottom sheet on mobile
-    document.documentElement.style.setProperty('--sheet-h', `${px}px`);
+  onHeightChange: (px, mode) => {
+    sheetPx = px;
+    if (!zenMode) {
+      vespaScene.setBottomInset(px, mode === 'animated' && reduceMotion.matches ? 'instant' : mode);
+    }
+    // Lift the quick dock above the sheet. Scoped to the dock so the rest of the page is not restyled.
+    quickDock.style.setProperty('--sheet-h', `${px}px`);
   }
 });
 
-// Render dynamic control grids once from single source of truth
-function renderControls() {
-  $('camBar').innerHTML = CAMERAS.map((c) => `
-    <button type="button" class="cam-btn" data-cam="${c.id}">${c.label}</button>
-  `).join('');
-
-  $('modelGrid').innerHTML = MODELS.map((m) => `
-    <button type="button" class="model-btn${m.wide ? ' wide' : ''}" data-set="model" data-val="${m.id}">
-      <span>${m.short}</span>
-      <small>${m.desc}</small>
-    </button>
-  `).join('');
-
-  $('liveryGrid').innerHTML = LIVERIES.map((l) => `
-    <button type="button" class="livery-btn" data-set="livery" data-val="${l.id}">
-      <span class="swatch-dot" style="background:${l.css};"></span>
-      <span>${l.label}</span>
-    </button>
-  `).join('');
-
-  $('finishGrid').innerHTML = FINISHES.map((f) => `
-    <button type="button" class="opt-btn" data-set="finish" data-val="${f.id}">${f.label}</button>
-  `).join('');
-
-  $('saddleGrid').innerHTML = SADDLES.map((s) => `
-    <button type="button" class="opt-btn swatch-pill" data-set="saddle" data-val="${s.id}">
-      <i class="mini-dot" style="background:${s.id};"></i>${s.short}
-    </button>
-  `).join('');
-
-  $('caliperGrid').innerHTML = CALIPERS.map((c) => `
-    <button type="button" class="opt-btn${c.hot ? ' hot' : ''}" data-set="caliper" data-val="${c.id}">
-      <span>${c.label}</span>
-      <small class="price-tag">${c.price ? '+' + formatNTD(c.price) : '原廠'}</small>
-    </button>
-  `).join('');
-
-  $('discGrid').innerHTML = DISCS.map((d) => `
-    <button type="button" class="opt-btn" data-set="disc" data-val="${d.id}">${d.short}</button>
-  `).join('');
-
-  $('shockGrid').innerHTML = SHOCKS.map((s) => `
-    <button type="button" class="opt-btn" data-set="shock" data-val="${s.id}">
-      <span>${s.label}</span>
-      <small class="price-tag">${s.price ? '+' + formatNTD(s.price) : '原廠'}</small>
-    </button>
-  `).join('');
-
-  $('exhaustGrid').innerHTML = EXHAUSTS.map((e) => `
-    <button type="button" class="opt-btn" data-set="exhaust" data-val="${e.id}">
-      <span>${e.label}</span>
-      <small class="price-tag">${e.price ? '+' + formatNTD(e.price) : '原廠'}</small>
-    </button>
-  `).join('');
-
-  $('rimGrid').innerHTML = RIMS.map((r) => `
-    <button type="button" class="opt-btn" data-set="rim" data-val="${r.id}">${r.short}</button>
-  `).join('');
-
-  $('tireGrid').innerHTML = TIRES.map((t) => `
-    <button type="button" class="opt-btn" data-set="tire" data-val="${t.id}">${t.short}</button>
-  `).join('');
-
-  $('mirrorGrid').innerHTML = MIRRORS.map((m) => `
-    <button type="button" class="opt-btn" data-set="mirror" data-val="${m.id}">
-      <span>${m.label}</span>
-      <small class="price-tag">${m.price ? '+' + formatNTD(m.price) : '原廠'}</small>
-    </button>
-  `).join('');
-
-  $('trimGrid').innerHTML = TRIMS.map((t) => `
-    <button type="button" class="opt-btn" data-set="trim" data-val="${t.id}">${t.short}</button>
-  `).join('');
-
-  $('gripGrid').innerHTML = GRIPS.map((g) => `
-    <button type="button" class="opt-btn" data-set="grip" data-val="${g.id}">${g.short}</button>
-  `).join('');
-
-  $('windshieldGrid').innerHTML = WINDSHIELDS.map((w) => `
-    <button type="button" class="opt-btn" data-set="windshield" data-val="${w.id}">${w.short}</button>
-  `).join('');
-
-  $('rackGrid').innerHTML = RACKS.map((r) => `
-    <button type="button" class="opt-btn" data-set="rack" data-val="${r.id}">${r.label}</button>
-  `).join('');
-
-  $('stickerGrid').innerHTML = STICKERS.map((s) => `
-    <button type="button" class="opt-btn" data-set="sticker" data-val="${s.id}">${s.label}</button>
-  `).join('');
-
-  $('underglowGrid').innerHTML = UNDERGLOWS.map((u) => `
-    <button type="button" class="opt-btn" data-set="underglow" data-val="${u.id}">${u.label}</button>
-  `).join('');
-
-  $('showroomList').innerHTML = SHOWROOMS.map((s) => `
-    <button type="button" class="stage-card" data-set="showroom" data-val="${s.id}">
-      <strong>${s.icon} ${s.label}</strong>
-      <p>${s.desc}</p>
-    </button>
-  `).join('');
-
-  $('creditText').textContent = CREATOR_CREDIT;
+// The 3D stage rests while a modal covers it.
+function syncModalState() {
+  vespaScene.setSuspended(Boolean(document.querySelector('.modal-backdrop.open')));
 }
+
+function openModal(id) {
+  $(id).classList.add('open');
+  syncModalState();
+}
+
+function closeModal(target) {
+  const el = typeof target === 'string' ? $(target) : target;
+  if (!el || !el.classList.contains('open')) return;
+  el.classList.remove('open');
+  if (el.id === 'posterModal') releasePoster();
+  syncModalState();
+}
+
+function releasePoster() {
+  posterTicket++;
+  if (currentPosterUrl) URL.revokeObjectURL(currentPosterUrl);
+  currentPosterUrl = '';
+  currentPosterBlob = null;
+  $('posterPreviewWrap').textContent = '';
+}
+
+let shownMuted = null;
+let shownBreakdown = null;
 
 function syncUI() {
   const model = findById(MODELS, state.model);
@@ -202,66 +205,65 @@ function syncUI() {
   document.body.classList.toggle('light-stage', Boolean(stage.light));
 
   // Top badges
-  $('topModelTag').textContent = model.short;
-  $('topPriceTag').textContent = formatNTD(total);
+  setText($('topModelTag'), model.short);
+  setText($('topPriceTag'), formatNTD(total));
 
   // Icon buttons (clean vector icons that render consistently across iOS/Android/Desktop)
-  const iconSoundOn = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
-  const iconSoundOff = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
-  $('btnSound').classList.toggle('active', !isMuted());
-  $('btnSound').setAttribute('aria-pressed', String(!isMuted()));
-  $('btnSound').innerHTML = isMuted() ? iconSoundOff : iconSoundOn;
+  const muted = isMuted();
+  const btnSound = $('btnSound');
+  btnSound.classList.toggle('active', !muted);
+  btnSound.setAttribute('aria-pressed', String(!muted));
+  if (shownMuted !== muted) {
+    shownMuted = muted;
+    btnSound.innerHTML = muted ? ICON_SOUND_OFF : ICON_SOUND_ON;
+  }
   $('btnSpin').classList.toggle('active', autoSpin);
   $('btnSpin').setAttribute('aria-pressed', String(autoSpin));
-  $('garageBadge').textContent = garage.length ? String(garage.length) : '';
+  setText($('garageBadge'), garage.length ? String(garage.length) : '');
   $('garageBadge').classList.toggle('show', garage.length > 0);
 
   // Camera buttons
-  document.querySelectorAll('[data-cam]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.cam === activeCam);
-  });
+  for (const btn of ui.cams) btn.classList.toggle('active', btn.dataset.cam === activeCam);
 
   // Tab buttons & panes
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.tab === activeTab);
-  });
-  document.querySelectorAll('.tab-pane').forEach((pane) => {
-    pane.classList.toggle('active', pane.id === `pane-${activeTab}`);
-  });
+  for (const btn of ui.tabs) btn.classList.toggle('active', btn.dataset.tab === activeTab);
+  for (const pane of ui.panes) pane.classList.toggle('active', pane.id === `pane-${activeTab}`);
 
   // All data-set selection buttons
-  document.querySelectorAll('[data-set]').forEach((btn) => {
+  for (const btn of ui.sets) {
     btn.classList.toggle('active', String(state[btn.dataset.set]) === btn.dataset.val);
-  });
+  }
 
   // Toggles
-  document.querySelectorAll('[data-toggle]').forEach((row) => {
-    const on = Boolean(state[row.dataset.toggle]);
+  for (const { row, key, pill } of ui.toggles) {
+    const on = Boolean(state[key]);
     row.classList.toggle('on', on);
     row.setAttribute('aria-pressed', String(on));
-    row.querySelector('.toggle-pill').textContent = on ? 'ON' : 'OFF';
-  });
+    setText(pill, on ? 'ON' : 'OFF');
+  }
 
   // Plate input (avoid overwriting while actively focused)
   const plateInput = $('plateInput');
-  if (document.activeElement !== plateInput) {
+  if (document.activeElement !== plateInput && plateInput.value !== state.plate) {
     plateInput.value = state.plate;
   }
 
   // Spec sheet
-  $('specPlate').textContent = state.plate;
-  $('spModel').textContent = model.short;
-  $('spBrake').textContent = `${cal.short} / ${disc.short}`;
-  $('spShock').textContent = shock.short;
-  $('spExhaust').textContent = ex.short;
-  $('spMirror').textContent = `${mir.short} / ${ws.short}`;
-  $('spPaint').textContent = `${liv.short} / ${stage.short}`;
-  $('totalPriceOut').textContent = formatNTD(total);
+  setText($('specPlate'), state.plate);
+  setText($('spModel'), model.short);
+  setText($('spBrake'), `${cal.short} / ${disc.short}`);
+  setText($('spShock'), shock.short);
+  setText($('spExhaust'), ex.short);
+  setText($('spMirror'), `${mir.short} / ${ws.short}`);
+  setText($('spPaint'), `${liv.short} / ${stage.short}`);
+  setText($('totalPriceOut'), formatNTD(total));
 
   // Itemized budget breakdown
-  $('budgetBreakdown').innerHTML = items.length
-    ? items.map((i) => `<div class="bd-row"><span>${i.category} · ${i.label}</span><strong>+${formatNTD(i.price)}</strong></div>`).join('')
-    : '<div class="bd-empty">目前為原廠素車配置（NT$ 0）</div>';
+  const breakdown = renderBudgetBreakdown(items);
+  if (shownBreakdown !== breakdown) {
+    shownBreakdown = breakdown;
+    $('budgetBreakdown').innerHTML = breakdown;
+  }
 }
 
 function commitState(next, options = {}) {
@@ -278,11 +280,8 @@ function commitState(next, options = {}) {
 function setZenMode(enabled) {
   zenMode = Boolean(enabled);
   document.body.classList.toggle('zen-mode', zenMode);
-  if (zenMode) {
-    vespaScene.setBottomInset(0);
-  } else {
-    sheet.refresh();
-  }
+  // The sheet fades over 0.2 s: the scene keeps drawing behind it while the camera glides.
+  vespaScene.setBottomInset(zenMode ? 0 : sheetPx, reduceMotion.matches ? 'instant' : 'animated');
 }
 
 function setTab(tabId) {
@@ -347,16 +346,17 @@ async function copyShareLink() {
 }
 
 async function openPosterModal() {
-  const modal = $('posterModal');
   const previewWrap = $('posterPreviewWrap');
-  modal.classList.add('open');
+  releasePoster();
+  const ticket = posterTicket;
+  openModal('posterModal');
   previewWrap.innerHTML = '<div class="poster-loading">正在合成 1080×1350 高清海報…</div>';
   $('btnSharePoster').disabled = true;
   $('btnDownloadPoster').disabled = true;
 
   try {
-    if (currentPosterUrl) URL.revokeObjectURL(currentPosterUrl);
     const { blob } = await generatePoster(vespaScene, state);
+    if (ticket !== posterTicket) return; // closed (or reopened) while the poster was being composed
     currentPosterBlob = blob;
     currentPosterUrl = URL.createObjectURL(blob);
     previewWrap.innerHTML = `<img src="${currentPosterUrl}" alt="Vespa Pride 3D 改裝規格海報" />`;
@@ -369,6 +369,7 @@ async function openPosterModal() {
     $('btnSharePoster').style.display = canShareFile ? '' : 'none';
   } catch (err) {
     console.error(err);
+    if (ticket !== posterTicket) return;
     previewWrap.innerHTML = '<div class="poster-loading">海報產生失敗，請稍後再試</div>';
   }
 }
@@ -406,17 +407,11 @@ function renderGarageList() {
   `).join('');
 }
 
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[ch]));
-}
-
 function openGarageModal() {
   const nameInput = $('garageNameInput');
   nameInput.value = `${findById(MODELS, state.model).short} ${state.plate}`;
   renderGarageList();
-  $('garageModal').classList.add('open');
+  openModal('garageModal');
 }
 
 function saveCurrentToGarage() {
@@ -495,7 +490,7 @@ function bindEvents() {
       const entry = garage.find((x) => x.id === loadG.dataset.loadGarage);
       if (entry) {
         commitState({ ...entry.state });
-        $('garageModal').classList.remove('open');
+        closeModal('garageModal');
         showToast(`🛵 已載入：${entry.name}`);
       }
       return;
@@ -515,22 +510,20 @@ function bindEvents() {
       const preset = CURATED_PRESETS.find((x) => x.id === loadP.dataset.loadPreset);
       if (preset) {
         commitState({ ...preset.state });
-        $('garageModal').classList.remove('open');
+        closeModal('garageModal');
         showToast(`✨ 已套用範本：${preset.name}`);
       }
       return;
     }
 
-    const closeModal = e.target.closest('[data-close-modal]');
-    if (closeModal) {
-      $(closeModal.dataset.closeModal).classList.remove('open');
-    }
+    const closeBtn = e.target.closest('[data-close-modal]');
+    if (closeBtn) closeModal(closeBtn.dataset.closeModal);
   });
 
   // Close modal when tapping backdrop
   document.querySelectorAll('.modal-backdrop').forEach((bd) => {
     bd.addEventListener('click', (e) => {
-      if (e.target === bd) bd.classList.remove('open');
+      if (e.target === bd) closeModal(bd);
     });
   });
 
@@ -539,7 +532,7 @@ function bindEvents() {
     if (e.target.value !== cleaned) e.target.value = cleaned;
     state = { ...state, plate: sanitizePlate(cleaned) };
     vespaScene.applyState(state);
-    $('specPlate').textContent = state.plate;
+    setText($('specPlate'), state.plate);
     scheduleSave();
   });
 
@@ -593,7 +586,7 @@ function bindEvents() {
   // Escape closes modals / exits zen mode
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+      document.querySelectorAll('.modal-backdrop.open').forEach((m) => closeModal(m));
       if (zenMode) setZenMode(false);
     }
   });
@@ -606,6 +599,11 @@ function bindEvents() {
       showToast('🔗 已套用分享連結改裝配置');
     }
   });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flushSave();
+  });
+  window.addEventListener('pagehide', flushSave);
 }
 
 // Register Service Worker for offline PWA support
@@ -614,16 +612,22 @@ function registerSW() {
   if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
     return;
   }
-  window.addEventListener('load', () => {
+  // A controller that changes while the page is open means a newer build was just cached.
+  if (navigator.serviceWorker.controller && !isIframe) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      showToast('✨ 已下載新版本，重新整理即可套用');
+    }, { once: true });
+  }
+  const register = () => {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
       console.warn('SW register failed:', err);
     });
-  });
+  };
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }
 
-// Boot
-renderControls();
-vespaScene.applyState(state);
+// Boot (the scene already received the initial state when it was created)
 syncUI();
 bindEvents();
 initInstallBanner();
@@ -644,5 +648,6 @@ window.__VESPA_APP__ = {
   getDetent: () => sheet.getDetent(),
   setDetent: (d) => sheet.setDetent(d, false),
   getGarageCount: () => garage.length,
-  isAutoSpin: () => autoSpin
+  isAutoSpin: () => autoSpin,
+  getPerf: () => vespaScene.getPerf()
 };

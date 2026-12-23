@@ -16,6 +16,8 @@ export class VespaOrbitController {
     this.damping = options.damping ?? 9.5;
     this.onInteractStart = options.onInteractStart || (() => {});
     this.onDoubleTap = options.onDoubleTap || (() => {});
+    // Called whenever input moves a goal, so a render-on-demand loop can wake up.
+    this.onChange = options.onChange || (() => {});
 
     this.target = new THREE.Vector3(0, 0.66, 0);
     this.targetGoal = this.target.clone();
@@ -28,6 +30,7 @@ export class VespaOrbitController {
     this.sphericalGoal.copy(this.spherical);
 
     this.flying = false;
+    this.atRest = false;
     this.pointers = new Map();
     this.lastPinchDist = 0;
     this.lastMid = { x: 0, y: 0 };
@@ -87,6 +90,7 @@ export class VespaOrbitController {
       this.lastMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       this.onInteractStart();
     }
+    this.onChange();
   }
 
   _panBy(dx, dy) {
@@ -140,12 +144,14 @@ export class VespaOrbitController {
       this.lastPinchDist = dist;
       this.lastMid = mid;
     }
+    this.onChange();
   }
 
   _handlePointerUp(e) {
-    this.pointers.delete(e.pointerId);
+    if (!this.pointers.delete(e.pointerId)) return;
     if (this.pointers.size < 2) this.lastPinchDist = 0;
     if (this.pointers.size === 0) this.dragging = false;
+    this.onChange();
   }
 
   _handleWheel(e) {
@@ -157,6 +163,7 @@ export class VespaOrbitController {
       this.minDistance,
       this.maxDistance
     );
+    this.onChange();
   }
 
   flyTo(posArr, lookArr, instant = false) {
@@ -176,12 +183,14 @@ export class VespaOrbitController {
     this.targetGoal.copy(targetVec);
     this.sphericalGoal.copy(goalSph);
     this.flying = !instant;
+    this.atRest = false;
 
     if (instant) {
       this.target.copy(targetVec);
       this.spherical.copy(goalSph);
       this._apply();
     }
+    this.onChange();
   }
 
   _apply() {
@@ -190,23 +199,50 @@ export class VespaOrbitController {
     this.camera.lookAt(this.target);
   }
 
+  // Advances the damped camera. Returns false once the camera has settled exactly on its goal,
+  // so the caller can stop rendering until the next input.
   update(dt) {
+    const s = this.spherical;
+    const g = this.sphericalGoal;
+    const dRadius = g.radius - s.radius;
+    const dPhi = g.phi - s.phi;
+    const dTheta = g.theta - s.theta;
+    const settled =
+      this.target.distanceToSquared(this.targetGoal) < 1e-8 &&
+      Math.abs(dRadius) < 1e-4 &&
+      Math.abs(dPhi) < 1e-4 &&
+      Math.abs(dTheta) < 1e-4;
+
+    if (settled) {
+      if (this.atRest) return false;
+      this.target.copy(this.targetGoal);
+      s.radius = g.radius;
+      s.phi = g.phi;
+      s.theta = g.theta;
+      this.flying = false;
+      this.atRest = true;
+      this._apply();
+      return true;
+    }
+
+    this.atRest = false;
     const alpha = 1 - Math.exp(-this.damping * dt);
     this.target.lerp(this.targetGoal, alpha);
-    this.spherical.radius += (this.sphericalGoal.radius - this.spherical.radius) * alpha;
-    this.spherical.phi += (this.sphericalGoal.phi - this.spherical.phi) * alpha;
-    this.spherical.theta += (this.sphericalGoal.theta - this.spherical.theta) * alpha;
+    s.radius += dRadius * alpha;
+    s.phi += dPhi * alpha;
+    s.theta += dTheta * alpha;
 
     if (this.flying) {
       const done =
         this.target.distanceToSquared(this.targetGoal) < 0.0001 &&
-        Math.abs(this.spherical.radius - this.sphericalGoal.radius) < 0.005 &&
-        Math.abs(this.spherical.phi - this.sphericalGoal.phi) < 0.003 &&
-        Math.abs(this.spherical.theta - this.sphericalGoal.theta) < 0.003;
+        Math.abs(s.radius - g.radius) < 0.005 &&
+        Math.abs(s.phi - g.phi) < 0.003 &&
+        Math.abs(s.theta - g.theta) < 0.003;
       if (done) this.flying = false;
     }
 
     this._apply();
+    return true;
   }
 
   dispose() {
