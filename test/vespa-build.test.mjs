@@ -27,7 +27,7 @@ const OPTION_LISTS = {
   underglow: config.UNDERGLOWS, showroom: config.SHOWROOMS
 };
 const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const optionButtons = [...html.matchAll(/<button type="button" class="([^"]*)" data-set="([^"]+)" data-val="([^"]*)">/g)]
+const optionButtons = [...html.matchAll(/<button type="button" class="([^"]*)" data-set="([^"]+)" data-val="([^"]*)"[^>]*>/g)]
   .map(([, className, key, value]) => ({ key, value: unescape(value), active: className.split(' ').includes('active') }));
 
 test('docs/vespa is built from the current vespa-src (run `npm run build:vespa` after editing the sources)', () => {

@@ -1124,26 +1124,32 @@ export function createVespaScene(canvas, options = {}) {
 
     if (changed('showroom')) {
       applyEnv(state.showroom);
-      const setStage = (bg, floorMap, floorColor, floorRough, pillars, ring, hemi, exposure) => {
+      const setStage = (bg, fogNear, fogFar, floorMap, floorColor, floorRough, floorMetal, pillars, ring, hemi, pink, cyan, exposure) => {
         scene.background.set(bg);
         scene.fog.color.set(bg);
+        scene.fog.near = fogNear;
+        scene.fog.far = fogFar;
         floorMat.map = floorMap;
         floorMat.color.set(floorColor);
         floorMat.roughness = floorRough;
+        floorMat.metalness = floorMetal;
         pillarsGroup.visible = pillars;
         ringMat.color.set(ring);
         hemiLight.intensity = hemi;
+        rimPink.intensity = pink;
+        rimCyan.intensity = cyan;
         renderer.toneMappingExposure = exposure;
       };
       if (state.showroom === 'ximen') {
-        setStage('#0c0816', whiteTex, '#141022', 0.24, true, '#ff4d8d', 0.82, 1.16);
+        setStage('#0c0816', 7.5, 21, whiteTex, '#141022', 0.24, 0.56, true, '#ff4d8d', 0.82, 4.6, 4.0, 1.16);
       } else if (state.showroom === 'crosswalk') {
         if (!crosswalkTex) crosswalkTex = makeCrosswalkTexture();
-        setStage('#161b30', crosswalkTex, '#ffffff', 0.52, false, '#facc15', 1.12, 1.12);
+        setStage('#161b30', 7.5, 21, crosswalkTex, '#ffffff', 0.52, 0.24, false, '#facc15', 1.12, 2.2, 2.2, 1.12);
       } else if (state.showroom === 'sunset') {
-        setStage('#3b1846', whiteTex, '#2c1338', 0.32, false, '#fb923c', 1.0, 1.18);
+        setStage('#3b1846', 7.5, 21, whiteTex, '#2c1338', 0.32, 0.48, false, '#fb923c', 1.0, 3.2, 1.8, 1.18);
       } else {
-        setStage('#eceef4', whiteTex, '#e2e6ef', 0.38, false, '#a855f7', 1.55, 1.05);
+        // Apple Store seamless cyclorama white studio (minimal color cast, clean soft contact floor)
+        setStage('#f5f5f7', 6.5, 16, whiteTex, '#eef0f4', 0.48, 0.08, false, '#d2d2d7', 1.65, 0.2, 0.2, 1.06);
       }
     }
 
@@ -1305,11 +1311,18 @@ export function createVespaScene(canvas, options = {}) {
       frostCtx.drawImage(canvas, 0, sy, sw, sh, 0, 0, fw, fh);
     }
 
-    // Soft glass tint gradient keeping text high-contrast on both dark and light stages
+    // Adaptive Apple frosted tint matching light white studio vs dark graphite stages
+    const isLight = applied && applied.showroom === 'studio';
     const grad = frostCtx.createLinearGradient(0, 0, 0, fh);
-    grad.addColorStop(0, 'rgba(22, 18, 38, 0.84)');
-    grad.addColorStop(0.55, 'rgba(14, 11, 26, 0.92)');
-    grad.addColorStop(1, 'rgba(10, 8, 20, 0.97)');
+    if (isLight) {
+      grad.addColorStop(0, 'rgba(248, 248, 250, 0.80)');
+      grad.addColorStop(0.55, 'rgba(245, 245, 247, 0.91)');
+      grad.addColorStop(1, 'rgba(245, 245, 247, 0.97)');
+    } else {
+      grad.addColorStop(0, 'rgba(28, 28, 30, 0.82)');
+      grad.addColorStop(0.55, 'rgba(22, 22, 24, 0.92)');
+      grad.addColorStop(1, 'rgba(16, 16, 18, 0.97)');
+    }
     frostCtx.fillStyle = grad;
     frostCtx.fillRect(0, 0, fw, fh);
 

@@ -1,6 +1,6 @@
-// 1080x1350 (4:5 IG-ready) Build Spec Poster generator + native Web Share helper.
+// 1080x1350 (4:5) Apple Product-Sheet style Build Spec Card + native Web Share helper.
 import {
-  APP_TITLE, CREATOR_CREDIT, CALIPERS, DISCS, EXHAUSTS, LIVERIES, MIRRORS,
+  CREATOR_CREDIT, CALIPERS, DISCS, EXHAUSTS, LIVERIES, MIRRORS,
   MODELS, SHOCKS, SHOWROOMS, WINDSHIELDS, calcBudget, findById, formatNTD
 } from './config.js';
 
@@ -22,47 +22,6 @@ export async function generatePoster(vespaScene, state) {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Rich night gradient background
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#140c2b');
-  bg.addColorStop(0.5, '#0c081a');
-  bg.addColorStop(1, '#09111f');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Ambient aura glows
-  const g1 = ctx.createRadialGradient(200, 260, 20, 200, 260, 420);
-  g1.addColorStop(0, 'rgba(255, 59, 141, 0.28)');
-  g1.addColorStop(1, 'rgba(255, 59, 141, 0)');
-  ctx.fillStyle = g1;
-  ctx.fillRect(0, 0, W, H);
-
-  const g2 = ctx.createRadialGradient(880, 920, 20, 880, 920, 440);
-  g2.addColorStop(0, 'rgba(34, 211, 238, 0.22)');
-  g2.addColorStop(1, 'rgba(34, 211, 238, 0)');
-  ctx.fillStyle = g2;
-  ctx.fillRect(0, 0, W, H);
-
-  // Top pride ribbon
-  const pride = ctx.createLinearGradient(0, 0, W, 0);
-  pride.addColorStop(0, '#ff3b5c');
-  pride.addColorStop(0.2, '#ff8a3d');
-  pride.addColorStop(0.4, '#ffd43b');
-  pride.addColorStop(0.6, '#34d399');
-  pride.addColorStop(0.8, '#38bdf8');
-  pride.addColorStop(1, '#a855f7');
-  ctx.fillStyle = pride;
-  ctx.fillRect(0, 0, W, 14);
-
-  // Header
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '700 22px -apple-system, "PingFang TC", sans-serif';
-  ctx.fillText('TAIPEI PRIDE CUSTOM BUILD SHEET', 64, 78);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 48px -apple-system, "PingFang TC", sans-serif';
-  ctx.fillText(APP_TITLE, 64, 134);
-
   const model = findById(MODELS, state.model);
   const liv = findById(LIVERIES, state.livery);
   const cal = findById(CALIPERS, state.caliper);
@@ -73,142 +32,209 @@ export async function generatePoster(vespaScene, state) {
   const ws = findById(WINDSHIELDS, state.windshield);
   const stage = findById(SHOWROOMS, state.showroom);
   const { total } = calcBudget(state);
+  const isLight = Boolean(stage.light);
 
-  // Model subtitle
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = '600 28px -apple-system, "PingFang TC", sans-serif';
-  ctx.fillText(model.label, 64, 180);
+  // Adaptive Apple palette: Minimal White or Pro Graphite
+  const palette = isLight ? {
+    bg: '#f5f5f7',
+    card: '#ffffff',
+    frameBg: '#f0f1f4',
+    textMain: '#1d1d1f',
+    textSub: '#515154',
+    textMuted: '#86868b',
+    sep: 'rgba(0, 0, 0, 0.08)',
+    accent: '#0071e3',
+    pillBg: 'rgba(255, 255, 255, 0.86)',
+    pillInk: '#1d1d1f',
+    plateBg: '#f5f5f7',
+    plateBorder: 'rgba(0, 0, 0, 0.14)',
+    shadow: 'rgba(0, 0, 0, 0.08)'
+  } : {
+    bg: '#0b0b0d',
+    card: '#1c1c1e',
+    frameBg: '#121214',
+    textMain: '#f5f5f7',
+    textSub: '#aeaeb2',
+    textMuted: '#8e8e93',
+    sep: 'rgba(255, 255, 255, 0.10)',
+    accent: '#0a84ff',
+    pillBg: 'rgba(28, 28, 30, 0.82)',
+    pillInk: '#f5f5f7',
+    plateBg: '#2c2c2e',
+    plateBorder: 'rgba(255, 255, 255, 0.16)',
+    shadow: 'rgba(0, 0, 0, 0.45)'
+  };
 
-  // Simulated License Plate on top-right
-  const px = 768;
-  const py = 74;
-  const pw = 248;
-  const ph = 112;
-  ctx.save();
-  roundRect(ctx, px, py, pw, ph, 16);
-  ctx.fillStyle = '#f8fafc';
-  ctx.fill();
-  ctx.clip();
+  ctx.fillStyle = palette.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Hair-thin Pride signature bar at top
+  const pride = ctx.createLinearGradient(0, 0, W, 0);
+  pride.addColorStop(0, '#ff3b5c');
+  pride.addColorStop(0.2, '#ff9500');
+  pride.addColorStop(0.4, '#ffcc00');
+  pride.addColorStop(0.6, '#34c759');
+  pride.addColorStop(0.8, '#007aff');
+  pride.addColorStop(1, '#af52de');
   ctx.fillStyle = pride;
-  ctx.fillRect(px, py, pw, 16);
-  ctx.restore();
-  roundRect(ctx, px, py, pw, ph, 16);
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
-  ctx.lineWidth = 4;
+  ctx.fillRect(0, 0, W, 8);
+
+  // Clean header
+  ctx.fillStyle = palette.textMuted;
+  ctx.font = '600 20px -apple-system, "PingFang TC", sans-serif';
+  ctx.fillText('VESPA PRIDE 3D  ·  SPECIFICATION', 68, 86);
+
+  ctx.fillStyle = palette.textMain;
+  ctx.font = '700 54px -apple-system, "PingFang TC", sans-serif';
+  ctx.fillText(model.short, 68, 148);
+
+  ctx.fillStyle = palette.textSub;
+  ctx.font = '500 26px -apple-system, "PingFang TC", sans-serif';
+  ctx.fillText(liv.label, 68, 190);
+
+  // Livery color ball on top-right
+  const bx = 978;
+  const by = 122;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(bx, by, 30, 0, Math.PI * 2);
+  ctx.fillStyle = palette.card;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = palette.sep;
   ctx.stroke();
 
-  ctx.fillStyle = '#475569';
-  ctx.font = '700 13px "SF Mono", Menlo, monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('PRIDE PLATE', px + pw / 2, py + 38);
-  ctx.fillStyle = '#0f172a';
-  ctx.font = '800 36px "SF Mono", Menlo, monospace';
-  ctx.fillText(state.plate, px + pw / 2, py + 79);
-  ctx.textAlign = 'left';
+  const swGrad = ctx.createLinearGradient(bx - 22, by - 22, bx + 22, by + 22);
+  liv.colors.forEach((col, i) => swGrad.addColorStop(i / Math.max(1, liv.colors.length - 1), col));
+  ctx.beginPath();
+  ctx.arc(bx, by, 22, 0, Math.PI * 2);
+  ctx.fillStyle = swGrad;
+  ctx.fill();
+  ctx.restore();
 
-  // Hero 3D Frame (960x620)
+  // Centered 3D hero photo frame
   const fx = 60;
-  const fy = 224;
+  const fy = 228;
   const fw = 960;
-  const fh = 620;
+  const fh = 600;
   const snap = vespaScene.captureFrame(fw, fh);
 
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-  ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 18;
-  roundRect(ctx, fx, fy, fw, fh, 30);
-  ctx.fillStyle = '#0a0814';
+  ctx.shadowColor = palette.shadow;
+  ctx.shadowBlur = 32;
+  ctx.shadowOffsetY = 12;
+  roundRect(ctx, fx, fy, fw, fh, 32);
+  ctx.fillStyle = palette.frameBg;
   ctx.fill();
   ctx.restore();
 
   ctx.save();
-  roundRect(ctx, fx, fy, fw, fh, 30);
+  roundRect(ctx, fx, fy, fw, fh, 32);
   ctx.clip();
   ctx.drawImage(snap, fx, fy, fw, fh);
   ctx.restore();
 
-  roundRect(ctx, fx, fy, fw, fh, 30);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-
-  // Stage pill inside photo corner
-  ctx.save();
-  roundRect(ctx, fx + 24, fy + 24, 210, 46, 23);
-  ctx.fillStyle = 'rgba(10, 8, 20, 0.72)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  roundRect(ctx, fx, fy, fw, fh, 32);
+  ctx.strokeStyle = palette.sep;
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '700 22px -apple-system, "PingFang TC", sans-serif';
-  ctx.fillText(`${stage.icon} ${stage.short}`, fx + 44, fy + 55);
+
+  // Clean stage pill (no emoji)
+  ctx.save();
+  ctx.font = '600 20px -apple-system, "PingFang TC", sans-serif';
+  const tw = ctx.measureText(stage.short).width;
+  roundRect(ctx, fx + 24, fy + 24, tw + 40, 42, 21);
+  ctx.fillStyle = palette.pillBg;
+  ctx.fill();
+  ctx.strokeStyle = palette.sep;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = palette.pillInk;
+  ctx.fillText(stage.short, fx + 44, fy + 52);
   ctx.restore();
 
-  // 6 Spec Cards
-  const specs = [
-    ['MODEL 車型', model.short],
-    ['LIVERY 烤漆', liv.short],
-    ['BRAKES 制動', `${cal.short} / ${disc.short}`],
-    ['SUSPENSION 避震', shock.short],
-    ['EXHAUST 排氣管', ex.short],
-    ['COCKPIT 後鏡風鏡', `${mir.short} / ${ws.short}`]
-  ];
-  const cardGap = 20;
-  const cardW = (fw - cardGap) / 2;
-  const cardH = 92;
-  const startY = 882;
+  // Single white/graphite specification sheet card
+  const cx = 60;
+  const cy = 860;
+  const cw = 960;
+  const ch = 408;
 
+  ctx.save();
+  ctx.shadowColor = palette.shadow;
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 6;
+  roundRect(ctx, cx, cy, cw, ch, 28);
+  ctx.fillStyle = palette.card;
+  ctx.fill();
+  ctx.restore();
+  roundRect(ctx, cx, cy, cw, ch, 28);
+  ctx.strokeStyle = palette.sep;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const specs = [
+    ['BRAKES', `${cal.short} / ${disc.short}`],
+    ['SUSPENSION', shock.short],
+    ['EXHAUST', ex.short],
+    ['COCKPIT', `${mir.short} / ${ws.short}`]
+  ];
+
+  // 2x2 clean hairline spec grid
+  const colW = cw / 2;
   specs.forEach(([k, v], idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
-    const cx = fx + col * (cardW + cardGap);
-    const cy = startY + row * (cardH + 16);
-
-    roundRect(ctx, cx, cy, cardW, cardH, 20);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '700 18px "SF Mono", -apple-system, sans-serif';
-    ctx.fillText(k, cx + 26, cy + 36);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 27px -apple-system, "PingFang TC", sans-serif';
-    ctx.fillText(v, cx + 26, cy + 72);
+    const tx = cx + 44 + col * colW;
+    const ty = cy + 66 + row * 110;
+    ctx.fillStyle = palette.textMuted;
+    ctx.font = '600 17px -apple-system, "PingFang TC", sans-serif';
+    ctx.fillText(k, tx, ty);
+    ctx.fillStyle = palette.textMain;
+    ctx.font = '700 28px -apple-system, "PingFang TC", sans-serif';
+    ctx.fillText(v, tx, ty + 38);
   });
 
-  // Total Budget Highlight Bar
-  const by = 1208;
-  roundRect(ctx, fx, by, fw, 76, 22);
-  const barGrad = ctx.createLinearGradient(fx, by, fx + fw, by);
-  barGrad.addColorStop(0, 'rgba(255, 77, 141, 0.25)');
-  barGrad.addColorStop(1, 'rgba(168, 85, 247, 0.25)');
-  ctx.fillStyle = barGrad;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 130, 180, 0.5)';
-  ctx.lineWidth = 2;
+  // Subtle hairline dividers
+  ctx.strokeStyle = palette.sep;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cx + 44, cy + 136);
+  ctx.lineTo(cx + cw - 44, cy + 136);
+  ctx.moveTo(cx + colW, cy + 36);
+  ctx.lineTo(cx + colW, cy + 236);
+  ctx.moveTo(cx + 44, cy + 252);
+  ctx.lineTo(cx + cw - 44, cy + 252);
   ctx.stroke();
 
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '700 26px -apple-system, "PingFang TC", sans-serif';
-  ctx.fillText('預估改裝總預算 BUILD BUDGET', fx + 30, by + 48);
+  // Bottom bar: Plate badge left, Total Budget right
+  const py = cy + 286;
+  ctx.font = '700 26px "SF Mono", Menlo, monospace';
+  const pw = Math.max(190, ctx.measureText(state.plate).width + 52);
+  roundRect(ctx, cx + 44, py, pw, 72, 16);
+  ctx.fillStyle = palette.plateBg;
+  ctx.fill();
+  ctx.strokeStyle = palette.plateBorder;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 
-  ctx.fillStyle = '#fde047';
-  ctx.font = '800 38px "SF Mono", Menlo, monospace';
+  ctx.fillStyle = palette.textMain;
+  ctx.textAlign = 'center';
+  ctx.fillText(state.plate, cx + 44 + pw / 2, py + 45);
+
   ctx.textAlign = 'right';
-  ctx.fillText(formatNTD(total), fx + fw - 30, by + 51);
+  ctx.fillStyle = palette.textMuted;
+  ctx.font = '600 18px -apple-system, "PingFang TC", sans-serif';
+  ctx.fillText('預估改裝總計', cx + cw - 44, py + 24);
+  ctx.fillStyle = palette.accent;
+  ctx.font = '700 44px -apple-system, "SF Pro Display", "SF Mono", sans-serif';
+  ctx.fillText(formatNTD(total), cx + cw - 44, py + 68);
   ctx.textAlign = 'left';
 
-  // Footer Credit
-  ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
-  ctx.font = '600 20px -apple-system, "PingFang TC", sans-serif';
+  // Subtle footer credit
+  ctx.fillStyle = palette.textMuted;
+  ctx.font = '500 19px -apple-system, "PingFang TC", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${CREATOR_CREDIT}  ·  ${new Date().toISOString().slice(0, 10)}`, W / 2, 1322);
+  ctx.fillText(`${CREATOR_CREDIT}  ·  ${new Date().toISOString().slice(0, 10)}`, W / 2, 1316);
   ctx.textAlign = 'left';
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));

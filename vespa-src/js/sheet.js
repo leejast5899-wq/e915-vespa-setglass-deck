@@ -23,7 +23,7 @@ export function createBottomSheet(sheetEl, handleEl, options = {}) {
   function getDetentHeights() {
     const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-b')) || 0;
-    const collapsed = Math.round(98 + safeBottom);
+    const collapsed = Math.round(88 + safeBottom);
     const half = Math.round(Math.min(Math.max(vh * 0.45, 320), vh * 0.56));
     const expanded = Math.round(Math.min(vh * 0.82, vh - 76));
     return { collapsed, half, expanded };

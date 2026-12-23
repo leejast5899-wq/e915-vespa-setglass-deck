@@ -30,13 +30,13 @@ const ENV_PROFILES = {
     floor: '#4a1d4f', floorMul: 1.0
   },
   studio: {
-    bg: '#dce2ec',
-    top: '#ffffff', topMul: 3.4,
-    left: '#f8fafc', leftMul: 2.6,
-    right: '#e0f2fe', rightMul: 2.4,
-    rear: '#f1f5f9', rearMul: 2.2,
+    bg: '#f2f3f6',
+    top: '#ffffff', topMul: 2.8,
+    left: '#ffffff', leftMul: 2.4,
+    right: '#f4f6fa', rightMul: 2.2,
+    rear: '#ffffff', rearMul: 2.1,
     front: '#ffffff', frontMul: 2.0,
-    floor: '#cbd5e1', floorMul: 1.4
+    floor: '#e5e7eb', floorMul: 1.5
   }
 };
 

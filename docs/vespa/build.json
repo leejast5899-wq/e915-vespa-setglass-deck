@@ -1,27 +1,27 @@
 {
-  "buildId": "623631507054",
-  "sourceHash": "588a3d53c1213532",
-  "bundle": "assets/app.97c3e2b876.js",
+  "buildId": "deed858fed4c",
+  "sourceHash": "c802c7cc816780e3",
+  "bundle": "assets/app.52f5ea42eb.js",
   "three": "r181",
   "esbuild": "0.25.12",
   "precache": [
     "./index.html",
     "./manifest.webmanifest",
     "./icons/icon.svg",
-    "./assets/app.97c3e2b876.js"
+    "./assets/app.52f5ea42eb.js"
   ],
   "sizes": {
     "index.html": {
-      "bytes": 43426,
-      "gzip": 11415
+      "bytes": 57314,
+      "gzip": 12467
     },
-    "assets/app.97c3e2b876.js": {
-      "bytes": 587966,
-      "gzip": 160918
+    "assets/app.52f5ea42eb.js": {
+      "bytes": 591067,
+      "gzip": 161829
     },
     "sw.js": {
       "bytes": 4782,
-      "gzip": 1850
+      "gzip": 1843
     }
   }
 }

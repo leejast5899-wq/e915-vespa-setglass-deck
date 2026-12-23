@@ -135,9 +135,9 @@ export const WINDSHIELDS = [
 ];
 
 export const RACKS = [
-  { id: 'flag', label: '🏳️‍🌈 彩虹旗', short: '彩虹旗' },
-  { id: 'case', label: '🧳 皮箱', short: '復古皮箱' },
-  { id: 'basket', label: '🌻 花籃', short: '向日葵籃' },
+  { id: 'flag', label: '彩虹旗', short: '彩虹旗' },
+  { id: 'case', label: '復古皮箱', short: '復古皮箱' },
+  { id: 'basket', label: '向日葵籃', short: '向日葵籃' },
   { id: 'none', label: '無配件', short: '無貨架' }
 ];
 
@@ -149,16 +149,16 @@ export const STICKERS = [
 ];
 
 export const UNDERGLOWS = [
-  { id: 'rainbow', label: '🌈 彩虹底燈' },
-  { id: '#ff4d8d', label: '💖 霓虹粉' },
-  { id: 'off', label: '關閉底燈' }
+  { id: 'rainbow', label: '彩虹氛圍' },
+  { id: '#ff4d8d', label: '霓虹粉光' },
+  { id: 'off', label: '關閉' }
 ];
 
 export const SHOWROOMS = [
-  { id: 'ximen', label: '西門紅樓霓虹夜', short: '西門紅樓', icon: '🌃', desc: '深紫夜幕＋霓虹粉青燈柱，反射卡鉗與烤漆高光。', light: false },
-  { id: 'crosswalk', label: '市政府彩虹斑馬線', short: '彩虹斑馬線', icon: '🏳️‍🌈', desc: '台北經典六色彩虹斑馬線搬進 3D 展台地板。', light: false },
-  { id: 'sunset', label: '粉紫日落海濱', short: '日落海濱', icon: '🌅', desc: '橘粉紫暮光背景搭配暖金側逆光。', light: false },
-  { id: 'studio', label: '潮流白棚攝影室', short: '潮流白棚', icon: '📸', desc: '純白棚拍光線，檢視懸吊與車殼細節最清晰。', light: true }
+  { id: 'studio', label: '潮流白棚', short: '潮流白棚', icon: 'studio', desc: '無縫白棚光線，細節與烤漆最清晰', light: true },
+  { id: 'ximen', label: '西門紅樓', short: '西門紅樓', icon: 'night', desc: '深邃夜幕搭配粉青霓虹燈柱', light: false },
+  { id: 'crosswalk', label: '彩虹斑馬線', short: '彩虹斑馬線', icon: 'pride', desc: '台北經典六色彩虹斑馬線展台', light: false },
+  { id: 'sunset', label: '日落海濱', short: '日落海濱', icon: 'sunset', desc: '暖金與暮紫漸層側逆光', light: false }
 ];
 
 export const CAMERAS = [
@@ -189,7 +189,7 @@ export const DEFAULT_STATE = {
   crashbar: true,
   headlight: true,
   underglow: 'rainbow',
-  showroom: 'ximen',
+  showroom: 'studio',
   plate: 'PRIDE-946'
 };
 

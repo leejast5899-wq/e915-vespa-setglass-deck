@@ -51,7 +51,8 @@ node --test test/vespa-build.test.mjs test/vespa-governor.test.mjs test/vespa-sw
   - 使用 1×1 白貼圖固定材質 `USE_MAP`、固定粒子池與陰影按需更新，每幀 draw calls 由約 126 降至 **70**（桌機 79）。
   - **按需渲染**：靜止且關閉環境動畫時完全停止 `requestAnimationFrame`；僅開啟旗幟／彩虹底燈時節流至約 **30 fps**。
   - **GPU 分級與 `quality-governor`**：依裝置核心數與 DPR 分級，持續掉幀時逐步調整解析度並驗證效果。
-  - **底部面板零模糊負擔**：`.console-sheet` 不使用 `backdrop-filter`，並以 WebGL `scissor` 跳過面板後方像素著色；底部鋪設 `24×24` 的 `<canvas id="sheetFrost">`（約 4 Hz 取樣場景邊緣）提供柔和霧面微透並消除亮色展間的接縫。
+  - **Apple Store 極簡白／Pro 石墨黑雙模式**：預設啟動進入無縫白棚（`studio`）Light Mode；切至西門紅樓、彩虹斑馬線或日落海濱時自動轉為 Dark Mode，`.console-sheet` 底層 `24×24` `#sheetFrost` 亦同步切換柔霧白／石墨黑漸層，完全不依賴 CSS `backdrop-filter`。
+  - **零 Emoji 與原生元件語彙**：全站統一 1.75px SF Symbols 風格內嵌 SVG 圖示、iOS 分段滑塊分頁列、Apple Store 圓球色票、Inset Grouped List 與原生滑動開關；規格海報（1080×1350）與 App Icon 也同步對應極簡產品卡風格。
 - **原子化離線快取**：每個 build 擁有獨立快取 `vespa-pride-3d-<buildId>`，安裝時檢查 `index.html` 的 `data-build` 一致性後才一次寫入；僅清除本 App 的舊快取，不會影響同網域下的其他專案（如主簡報）。
 
 ## 注意事項

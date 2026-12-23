@@ -6,7 +6,7 @@ import {
   findById, formatNTD, sanitizePlate
 } from './config.js';
 import { haptic, isMuted, playRev, playTick, setMuted, unlockAudio } from './audio.js';
-import { ICON_SOUND_OFF, ICON_SOUND_ON } from './icons.js';
+import { ICON_SCOOTER, ICON_SOUND_OFF, ICON_SOUND_ON, ICON_TRASH } from './icons.js';
 import { escapeHtml, renderBudgetBreakdown } from './markup.js';
 import { downloadPoster, generatePoster, sharePoster } from './poster.js';
 import { createBottomSheet } from './sheet.js';
@@ -58,8 +58,7 @@ const ui = {
   sets: [...document.querySelectorAll('[data-set]')],
   toggles: [...document.querySelectorAll('[data-toggle]')].map((row) => ({
     row,
-    key: row.dataset.toggle,
-    pill: row.querySelector('.toggle-pill')
+    key: row.dataset.toggle
   }))
 };
 
@@ -186,6 +185,9 @@ function releasePoster() {
   $('posterPreviewWrap').textContent = '';
 }
 
+const TAB_ORDER = ['model', 'chassis', 'exterior', 'spec'];
+const tabNav = document.querySelector('.tab-nav');
+let revPulseTimer = 0;
 let shownMuted = null;
 let shownBreakdown = null;
 
@@ -201,12 +203,17 @@ function syncUI() {
   const stage = findById(SHOWROOMS, state.showroom);
   const { total, items } = calcBudget(state);
 
-  // Light theme adaptation for Studio White stage
-  document.body.classList.toggle('light-stage', Boolean(stage.light));
+  // Light theme adaptation + browser chrome theme-color
+  const isLight = Boolean(stage.light);
+  document.body.classList.toggle('light-stage', isLight);
+  const metaTheme = $('themeColorMeta');
+  if (metaTheme) metaTheme.content = isLight ? '#f5f5f7' : '#000000';
 
   // Top badges
   setText($('topModelTag'), model.short);
   setText($('topPriceTag'), formatNTD(total));
+  const liveryTag = $('liveryNameTag');
+  if (liveryTag) setText(liveryTag, liv.label);
 
   // Icon buttons (clean vector icons that render consistently across iOS/Android/Desktop)
   const muted = isMuted();
@@ -225,7 +232,9 @@ function syncUI() {
   // Camera buttons
   for (const btn of ui.cams) btn.classList.toggle('active', btn.dataset.cam === activeCam);
 
-  // Tab buttons & panes
+  // Tab buttons, sliding thumb & panes
+  const tabIdx = Math.max(0, TAB_ORDER.indexOf(activeTab));
+  if (tabNav) tabNav.style.setProperty('--tab-idx', String(tabIdx));
   for (const btn of ui.tabs) btn.classList.toggle('active', btn.dataset.tab === activeTab);
   for (const pane of ui.panes) pane.classList.toggle('active', pane.id === `pane-${activeTab}`);
 
@@ -234,12 +243,11 @@ function syncUI() {
     btn.classList.toggle('active', String(state[btn.dataset.set]) === btn.dataset.val);
   }
 
-  // Toggles
-  for (const { row, key, pill } of ui.toggles) {
+  // Native iOS toggle switches
+  for (const { row, key } of ui.toggles) {
     const on = Boolean(state[key]);
     row.classList.toggle('on', on);
     row.setAttribute('aria-pressed', String(on));
-    setText(pill, on ? 'ON' : 'OFF');
   }
 
   // Plate input (avoid overwriting while actively focused)
@@ -311,8 +319,16 @@ function triggerRevBurst() {
   unlockAudio();
   vespaScene.triggerRev();
   playRev(state.exhaust);
+  const revBtn = $('btnRev');
+  if (revBtn) {
+    revBtn.classList.remove('is-revving');
+    void revBtn.offsetWidth;
+    revBtn.classList.add('is-revving');
+    clearTimeout(revPulseTimer);
+    revPulseTimer = setTimeout(() => revBtn.classList.remove('is-revving'), 950);
+  }
   const ex = findById(EXHAUSTS, state.exhaust);
-  showToast(`🔥 ${ex.short} 拉轉爆裂聲浪`);
+  showToast(`已觸發 ${ex.short} 拉轉聲浪`);
 }
 
 function randomizeBuild() {
@@ -321,7 +337,7 @@ function randomizeBuild() {
   commitState(next, { silent: true });
   vespaScene.triggerRev();
   playRev(next.exhaust);
-  showToast(`🎲 已生成：${findById(MODELS, next.model).short} · ${findById(LIVERIES, next.livery).short}`);
+  showToast(`${findById(MODELS, next.model).short} · ${findById(LIVERIES, next.livery).short}`);
 }
 
 function resetStock() {
@@ -329,7 +345,7 @@ function resetStock() {
   vespaScene.setCameraPreset('hero', false);
   activeCam = 'hero';
   syncUI();
-  showToast('↺ 已重置為原廠素車');
+  showToast('已重置為原廠標準配置');
 }
 
 async function copyShareLink() {
@@ -338,9 +354,9 @@ async function copyShareLink() {
   history.replaceState(null, '', hash);
   try {
     await navigator.clipboard.writeText(shareUrl);
-    showToast('🔗 已複製專屬改裝連結');
+    showToast('已複製改裝連結');
   } catch {
-    showToast('已更新網址列連結，可直接複製分享');
+    showToast('已更新網址列連結');
   }
   haptic('tap');
 }
@@ -382,7 +398,7 @@ function renderGarageList() {
         const b = calcBudget(item.state).total;
         return `
           <div class="garage-card">
-            ${item.thumb ? `<img class="g-thumb" src="${item.thumb}" alt="${escapeHtml(item.name)}" />` : '<div class="g-thumb g-empty">🛵</div>'}
+            ${item.thumb ? `<img class="g-thumb" src="${item.thumb}" alt="${escapeHtml(item.name)}" />` : `<div class="g-thumb g-empty">${ICON_SCOOTER}</div>`}
             <div class="g-info">
               <strong>${escapeHtml(item.name)}</strong>
               <small>${modelShort(item.state.model)} · ${escapeHtml(item.state.plate)}</small>
@@ -390,7 +406,7 @@ function renderGarageList() {
             </div>
             <div class="g-actions">
               <button type="button" class="btn-chip primary" data-load-garage="${item.id}">載入</button>
-              <button type="button" class="btn-chip danger" data-del-garage="${item.id}" aria-label="刪除">🗑</button>
+              <button type="button" class="btn-chip icon danger" data-del-garage="${item.id}" aria-label="刪除">${ICON_TRASH}</button>
             </div>
           </div>`;
       }).join('')
@@ -423,7 +439,7 @@ function saveCurrentToGarage() {
   renderGarageList();
   syncUI();
   haptic('heavy');
-  showToast(`💾 已存進車庫：${res.item.name}`);
+  showToast(`已存進車庫：${res.item.name}`);
 }
 
 // Install prompt handling (never shown inside iframe or standalone)
@@ -442,7 +458,7 @@ function initInstallBanner() {
   });
 
   if (isIOS()) {
-    hint.textContent = '點 Safari 底部分享 ⬆️ →「加入主畫面」全螢幕使用';
+    hint.textContent = '點 Safari 分享 →「加入主畫面」離線使用';
     installBtn.hidden = true;
     banner.hidden = false;
   }
@@ -491,7 +507,7 @@ function bindEvents() {
       if (entry) {
         commitState({ ...entry.state });
         closeModal('garageModal');
-        showToast(`🛵 已載入：${entry.name}`);
+        showToast(`已載入：${entry.name}`);
       }
       return;
     }
@@ -511,7 +527,7 @@ function bindEvents() {
       if (preset) {
         commitState({ ...preset.state });
         closeModal('garageModal');
-        showToast(`✨ 已套用範本：${preset.name}`);
+        showToast(`已套用範本：${preset.name}`);
       }
       return;
     }
@@ -553,7 +569,7 @@ function bindEvents() {
     savePrefs({ muted: nextMuted });
     if (!nextMuted) { unlockAudio(); playTick(); }
     syncUI();
-    showToast(nextMuted ? '🔇 音效已靜音' : '🔊 引擎聲浪已開啟');
+    showToast(nextMuted ? '音效已靜音' : '引擎聲浪已開啟');
   });
 
   $('btnSpin').addEventListener('click', () => {
@@ -561,7 +577,7 @@ function bindEvents() {
     vespaScene.setAutoSpin(autoSpin);
     savePrefs({ autoSpin });
     syncUI();
-    showToast(autoSpin ? '⟳ 已開啟展台旋轉' : '⏸ 已暫停展台旋轉');
+    showToast(autoSpin ? '已開啟展台旋轉' : '已暫停展台旋轉');
   });
 
   $('btnGarage').addEventListener('click', openGarageModal);
@@ -580,7 +596,7 @@ function bindEvents() {
   $('btnDownloadPoster').addEventListener('click', () => {
     if (!currentPosterBlob) return;
     downloadPoster(currentPosterBlob, state.plate);
-    showToast('📥 已下載 1080×1350 海報 PNG');
+    showToast('已下載 1080×1350 規格卡');
   });
 
   // Escape closes modals / exits zen mode
@@ -596,7 +612,7 @@ function bindEvents() {
     const next = decodeStateFromHash(window.location.hash);
     if (next) {
       commitState(next, { silent: true });
-      showToast('🔗 已套用分享連結改裝配置');
+      showToast('已套用分享連結配置');
     }
   });
 
@@ -615,7 +631,7 @@ function registerSW() {
   // A controller that changes while the page is open means a newer build was just cached.
   if (navigator.serviceWorker.controller && !isIframe) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      showToast('✨ 已下載新版本，重新整理即可套用');
+      showToast('已下載新版本，重新整理即可套用');
     }, { once: true });
   }
   const register = () => {

@@ -11,5 +11,5 @@ export function escapeHtml(str) {
 export function renderBudgetBreakdown(items) {
   return items.length
     ? items.map((i) => `<div class="bd-row"><span>${i.category} · ${i.label}</span><strong>+${formatNTD(i.price)}</strong></div>`).join('')
-    : '<div class="bd-empty">目前為原廠素車配置（NT$ 0）</div>';
+    : '<div class="bd-empty">原廠標準配置</div>';
 }

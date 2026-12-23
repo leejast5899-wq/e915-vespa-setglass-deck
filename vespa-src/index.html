@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
   <title>Vespa Pride 3D 酷兒改裝工坊</title>
   <meta name="description" content="5 大偉士牌經典車型 × HDRI 金屬烤漆 × 4 款排氣管拉轉聲浪 × 海報分享卡的離線 3D 改裝模擬器 PWA。" />
-  <meta name="theme-color" content="#0a0814" />
+  <meta id="themeColorMeta" name="theme-color" content="#f5f5f7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Vespa Pride" />
 
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -19,33 +19,35 @@
 
   {{headAssets}}
 </head>
-<body>
+<body class="light-stage">
   <div class="app-shell">
     <!-- Fullscreen Interactive 3D Stage -->
     <div id="stageWrap" class="stage-wrap">
       <canvas id="canvas3d" aria-label="Vespa Pride 3D 互動改裝畫布"></canvas>
-      <div id="stageLoader" class="stage-loader" role="status"><span id="stageLoaderText">3D 展間載入中…</span></div>
+      <div id="stageLoader" class="stage-loader" role="status"><span id="stageLoaderText">展間載入中…</span></div>
       <noscript><style>#stageLoader{display:none}</style><div class="stage-loader is-static"><span>需要開啟 JavaScript 才能顯示 3D 改裝工坊</span></div></noscript>
     </div>
 
-    <!-- Floating Top Bar -->
+    <!-- Floating Minimal Top Bar -->
     <header class="stage-top">
       <div class="brand-pill">
-        <div class="pride-stripe"></div>
-        <h1>Vespa Pride 3D</h1>
+        <div class="brand-title-row">
+          <span class="pride-mark" aria-hidden="true"></span>
+          <h1>Vespa Pride</h1>
+        </div>
         <div class="brand-sub">
           <span id="topModelTag">{{text:model}}</span>
-          <span>·</span>
+          <span class="sep" aria-hidden="true">·</span>
           <strong id="topPriceTag">{{text:total}}</strong>
         </div>
       </div>
 
-      <div class="top-actions">
-        <button id="btnZen" class="icon-btn" type="button" title="純淨賞車" aria-label="純淨賞車"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <div class="top-actions" role="toolbar" aria-label="檢視與工具">
+        <button id="btnZen" class="icon-btn" type="button" title="純淨賞車" aria-label="純淨賞車">{{text:eyeIcon}}</button>
         <button id="btnSound" class="icon-btn active" type="button" title="音效開關" aria-label="音效開關" aria-pressed="true">{{text:soundIcon}}</button>
-        <button id="btnSpin" class="icon-btn active" type="button" title="展台旋轉" aria-label="展台旋轉" aria-pressed="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
+        <button id="btnSpin" class="icon-btn active" type="button" title="展台旋轉" aria-label="展台旋轉" aria-pressed="true">{{text:spinIcon}}</button>
         <button id="btnGarage" class="icon-btn" type="button" title="我的車庫" aria-label="我的車庫">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>
+          {{text:garageIcon}}
           <span id="garageBadge" class="badge-dot"></span>
         </button>
       </div>
@@ -53,30 +55,30 @@
 
     <!-- PWA Install Prompt Banner (hidden in iframe / standalone) -->
     <div id="installBanner" class="install-banner" hidden>
-      <span id="installHint">安裝到主畫面，離線也能隨時改車</span>
+      <span id="installHint">加入主畫面，離線也能隨時改裝</span>
       <div class="install-btns">
         <button id="btnInstallApp" class="btn-chip primary" type="button" hidden>安裝</button>
-        <button id="btnDismissInstall" class="btn-chip" type="button" aria-label="關閉提示">✕</button>
+        <button id="btnDismissInstall" class="btn-chip icon" type="button" aria-label="關閉提示">{{text:closeIcon}}</button>
       </div>
     </div>
 
     <!-- Zen Mode Exit Bar -->
     <div class="zen-controls">
-      <button id="btnZenSnap" class="zen-btn" type="button">📸 海報</button>
-      <button id="btnExitZen" class="zen-btn" type="button">✕ 返回改裝</button>
+      <button id="btnZenSnap" class="zen-btn" type="button">{{text:cameraIcon}}<span>海報</span></button>
+      <button id="btnExitZen" class="zen-btn primary" type="button">{{text:closeIcon}}<span>返回</span></button>
     </div>
 
-    <!-- Quick Camera & Action Dock (floats above mobile sheet) -->
+    <!-- Compact Single-Cluster Floating Dock (above mobile sheet) -->
     <div class="quick-dock">
       <div id="camBar" class="cam-bar" role="tablist" aria-label="鏡頭視角">{{grid:camBar}}</div>
       <div class="quick-actions">
-        <button id="btnRandom" class="quick-btn" type="button">🎲 隨機</button>
-        <button id="btnRev" class="quick-btn rev" type="button">🔥 拉轉試車</button>
-        <button id="btnPoster" class="quick-btn" type="button">📸 海報</button>
+        <button id="btnRandom" class="quick-btn icon-only" type="button" title="隨機配置" aria-label="隨機配置">{{text:shuffleIcon}}</button>
+        <button id="btnRev" class="quick-btn rev" type="button">{{text:revIcon}}<span>拉轉</span></button>
+        <button id="btnPoster" class="quick-btn icon-only" type="button" title="產生海報" aria-label="產生海報">{{text:cameraIcon}}</button>
       </div>
     </div>
 
-    <!-- Mobile 3-Detent Bottom Sheet / Desktop Right Console -->
+    <!-- Mobile 3-Detent Sheet / Desktop Floating Apple Inspector -->
     <aside id="consoleSheet" class="console-sheet" data-detent="half" aria-label="改裝主控台">
       <canvas id="sheetFrost" class="sheet-frost" width="24" height="24" aria-hidden="true"></canvas>
       <div id="sheetHandle" class="sheet-handle" role="button" tabindex="0" aria-label="拖曳或點擊調整面板高度">
@@ -84,131 +86,138 @@
       </div>
 
       <div class="sheet-tabs">
-        <nav class="tab-nav" aria-label="改裝分頁">
-          <button type="button" class="tab-btn active" data-tab="model">01<br />車型塗裝</button>
-          <button type="button" class="tab-btn" data-tab="chassis">02<br />制動底盤</button>
-          <button type="button" class="tab-btn" data-tab="exterior">03<br />後鏡外觀</button>
-          <button type="button" class="tab-btn" data-tab="spec">04<br />場景規格</button>
+        <nav class="tab-nav" aria-label="改裝分頁" style="--tab-idx:0;">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button type="button" class="tab-btn active" data-tab="model">車型</button>
+          <button type="button" class="tab-btn" data-tab="chassis">底盤</button>
+          <button type="button" class="tab-btn" data-tab="exterior">外觀</button>
+          <button type="button" class="tab-btn" data-tab="spec">展間</button>
         </nav>
       </div>
 
       <div class="sheet-body">
         <!-- Tab 1: Model & Paint -->
         <section id="pane-model" class="tab-pane active">
-          <div class="sec-card">
-            <div class="sec-title">5 大偉士牌經典車型 <span class="sub">3D 幾何即時切換</span></div>
+          <div class="sec-block">
+            <div class="sec-title">車型選擇 <span class="sub">即時切換 3D 幾何</span></div>
             <div id="modelGrid" class="model-grid">{{grid:modelGrid}}</div>
           </div>
 
-          <div class="sec-card">
-            <div class="sec-title">同志驕傲 ＆ 潮流車殼烤漆</div>
-            <div id="liveryGrid" class="livery-grid">{{grid:liveryGrid}}</div>
+          <div class="sec-block">
+            <div class="sec-title">車殼塗裝 <span id="liveryNameTag" class="sub">{{text:livery}}</span></div>
+            <div id="liveryGrid" class="livery-row">{{grid:liveryGrid}}</div>
           </div>
 
-          <div class="sec-card">
-            <div class="sec-title">清漆質感 ＆ 坐墊皮革</div>
+          <div class="sec-block">
+            <div class="sec-title">漆面質感</div>
             <div id="finishGrid" class="pill-grid-3">{{grid:finishGrid}}</div>
-            <div id="saddleGrid" class="pill-grid-4 mt-7">{{grid:saddleGrid}}</div>
+          </div>
+
+          <div class="sec-block">
+            <div class="sec-title">坐墊皮革</div>
+            <div id="saddleGrid" class="pill-grid-4">{{grid:saddleGrid}}</div>
           </div>
         </section>
 
         <!-- Tab 2: Brakes, Suspension, Exhaust & Wheels -->
         <section id="pane-chassis" class="tab-pane">
-          <div class="sec-card">
-            <div class="sec-title">前煞車卡鉗改裝 <span class="sub">切「卡鉗避震」看細節</span></div>
-            <div id="caliperGrid" class="pill-grid-2">{{grid:caliperGrid}}</div>
+          <div class="sec-block">
+            <div class="sec-title">前煞車卡鉗</div>
+            <div id="caliperGrid" class="list-group">{{grid:caliperGrid}}</div>
           </div>
 
-          <div class="sec-card">
-            <div class="sec-title">煞車浮動碟盤</div>
+          <div class="sec-block">
+            <div class="sec-title">浮動碟盤</div>
             <div id="discGrid" class="pill-grid-3">{{grid:discGrid}}</div>
           </div>
 
-          <div class="sec-card">
-            <div class="sec-title">前／後掛瓶避震器</div>
-            <div id="shockGrid" class="pill-grid-2">{{grid:shockGrid}}</div>
+          <div class="sec-block">
+            <div class="sec-title">前／後掛瓶避震</div>
+            <div id="shockGrid" class="list-group">{{grid:shockGrid}}</div>
           </div>
 
-          <div class="sec-card">
-            <div class="sec-title">改裝排氣管 <span class="sub">4 款獨立合成聲浪</span></div>
-            <div id="exhaustGrid" class="pill-grid-2">{{grid:exhaustGrid}}</div>
+          <div class="sec-block">
+            <div class="sec-title">排氣系統 <span class="sub">獨立合成聲浪</span></div>
+            <div id="exhaustGrid" class="list-group">{{grid:exhaustGrid}}</div>
           </div>
 
-          <div class="sec-card">
-            <div class="sec-title">鍛造輪框 ＆ 胎邊</div>
+          <div class="sec-block">
+            <div class="sec-title">輪框與胎邊</div>
             <div id="rimGrid" class="pill-grid-3">{{grid:rimGrid}}</div>
-            <div id="tireGrid" class="pill-grid-3 mt-7">{{grid:tireGrid}}</div>
+            <div id="tireGrid" class="pill-grid-3 mt-8">{{grid:tireGrid}}</div>
           </div>
         </section>
 
-        <!-- Tab 3: Mirrors, Trim, Windshield & Pride Gear -->
+        <!-- Tab 3: Mirrors, Trim, Windshield & Accessories -->
         <section id="pane-exterior" class="tab-pane">
-          <div class="sec-card">
-            <div class="sec-title">4 款改裝後照鏡 <span class="sub">即時切換 3D 鏡組</span></div>
-            <div id="mirrorGrid" class="pill-grid-2">{{grid:mirrorGrid}}</div>
+          <div class="sec-block">
+            <div class="sec-title">後照鏡組</div>
+            <div id="mirrorGrid" class="list-group">{{grid:mirrorGrid}}</div>
           </div>
 
-          <div class="sec-card">
-            <div class="sec-title">全車飾條色系 ＆ 拉桿握把</div>
+          <div class="sec-block">
+            <div class="sec-title">車身飾條與拉桿</div>
             <div id="trimGrid" class="pill-grid-4">{{grid:trimGrid}}</div>
-            <div id="gripGrid" class="pill-grid-3 mt-7">{{grid:gripGrid}}</div>
+            <div id="gripGrid" class="pill-grid-3 mt-8">{{grid:gripGrid}}</div>
           </div>
 
-          <div class="sec-card">
-            <div class="sec-title">風鏡、後貨架 ＆ 酷兒貼紙</div>
+          <div class="sec-block">
+            <div class="sec-title">風鏡、後貨架與前貼</div>
             <div id="windshieldGrid" class="pill-grid-3">{{grid:windshieldGrid}}</div>
-            <div id="rackGrid" class="pill-grid-4 mt-7">{{grid:rackGrid}}</div>
-            <div id="stickerGrid" class="pill-grid-4 mt-7">{{grid:stickerGrid}}</div>
+            <div id="rackGrid" class="pill-grid-4 mt-8">{{grid:rackGrid}}</div>
+            <div id="stickerGrid" class="pill-grid-4 mt-8">{{grid:stickerGrid}}</div>
           </div>
 
-          <div class="sec-card">
-            <div class="sec-title">保桿、魚眼大燈 ＆ 底盤霓虹</div>
-            <button type="button" class="toggle-row on" data-toggle="crashbar" aria-pressed="true">
-              <span>✨ 車體前後防撞保桿</span><span class="toggle-pill">ON</span>
-            </button>
-            <button type="button" class="toggle-row on" data-toggle="headlight" aria-pressed="true">
-              <span>💡 LED 魚眼頭燈光束</span><span class="toggle-pill">ON</span>
-            </button>
-            <div id="underglowGrid" class="pill-grid-3 mt-7">{{grid:underglowGrid}}</div>
+          <div class="sec-block">
+            <div class="sec-title">照明與配件</div>
+            <div class="list-group">
+              <button type="button" class="toggle-row on" data-toggle="crashbar" aria-pressed="true">
+                <span>前後防撞保桿</span><span class="ios-switch" aria-hidden="true"></span>
+              </button>
+              <button type="button" class="toggle-row on" data-toggle="headlight" aria-pressed="true">
+                <span>LED 魚眼頭燈光束</span><span class="ios-switch" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="sec-sublabel mt-10">底盤氛圍燈</div>
+            <div id="underglowGrid" class="pill-grid-3">{{grid:underglowGrid}}</div>
           </div>
         </section>
 
         <!-- Tab 4: Showroom & Spec Sheet -->
         <section id="pane-spec" class="tab-pane">
-          <div class="sec-card">
-            <div class="sec-title">3D 彩虹展間舞台 <span class="sub">HDRI 光影同步切換</span></div>
-            <div id="showroomList" class="stage-list">{{grid:showroomList}}</div>
+          <div class="sec-block">
+            <div class="sec-title">展間光影 <span class="sub">自動切換明暗模式</span></div>
+            <div id="showroomList" class="stage-grid">{{grid:showroomList}}</div>
           </div>
 
-          <div class="sec-card">
-            <div class="sec-title">自訂車尾牌照 <span class="sub">即時印在 3D 車尾</span></div>
+          <div class="sec-block">
+            <div class="sec-title">自訂車牌 <span class="sub">即時同步至 3D 車尾</span></div>
             <input id="plateInput" class="plate-input" type="text" maxlength="10" value="{{text:plate}}" autocomplete="off" spellcheck="false" />
           </div>
 
           <div class="spec-sheet">
-            <div class="pride-stripe"></div>
             <div class="spec-head">
-              <strong style="font-size:13px;">📋 改裝規格清單 BUILD SPEC</strong>
-              <span id="specPlate" style="font-family:var(--mono); font-size:11.5px; color:#38bdf8;">{{text:plate}}</span>
+              <strong>配置摘要</strong>
+              <span id="specPlate" class="spec-plate">{{text:plate}}</span>
             </div>
             <div class="spec-grid">
               <div><span>MODEL</span><strong id="spModel">{{text:model}}</strong></div>
-              <div><span>CALIPER / DISC</span><strong id="spBrake">{{text:brake}}</strong></div>
+              <div><span>BRAKES</span><strong id="spBrake">{{text:brake}}</strong></div>
               <div><span>SUSPENSION</span><strong id="spShock">{{text:shock}}</strong></div>
               <div><span>EXHAUST</span><strong id="spExhaust">{{text:exhaust}}</strong></div>
-              <div><span>MIRROR / SCREEN</span><strong id="spMirror">{{text:mirror}}</strong></div>
-              <div><span>PAINT / STAGE</span><strong id="spPaint">{{text:paint}}</strong></div>
+              <div><span>COCKPIT</span><strong id="spMirror">{{text:mirror}}</strong></div>
+              <div><span>FINISH</span><strong id="spPaint">{{text:paint}}</strong></div>
             </div>
             <div id="budgetBreakdown" class="budget-breakdown">{{grid:budgetBreakdown}}</div>
             <div class="price-row">
-              <span>預估改裝總預算</span>
+              <span>預估改裝總計</span>
               <strong id="totalPriceOut">{{text:total}}</strong>
             </div>
             <div class="spec-actions">
-              <button id="btnSpecPoster" class="action-btn primary" type="button">📸 產生 1080×1350 分享海報</button>
-              <button id="btnSaveGarageQuick" class="action-btn" type="button">💾 存進我的車庫</button>
-              <button id="btnCopyLink" class="action-btn" type="button">🔗 複製改裝連結</button>
-              <button id="btnReset" class="action-btn" type="button" style="grid-column: span 2;">↺ 重置為原廠素車</button>
+              <button id="btnSpecPoster" class="action-btn primary" type="button">{{text:cameraIcon}}<span>產生規格海報</span></button>
+              <button id="btnSaveGarageQuick" class="action-btn" type="button">{{text:saveIcon}}<span>存進車庫</span></button>
+              <button id="btnCopyLink" class="action-btn" type="button">{{text:linkIcon}}<span>複製連結</span></button>
+              <button id="btnReset" class="action-btn subtle span-2" type="button">{{text:resetIcon}}<span>重置為原廠標準配置</span></button>
             </div>
             <p id="creditText" class="credit-footer">{{text:credit}}</p>
           </div>
@@ -221,16 +230,16 @@
   <div id="posterModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="posterTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="posterTitle">📸 改裝規格海報 (4:5)</h2>
-        <button type="button" class="modal-close" data-close-modal="posterModal" aria-label="關閉">✕</button>
+        <h2 id="posterTitle">改裝規格卡 (4:5)</h2>
+        <button type="button" class="modal-close" data-close-modal="posterModal" aria-label="關閉">{{text:closeIcon}}</button>
       </div>
       <div class="modal-body">
         <div id="posterPreviewWrap" class="poster-preview-wrap"></div>
         <p class="poster-tip">iPhone 可長按圖片直接「儲存到照片」</p>
       </div>
       <div class="modal-foot">
-        <button id="btnSharePoster" class="action-btn primary" type="button">📤 分享海報</button>
-        <button id="btnDownloadPoster" class="action-btn" type="button">📥 下載 PNG</button>
+        <button id="btnSharePoster" class="action-btn primary" type="button">{{text:shareIcon}}<span>分享</span></button>
+        <button id="btnDownloadPoster" class="action-btn" type="button">{{text:downloadIcon}}<span>下載 PNG</span></button>
       </div>
     </div>
   </div>
@@ -239,23 +248,23 @@
   <div id="garageModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="garageTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <h2 id="garageTitle">🗄 我的車庫 ＆ 精選範本</h2>
-        <button type="button" class="modal-close" data-close-modal="garageModal" aria-label="關閉">✕</button>
+        <h2 id="garageTitle">我的車庫</h2>
+        <button type="button" class="modal-close" data-close-modal="garageModal" aria-label="關閉">{{text:closeIcon}}</button>
       </div>
       <div class="modal-body">
         <div class="save-row">
-          <input id="garageNameInput" type="text" maxlength="24" placeholder="幫這台改裝車取個名字…" />
-          <button id="btnSaveToGarage" class="btn-chip primary" type="button" style="height:42px; padding:0 14px;">儲存</button>
+          <input id="garageNameInput" type="text" maxlength="24" placeholder="幫這台配置命名…" />
+          <button id="btnSaveToGarage" class="btn-chip primary" type="button" style="height:40px; padding:0 16px;">儲存</button>
         </div>
 
         <div class="garage-section-title">
-          <span>已儲存的愛車</span>
+          <span>已儲存</span>
           <span id="garageCountLabel">0 / 12</span>
         </div>
         <div id="garageList" class="garage-list"></div>
 
         <div class="garage-section-title" style="margin-top:4px;">
-          <span>精選改裝範本（一鍵套用）</span>
+          <span>精選範本</span>
         </div>
         <div id="presetList" class="preset-list"></div>
       </div>
