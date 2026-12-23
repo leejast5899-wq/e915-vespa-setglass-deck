@@ -1,0 +1,57 @@
+{
+  "name": "Vespa Pride 3D 酷兒改裝工坊",
+  "short_name": "Vespa Pride",
+  "description": "5 大偉士牌經典車型 × HDRI 金屬烤漆 × 4 款排氣管拉轉聲浪 × 海報分享卡的離線 3D 改裝模擬器。",
+  "lang": "zh-Hant",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0a0814",
+  "theme_color": "#0a0814",
+  "categories": ["entertainment", "lifestyle", "design"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "隨機神車",
+      "short_name": "隨機",
+      "description": "隨機生成一台全套酷兒改裝偉士牌並拉轉試車",
+      "url": "./?action=random",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "我的車庫",
+      "short_name": "車庫",
+      "description": "開啟已儲存的改裝愛車與精選範本",
+      "url": "./?action=garage",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
