@@ -1,18 +1,22 @@
-// Main Mobile-First PWA controller for Vespa Pride 3D.
+// Page controller for Vespa Pride 3D.
 import {
-  CALIPERS, CAMERAS, CURATED_PRESETS, DISCS, EXHAUSTS, LIVERIES, MIRRORS, MODELS,
-  SHOCKS, SHOWROOMS, STOCK_STATE, WINDSHIELDS,
-  buildRandomState, calcBudget, decodeStateFromHash, encodeStateToHash,
-  findById, formatNTD, sanitizePlate
+  CURATED_PRESETS, FOCUS, LIVERIES, MODELS, PARTS, STOCK_STATE,
+  buildRandomState, calcBudget, decodeStateFromHash, encodeStateToHash, findById, formatNTD, sanitizePlate
 } from './config.js';
-import { haptic, isMuted, playRev, playTick, setMuted, unlockAudio } from './audio.js';
-import { ICON_SCOOTER, ICON_SOUND_OFF, ICON_SOUND_ON, ICON_TRASH } from './icons.js';
-import { escapeHtml, renderBudgetBreakdown } from './markup.js';
+import { buildUsdz, supportsQuickLook } from './ar.js';
+import {
+  haptic, isMuted, playChime, playRev, playTick, setEngine, setMuted, startEngine, stopEngine, unlockAudio
+} from './audio.js';
+import { createCallouts, createRideHud, formatDistance } from './hud.js';
+import { ICON_SOUND_OFF, ICON_SOUND_ON, ICON_TRASH } from './icons.js';
+import { chipBackground, escapeHtml, renderBudgetBreakdown } from './markup.js';
 import { downloadPoster, generatePoster, sharePoster } from './poster.js';
+import { qrSvg } from './qr.js';
 import { createBottomSheet } from './sheet.js';
 import {
   addToGarage, loadCurrentState, loadGarage, loadPrefs, removeFromGarage, saveCurrentState, savePrefs
 } from './storage.js';
+import { applyTheme } from './theme.js';
 import { createVespaScene } from './vespa-scene.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,28 +29,28 @@ const isIOS = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-// Load initial state: URL hash > localStorage > default
+// Initial state: share link, then the last build, then the default
+const params = new URLSearchParams(window.location.search);
 const hashState = decodeStateFromHash(window.location.hash);
 const prefs = loadPrefs();
 let state = hashState || loadCurrentState();
 let garage = loadGarage();
 let activeTab = 'model';
-let activeCam = 'hero';
-let zenMode = false;
+let activeCam = 'hero'; // a camera id, 'part:<id>', or 'free' once the user has orbited
+let mode = null; // null | 'explode' | 'show' | 'ride'
 let autoSpin = prefs.autoSpin;
+let undoState = null;
 setMuted(prefs.muted);
 
 let saveTimer = 0;
 let toastTimer = 0;
 let deferredPrompt = null;
-let currentPosterBlob = null;
-let currentPosterUrl = '';
+let posterBlob = null;
+let posterUrl = '';
 let posterTicket = 0;
 let sheetPx = 0;
 
 const canvas = $('canvas3d');
-const sheetEl = $('consoleSheet');
-const sheetHandle = $('sheetHandle');
 const quickDock = document.querySelector('.quick-dock');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -56,32 +60,26 @@ const ui = {
   tabs: [...document.querySelectorAll('.tab-btn')],
   panes: [...document.querySelectorAll('.tab-pane')],
   sets: [...document.querySelectorAll('[data-set]')],
-  toggles: [...document.querySelectorAll('[data-toggle]')].map((row) => ({
-    row,
-    key: row.dataset.toggle
-  }))
+  toggles: [...document.querySelectorAll('[data-toggle]')].map((row) => ({ row, key: row.dataset.toggle }))
 };
 
-function setText(el, text) {
-  if (el.textContent !== text) el.textContent = text;
-}
+const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
-function showToast(msg) {
+// With onUndo the toast stays longer and offers to take the change back.
+function showToast(msg, onUndo = null) {
   const el = $('toast');
-  el.textContent = msg;
+  setText($('toastText'), msg);
+  undoState = onUndo;
+  $('toastAction').hidden = !onUndo;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+  toastTimer = setTimeout(() => el.classList.remove('show'), onUndo ? 5200 : 2300);
 }
 
 function scheduleSave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    saveTimer = 0;
-    saveCurrentState(state);
-  }, 220);
+  saveTimer = setTimeout(() => { saveTimer = 0; saveCurrentState(state); }, 220);
 }
-
 // Leaving right after a change must not lose it to the save debounce.
 function flushSave() {
   if (!saveTimer) return;
@@ -90,25 +88,19 @@ function flushSave() {
   saveCurrentState(state);
 }
 
-// Stand-in used when WebGL is unavailable: the configurator, budget and share link keep working.
+// Stand-in used when WebGL is unavailable: options, prices and the share link keep working.
 function createFallbackScene() {
-  const noop = () => {};
+  const methods = ['applyState', 'setCameraPreset', 'setBottomInset', 'setAutoSpin', 'setSuspended', 'setExploded', 'startDirector', 'stopDirector', 'startRide', 'stopRide', 'setThrottle', 'setSteer', 'triggerRev', 'resize', 'refreshFonts', 'dispose'];
   return {
-    applyState: noop,
-    setCameraPreset: noop,
-    setBottomInset: noop,
-    setAutoSpin: noop,
-    setSuspended: noop,
-    triggerRev: noop,
-    resize: noop,
-    dispose: noop,
+    ...Object.fromEntries(methods.map((m) => [m, () => {}])),
+    isFallback: true,
     getPerf: () => null,
     captureFrame(w = 960, h = 620) {
       const out = document.createElement('canvas');
       out.width = w;
       out.height = h;
       const ctx = out.getContext('2d');
-      ctx.fillStyle = '#0c0816';
+      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--stage') || '#f5b8cf';
       ctx.fillRect(0, 0, w, h);
       return out;
     }
@@ -119,545 +111,658 @@ function markStageReady() {
   document.body.classList.add('stage-ready');
   const loader = $('stageLoader');
   if (loader) setTimeout(() => loader.remove(), 450);
+  if (!prefs.hintSeen && !mode) setTimeout(() => { if (!mode && !prefs.hintSeen) $('tapHint').hidden = false; }, 3200);
+}
+function dismissHint() {
+  if (prefs.hintSeen) return;
+  prefs.hintSeen = true;
+  savePrefs({ hintSeen: true });
+  $('tapHint').hidden = true;
 }
 
-// Initialize 3D Scene
+applyTheme(state);
+const callouts = createCallouts((id) => pickPart(id));
+const rideHud = createRideHud();
+const isAction = params.has('action');
+const lastRide = { dist: 0, hearts: 0 };
+
+const FONTS = { display: 'Shrikhand, Georgia, serif', ui: getComputedStyle(document.body).fontFamily };
 let vespaScene;
 try {
   vespaScene = createVespaScene(canvas, {
     initialState: state,
-    frostCanvas: $('sheetFrost'),
+    reduceMotion: reduceMotion.matches,
+    intro: !isAction && !params.has('still'),
+    tier: params.get('tier') || undefined,
+    fonts: FONTS,
     onFirstFrame: markStageReady,
     onUserInteract: () => {
       unlockAudio();
-      if (autoSpin) {
-        autoSpin = false;
-        vespaScene.setAutoSpin(false);
-        syncUI();
-      }
-    }
+      closeCams();
+      if (mode === 'show') setMode(null, { keepCamera: true });
+      if (activeCam !== 'free') { activeCam = 'free'; applySpin(); syncCams(); }
+    },
+    onPickPart: (id) => pickPart(id),
+    onLabels: (list, view) => callouts.update(list, view),
+    onHeart: (n) => { rideHud.heart(n); playChime(n - 1); haptic('tap'); },
+    onRideTick: (st, top) => { lastRide.dist = st.dist; lastRide.hearts = st.hearts; rideHud.update(st); setEngine(st.rpm, st.throttle, st.speed / top); }
   });
 } catch (err) {
   console.error('3D stage unavailable:', err);
   vespaScene = createFallbackScene();
   document.body.classList.add('stage-failed');
   const loaderText = $('stageLoaderText');
-  if (loaderText) loaderText.textContent = '此裝置無法啟用 3D 畫面，仍可調整配置與複製連結';
+  if (loaderText) loaderText.textContent = '這台裝置無法顯示 3D，但還是可以改配置和分享連結。';
 }
-vespaScene.setAutoSpin(autoSpin);
+// The display face is inlined, but canvases drawn before it is ready need a second pass.
+if (document.fonts && !document.fonts.check('40px Shrikhand')) {
+  document.fonts.load('40px Shrikhand').then(() => vespaScene.refreshFonts()).catch(() => {});
+}
 
-// Initialize Mobile 3-Detent Bottom Sheet
-const sheet = createBottomSheet(sheetEl, sheetHandle, {
+function applySpin() {
+  vespaScene.setAutoSpin(autoSpin && !mode && (activeCam === 'hero' || activeCam === 'top'));
+}
+applySpin();
+
+const sheet = createBottomSheet($('consoleSheet'), $('sheetHandle'), {
   initialDetent: 'half',
-  onHeightChange: (px, mode) => {
+  onHeightChange: (px, how) => {
     sheetPx = px;
-    if (!zenMode) {
-      vespaScene.setBottomInset(px, mode === 'animated' && reduceMotion.matches ? 'instant' : mode);
-    }
-    // Lift the quick dock above the sheet. Scoped to the dock so the rest of the page is not restyled.
+    if (!mode) vespaScene.setBottomInset(px, how === 'animated' && reduceMotion.matches ? 'instant' : how);
+    // Scoped to the dock and hint so the rest of the page is not restyled while dragging.
     quickDock.style.setProperty('--sheet-h', `${px}px`);
+    $('tapHint').style.setProperty('--sheet-h', `${px}px`);
   }
 });
 
-// The 3D stage rests while a modal covers it.
-function syncModalState() {
-  vespaScene.setSuspended(Boolean(document.querySelector('.modal-backdrop.open')));
-}
+/* ------------------------------------------ modals ------------------------------------------ */
+let returnFocus = null;
+const openModals = () => document.querySelectorAll('.modal-backdrop.open');
+// The stage rests while a modal covers it.
+const syncModalState = () => vespaScene.setSuspended(openModals().length > 0);
 
 function openModal(id) {
+  returnFocus = document.activeElement;
   $(id).classList.add('open');
   syncModalState();
+  $(id).querySelector('.modal-close').focus({ preventScroll: true });
 }
-
 function closeModal(target) {
   const el = typeof target === 'string' ? $(target) : target;
   if (!el || !el.classList.contains('open')) return;
   el.classList.remove('open');
   if (el.id === 'posterModal') releasePoster();
   syncModalState();
+  if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
 }
-
 function releasePoster() {
   posterTicket++;
-  if (currentPosterUrl) URL.revokeObjectURL(currentPosterUrl);
-  currentPosterUrl = '';
-  currentPosterBlob = null;
+  if (posterUrl) URL.revokeObjectURL(posterUrl);
+  posterUrl = '';
+  posterBlob = null;
   $('posterPreviewWrap').textContent = '';
 }
 
-const TAB_ORDER = ['model', 'chassis', 'exterior', 'spec'];
-const tabNav = document.querySelector('.tab-nav');
-let revPulseTimer = 0;
+/* ------------------------------------------ sync ------------------------------------------ */
 let shownMuted = null;
 let shownBreakdown = null;
 
+function syncCams() {
+  // The title steps aside for close-ups.
+  document.body.classList.toggle('closeup', !['hero', 'top', 'free'].includes(activeCam));
+  for (const btn of ui.cams) btn.classList.toggle('active', btn.dataset.cam === activeCam);
+}
+
 function syncUI() {
   const model = findById(MODELS, state.model);
-  const liv = findById(LIVERIES, state.livery);
-  const cal = findById(CALIPERS, state.caliper);
-  const disc = findById(DISCS, state.disc);
-  const shock = findById(SHOCKS, state.shock);
-  const ex = findById(EXHAUSTS, state.exhaust);
-  const mir = findById(MIRRORS, state.mirror);
-  const ws = findById(WINDSHIELDS, state.windshield);
-  const stage = findById(SHOWROOMS, state.showroom);
   const { total, items } = calcBudget(state);
+  applyTheme(state);
+  callouts.setState(state);
 
-  // Light theme adaptation + browser chrome theme-color
-  const isLight = Boolean(stage.light);
-  document.body.classList.toggle('light-stage', isLight);
-  const metaTheme = $('themeColorMeta');
-  if (metaTheme) metaTheme.content = isLight ? '#f5f5f7' : '#000000';
-
-  // Top badges
   setText($('topModelTag'), model.short);
   setText($('topPriceTag'), formatNTD(total));
-  const liveryTag = $('liveryNameTag');
-  if (liveryTag) setText(liveryTag, liv.label);
+  setText($('totalPriceOut'), formatNTD(total));
 
-  // Icon buttons (clean vector icons that render consistently across iOS/Android/Desktop)
   const muted = isMuted();
-  const btnSound = $('btnSound');
-  btnSound.classList.toggle('active', !muted);
-  btnSound.setAttribute('aria-pressed', String(!muted));
+  $('btnSound').setAttribute('aria-pressed', String(!muted));
   if (shownMuted !== muted) {
     shownMuted = muted;
-    btnSound.innerHTML = muted ? ICON_SOUND_OFF : ICON_SOUND_ON;
+    $('btnSound').innerHTML = muted ? ICON_SOUND_OFF : ICON_SOUND_ON;
   }
-  $('btnSpin').classList.toggle('active', autoSpin);
+  $('btnSpin').classList.toggle('on', autoSpin);
   $('btnSpin').setAttribute('aria-pressed', String(autoSpin));
   setText($('garageBadge'), garage.length ? String(garage.length) : '');
   $('garageBadge').classList.toggle('show', garage.length > 0);
 
-  // Camera buttons
-  for (const btn of ui.cams) btn.classList.toggle('active', btn.dataset.cam === activeCam);
-
-  // Tab buttons, sliding thumb & panes
-  const tabIdx = Math.max(0, TAB_ORDER.indexOf(activeTab));
-  if (tabNav) tabNav.style.setProperty('--tab-idx', String(tabIdx));
-  for (const btn of ui.tabs) btn.classList.toggle('active', btn.dataset.tab === activeTab);
-  for (const pane of ui.panes) pane.classList.toggle('active', pane.id === `pane-${activeTab}`);
-
-  // All data-set selection buttons
-  for (const btn of ui.sets) {
-    btn.classList.toggle('active', String(state[btn.dataset.set]) === btn.dataset.val);
+  syncCams();
+  for (const btn of ui.tabs) {
+    btn.classList.toggle('active', btn.dataset.tab === activeTab);
+    if (btn.dataset.tab === activeTab) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
   }
-
-  // Native iOS toggle switches
+  for (const pane of ui.panes) pane.classList.toggle('active', pane.id === `pane-${activeTab}`);
+  for (const btn of ui.sets) {
+    const on = String(state[btn.dataset.set]) === btn.dataset.val;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
   for (const { row, key } of ui.toggles) {
     const on = Boolean(state[key]);
     row.classList.toggle('on', on);
     row.setAttribute('aria-pressed', String(on));
   }
 
-  // Plate input (avoid overwriting while actively focused)
   const plateInput = $('plateInput');
-  if (document.activeElement !== plateInput && plateInput.value !== state.plate) {
-    plateInput.value = state.plate;
-  }
+  if (document.activeElement !== plateInput && plateInput.value !== state.plate) plateInput.value = state.plate;
 
-  // Spec sheet
-  setText($('specPlate'), state.plate);
-  setText($('spModel'), model.short);
-  setText($('spBrake'), `${cal.short} / ${disc.short}`);
-  setText($('spShock'), shock.short);
-  setText($('spExhaust'), ex.short);
-  setText($('spMirror'), `${mir.short} / ${ws.short}`);
-  setText($('spPaint'), `${liv.short} / ${stage.short}`);
-  setText($('totalPriceOut'), formatNTD(total));
-
-  // Itemized budget breakdown
   const breakdown = renderBudgetBreakdown(items);
   if (shownBreakdown !== breakdown) {
     shownBreakdown = breakdown;
     $('budgetBreakdown').innerHTML = breakdown;
   }
+  scheduleAR();
 }
 
-function commitState(next, options = {}) {
+function commitState(next, { silent = false } = {}) {
   state = { ...next };
   vespaScene.applyState(state);
   syncUI();
   scheduleSave();
-  if (!options.silent) {
+  if (!silent) {
     playTick();
     haptic('tap');
   }
 }
 
-function setZenMode(enabled) {
-  zenMode = Boolean(enabled);
-  document.body.classList.toggle('zen-mode', zenMode);
-  // The sheet fades over 0.2 s: the scene keeps drawing behind it while the camera glides.
-  vespaScene.setBottomInset(zenMode ? 0 : sheetPx, reduceMotion.matches ? 'instant' : 'animated');
+// A change that replaces many options at once can be taken back from its toast.
+function replaceState(next, message) {
+  const before = { ...state };
+  commitState(next, { silent: true });
+  showToast(message, () => commitState(before));
+}
+
+/* ------------------------------------------ camera and parts ------------------------------------------ */
+function goToCamera(id) {
+  activeCam = id;
+  vespaScene.setCameraPreset(id, reduceMotion.matches);
+  applySpin();
+  syncCams();
+}
+
+// Changing something small brings it into view; paint and stage changes only pull back from a close-up.
+function focusOption(key) {
+  const goal = FOCUS[key];
+  if (!goal || mode || goal === activeCam) return;
+  if (goal === 'hero' && activeCam === 'free') return;
+  goToCamera(goal);
+}
+
+function closeCams() {
+  document.body.classList.remove('cams-open');
+  $('btnCams').setAttribute('aria-expanded', 'false');
 }
 
 function setTab(tabId) {
   activeTab = tabId;
   syncUI();
-  if (sheet.getDetent() === 'collapsed') {
-    sheet.setDetent('half', true);
+  document.querySelector('.sheet-body').scrollTop = 0;
+}
+
+function pickPart(id) {
+  const part = PARTS[id];
+  dismissHint();
+  if (mode) setMode(null, { keepCamera: true });
+  setTab(part.tab);
+  if (sheet.getDetent() !== 'half') sheet.setDetent('half', true);
+  goToCamera(part.view ? `part:${id}` : part.cam);
+  const block = document.querySelector(`.tab-pane.active [data-sec="${part.sec}"]`);
+  if (block) {
+    block.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    block.classList.remove('flash');
+    void block.offsetWidth;
+    block.classList.add('flash');
   }
   playTick();
   haptic('tap');
 }
 
-function setCamera(camId) {
-  activeCam = camId;
-  const cfg = CAMERAS.find((c) => c.id === camId);
-  if (cfg && cfg.alignBike && autoSpin) {
-    autoSpin = false;
-    vespaScene.setAutoSpin(false);
+/* ------------------------------------------ modes ------------------------------------------ */
+const EXIT_TEXT = { explode: '裝回去', show: '結束賞車', ride: '結束試騎' };
+
+function setMode(next, { keepCamera = false } = {}) {
+  if (mode === next) return;
+  const was = mode;
+  let summary = null;
+  if (was === 'ride') {
+    summary = { ...lastRide };
+    vespaScene.stopRide();
+    stopEngine();
+    releasePads();
   }
-  vespaScene.setCameraPreset(camId, false);
-  syncUI();
-  playTick();
-  haptic('tap');
+  if (was === 'show') vespaScene.stopDirector();
+
+  mode = next;
+  if (next) document.body.dataset.mode = next; else delete document.body.dataset.mode;
+  closeCams();
+  $('btnExplode').setAttribute('aria-pressed', String(next === 'explode'));
+  $('rideHud').setAttribute('aria-hidden', String(next !== 'ride'));
+  if (next) setText($('modeExitText'), EXIT_TEXT[next]);
+
+  // The stage changes size with the mode, and the camera is fitted to that size.
+  vespaScene.resize();
+  vespaScene.setBottomInset(next ? 0 : sheetPx, 'instant');
+
+  if (was === 'explode') vespaScene.setExploded(false);
+  if (next === 'explode') { dismissHint(); vespaScene.setExploded(true); }
+  if (next === 'show') vespaScene.startDirector();
+  if (next === 'ride') {
+    dismissHint();
+    unlockAudio();
+    startEngine(state.exhaust);
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    rideHud.reset(fine ? '按住 ↑ 加速，← → 轉彎，去撿愛心' : '按住油門加速，左右傾車去撿愛心');
+    vespaScene.startRide();
+  }
+  if (!next && !keepCamera) goToCamera('hero');
+  else applySpin();
+  if (next) $('btnModeExit').focus({ preventScroll: true });
+  if (summary && summary.dist > 30) showToast(`騎了 ${formatDistance(summary.dist)}，撿到 ${summary.hearts} 顆愛心`);
 }
 
-function triggerRevBurst() {
+/* ride input */
+const held = { go: false, left: false, right: false };
+function applyPads() {
+  vespaScene.setThrottle(held.go ? 1 : 0);
+  vespaScene.setSteer((held.right ? 1 : 0) - (held.left ? 1 : 0));
+  $('padGo').classList.toggle('held', held.go);
+  $('padLeft').classList.toggle('held', held.left);
+  $('padRight').classList.toggle('held', held.right);
+  if (held.go) setTimeout(() => rideHud.hideTip(), 1800);
+}
+function releasePads() {
+  held.go = held.left = held.right = false;
+  applyPads();
+}
+function bindPad(id, key) {
+  const el = $(id);
+  const set = (on) => (e) => {
+    if (e.cancelable) e.preventDefault();
+    if (on) { try { el.setPointerCapture(e.pointerId); } catch { /* synthetic event */ } }
+    if (held[key] === on) return;
+    held[key] = on;
+    if (on) haptic('tap');
+    applyPads();
+  };
+  el.addEventListener('pointerdown', set(true));
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, set(false));
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+const RIDE_KEYS = { ArrowUp: 'go', KeyW: 'go', Space: 'go', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+
+/* ------------------------------------------ actions ------------------------------------------ */
+let revTimer = 0;
+function rev() {
   unlockAudio();
   vespaScene.triggerRev();
   playRev(state.exhaust);
-  const revBtn = $('btnRev');
-  if (revBtn) {
-    revBtn.classList.remove('is-revving');
-    void revBtn.offsetWidth;
-    revBtn.classList.add('is-revving');
-    clearTimeout(revPulseTimer);
-    revPulseTimer = setTimeout(() => revBtn.classList.remove('is-revving'), 950);
-  }
-  const ex = findById(EXHAUSTS, state.exhaust);
-  showToast(`已觸發 ${ex.short} 拉轉聲浪`);
+  const btn = $('btnRev');
+  btn.classList.remove('is-revving');
+  void btn.offsetWidth;
+  btn.classList.add('is-revving');
+  clearTimeout(revTimer);
+  revTimer = setTimeout(() => btn.classList.remove('is-revving'), 950);
 }
 
-function randomizeBuild() {
+function randomize() {
   unlockAudio();
   const next = buildRandomState(state);
-  commitState(next, { silent: true });
+  replaceState(next, `${findById(MODELS, next.model).short}，${findById(LIVERIES, next.livery).short}`);
+  if (!mode && activeCam !== 'hero') goToCamera('hero');
   vespaScene.triggerRev();
   playRev(next.exhaust);
-  showToast(`${findById(MODELS, next.model).short} · ${findById(LIVERIES, next.livery).short}`);
 }
 
-function resetStock() {
-  commitState({ ...STOCK_STATE }, { silent: true });
-  vespaScene.setCameraPreset('hero', false);
-  activeCam = 'hero';
-  syncUI();
-  showToast('已重置為原廠標準配置');
+const shareUrl = () => `${location.origin === 'null' ? '' : location.origin}${location.pathname}${encodeStateToHash(state)}`;
+
+function openShare() {
+  $('shareQr').innerHTML = qrSvg(shareUrl());
+  openModal('shareModal');
 }
 
-async function copyShareLink() {
-  const hash = encodeStateToHash(state);
-  const shareUrl = `${location.origin}${location.pathname}${hash}`;
-  history.replaceState(null, '', hash);
+async function copyLink() {
+  history.replaceState(null, '', encodeStateToHash(state));
   try {
-    await navigator.clipboard.writeText(shareUrl);
-    showToast('已複製改裝連結');
+    await navigator.clipboard.writeText(shareUrl());
+    showToast('已複製連結');
   } catch {
-    showToast('已更新網址列連結');
+    showToast('無法自動複製，請複製網址列的連結');
   }
   haptic('tap');
 }
 
-async function openPosterModal() {
-  const previewWrap = $('posterPreviewWrap');
+async function openPoster() {
+  const wrap = $('posterPreviewWrap');
   releasePoster();
   const ticket = posterTicket;
   openModal('posterModal');
-  previewWrap.innerHTML = '<div class="poster-loading">正在合成 1080×1350 高清海報…</div>';
+  wrap.innerHTML = '<p class="poster-loading">正在製作海報</p>';
   $('btnSharePoster').disabled = true;
   $('btnDownloadPoster').disabled = true;
-
   try {
-    const { blob } = await generatePoster(vespaScene, state);
-    if (ticket !== posterTicket) return; // closed (or reopened) while the poster was being composed
-    currentPosterBlob = blob;
-    currentPosterUrl = URL.createObjectURL(blob);
-    previewWrap.innerHTML = `<img src="${currentPosterUrl}" alt="Vespa Pride 3D 改裝規格海報" />`;
+    await new Promise((r) => setTimeout(r, 30)); // let the dialog paint first
+    const { blob } = await generatePoster(vespaScene, state, shareUrl());
+    if (ticket !== posterTicket) return; // closed (or reopened) meanwhile
+    posterBlob = blob;
+    posterUrl = URL.createObjectURL(blob);
+    wrap.innerHTML = `<img src="${posterUrl}" alt="改裝海報：${escapeHtml(findById(MODELS, state.model).short)}" />`;
     $('btnSharePoster').disabled = false;
     $('btnDownloadPoster').disabled = false;
-    const canShareFile = Boolean(
-      navigator.canShare &&
-      navigator.canShare({ files: [new File([blob], 'test.png', { type: 'image/png' })] })
-    );
-    $('btnSharePoster').style.display = canShareFile ? '' : 'none';
+    const canShare = Boolean(navigator.canShare && navigator.canShare({ files: [new File([blob], 'a.png', { type: 'image/png' })] }));
+    $('btnSharePoster').style.display = canShare ? '' : 'none';
+    $('btnDownloadPoster').classList.toggle('primary', !canShare);
   } catch (err) {
     console.error(err);
-    if (ticket !== posterTicket) return;
-    previewWrap.innerHTML = '<div class="poster-loading">海報產生失敗，請稍後再試</div>';
+    if (ticket === posterTicket) wrap.innerHTML = '<p class="poster-loading">海報沒有做成功，請關掉再試一次。</p>';
   }
 }
 
-function renderGarageList() {
-  const modelShort = (id) => findById(MODELS, id).short;
+function renderGarage() {
   $('garageCountLabel').textContent = `${garage.length} / 12`;
   $('garageList').innerHTML = garage.length
-    ? garage.map((item) => {
-        const b = calcBudget(item.state).total;
-        return `
-          <div class="garage-card">
-            ${item.thumb ? `<img class="g-thumb" src="${item.thumb}" alt="${escapeHtml(item.name)}" />` : `<div class="g-thumb g-empty">${ICON_SCOOTER}</div>`}
-            <div class="g-info">
-              <strong>${escapeHtml(item.name)}</strong>
-              <small>${modelShort(item.state.model)} · ${escapeHtml(item.state.plate)}</small>
-              <span class="g-price">${formatNTD(b)}</span>
-            </div>
-            <div class="g-actions">
-              <button type="button" class="btn-chip primary" data-load-garage="${item.id}">載入</button>
-              <button type="button" class="btn-chip icon danger" data-del-garage="${item.id}" aria-label="刪除">${ICON_TRASH}</button>
-            </div>
-          </div>`;
-      }).join('')
-    : '<div class="garage-empty">尚未儲存愛車，按下上方「存進車庫」保留你的設計！</div>';
-
+    ? garage.map((item) => `
+      <div class="garage-card">
+        ${item.thumb ? `<img class="g-thumb" src="${item.thumb}" alt="" />` : '<span class="g-thumb"></span>'}
+        <div class="g-info"><strong>${escapeHtml(item.name)}</strong><small>${findById(MODELS, item.state.model).short}，${formatNTD(calcBudget(item.state).total)}</small></div>
+        <div class="g-actions">
+          <button type="button" class="btn-chip" data-load-garage="${escapeHtml(item.id)}">載入</button>
+          <button type="button" class="btn-chip icon" data-del-garage="${escapeHtml(item.id)}" aria-label="刪除 ${escapeHtml(item.name)}">${ICON_TRASH}</button>
+        </div>
+      </div>`).join('')
+    : '<p class="garage-empty">還沒有存車。改到喜歡的樣子，按上面的「存進車庫」。</p>';
   $('presetList').innerHTML = CURATED_PRESETS.map((p) => `
     <button type="button" class="preset-card" data-load-preset="${p.id}">
-      <div class="preset-dot" style="background:${findById(LIVERIES, p.state.livery).css};"></div>
-      <div>
-        <strong>${p.name}</strong>
-        <small>${p.tag} · ${findById(MODELS, p.state.model).short} · ${formatNTD(calcBudget(p.state).total)}</small>
-      </div>
-    </button>
-  `).join('');
+      <span class="preset-chip" style="background:${chipBackground(findById(LIVERIES, p.state.livery))}"></span>
+      <span><strong>${p.name}</strong><small>${p.tag}，${formatNTD(calcBudget(p.state).total)}</small></span>
+    </button>`).join('');
 }
 
-function openGarageModal() {
-  const nameInput = $('garageNameInput');
-  nameInput.value = `${findById(MODELS, state.model).short} ${state.plate}`;
-  renderGarageList();
+function openGarage() {
+  $('garageNameInput').value = `${findById(MODELS, state.model).short} ${state.plate}`;
+  renderGarage();
   openModal('garageModal');
 }
 
-function saveCurrentToGarage() {
+function saveToGarage() {
   const name = ($('garageNameInput').value || '').trim() || `${findById(MODELS, state.model).short} ${state.plate}`;
-  const thumbCanvas = vespaScene.captureFrame(240, 165);
-  const thumb = thumbCanvas.toDataURL('image/jpeg', 0.8);
+  const thumb = vespaScene.captureFrame(264, 180, { view: 'hero' }).toDataURL('image/jpeg', 0.82);
   const res = addToGarage({ name, thumb, state });
   garage = res.list;
-  renderGarageList();
+  renderGarage();
   syncUI();
   haptic('heavy');
   showToast(`已存進車庫：${res.item.name}`);
 }
 
-// Install prompt handling (never shown inside iframe or standalone)
+/* ------------------------------------------ AR (iPhone, iPad) ------------------------------------------ */
+const hasAR = !vespaScene.isFallback && supportsQuickLook();
+let arTimer = 0;
+let arKey = '';
+let arUrl = '';
+// Quick Look must open straight from the tap, so the file is prepared while the pane is open.
+function scheduleAR() {
+  if (!hasAR) return;
+  const link = $('linkAR');
+  link.hidden = false;
+  const key = encodeStateToHash({ ...state, showroom: 'studio' });
+  if (activeTab !== 'spec' || key === arKey) return;
+  link.removeAttribute('href');
+  setText($('arText'), '正在準備 AR 模型');
+  clearTimeout(arTimer);
+  arTimer = setTimeout(async () => {
+    try {
+      const blob = await buildUsdz(state, FONTS);
+      if (arUrl) URL.revokeObjectURL(arUrl);
+      arUrl = URL.createObjectURL(blob);
+      arKey = key;
+      link.href = `${arUrl}#allowsContentScaling=1`;
+      link.download = 'vespa-pride.usdz';
+      setText($('arText'), '用 AR 把車停在你面前');
+    } catch (err) {
+      console.error('AR export failed:', err);
+      link.hidden = true;
+    }
+  }, 700);
+}
+
+/* ------------------------------------------ install prompt ------------------------------------------ */
 function initInstallBanner() {
   if (isIframe || isStandalone() || prefs.installDismissed) return;
   const banner = $('installBanner');
   const installBtn = $('btnInstallApp');
-  const hint = $('installHint');
-
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    hint.textContent = '安裝到主畫面，離線也能隨時改車';
     installBtn.hidden = false;
     banner.hidden = false;
   });
-
-  if (isIOS()) {
-    hint.textContent = '點 Safari 分享 →「加入主畫面」離線使用';
-    installBtn.hidden = true;
+  // On iOS the banner waits until the visitor has come back at least once.
+  if (isIOS() && prefs.visits > 1) {
+    $('installHint').textContent = '按分享，選「加入主畫面」，沒網路也能改車';
     banner.hidden = false;
   }
-
   installBtn.addEventListener('click', async () => {
     if (!deferredPrompt) return;
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     deferredPrompt = null;
     banner.hidden = true;
-    if (outcome === 'accepted') showToast('✅ 已加入主畫面');
+    if (outcome === 'accepted') showToast('已加到主畫面');
   });
-
   $('btnDismissInstall').addEventListener('click', () => {
     banner.hidden = true;
     savePrefs({ installDismissed: true });
   });
 }
 
-// Delegated event bindings
+/* ------------------------------------------ events ------------------------------------------ */
 function bindEvents() {
   document.addEventListener('click', (e) => {
-    const camBtn = e.target.closest('[data-cam]');
-    if (camBtn) { setCamera(camBtn.dataset.cam); return; }
-
-    const tabBtn = e.target.closest('.tab-btn');
-    if (tabBtn) { setTab(tabBtn.dataset.tab); return; }
-
-    const setBtn = e.target.closest('[data-set]');
-    if (setBtn) {
+    const t = (sel) => e.target.closest(sel);
+    let el;
+    if ((el = t('[data-cam]'))) { goToCamera(el.dataset.cam); playTick(); return; }
+    if ((el = t('.tab-btn'))) {
+      setTab(el.dataset.tab);
+      if (sheet.getDetent() === 'collapsed') sheet.setDetent('half', true);
+      playTick();
+      return;
+    }
+    if ((el = t('[data-set]'))) {
+      const key = el.dataset.set;
       unlockAudio();
-      commitState({ ...state, [setBtn.dataset.set]: setBtn.dataset.val });
+      commitState({ ...state, [key]: el.dataset.val });
+      focusOption(key);
+      if (key === 'exhaust') rev();
       return;
     }
-
-    const togRow = e.target.closest('[data-toggle]');
-    if (togRow) {
-      const key = togRow.dataset.toggle;
-      commitState({ ...state, [key]: !state[key] });
+    if ((el = t('[data-toggle]'))) { const k = el.dataset.toggle; commitState({ ...state, [k]: !state[k] }); return; }
+    if ((el = t('[data-load-garage]'))) {
+      const entry = garage.find((x) => x.id === el.dataset.loadGarage);
+      if (entry) { closeModal('garageModal'); replaceState({ ...entry.state }, `已載入 ${entry.name}`); }
       return;
     }
-
-    const loadG = e.target.closest('[data-load-garage]');
-    if (loadG) {
-      const entry = garage.find((x) => x.id === loadG.dataset.loadGarage);
-      if (entry) {
-        commitState({ ...entry.state });
-        closeModal('garageModal');
-        showToast(`已載入：${entry.name}`);
-      }
-      return;
-    }
-
-    const delG = e.target.closest('[data-del-garage]');
-    if (delG) {
-      garage = removeFromGarage(delG.dataset.delGarage);
-      renderGarageList();
+    if ((el = t('[data-del-garage]'))) {
+      const gone = garage.find((x) => x.id === el.dataset.delGarage);
+      garage = removeFromGarage(el.dataset.delGarage);
+      renderGarage();
       syncUI();
-      showToast('已從車庫移除');
-      return;
-    }
-
-    const loadP = e.target.closest('[data-load-preset]');
-    if (loadP) {
-      const preset = CURATED_PRESETS.find((x) => x.id === loadP.dataset.loadPreset);
-      if (preset) {
-        commitState({ ...preset.state });
-        closeModal('garageModal');
-        showToast(`已套用範本：${preset.name}`);
+      if (gone) {
+        showToast(`已刪除 ${gone.name}`, () => {
+          garage = addToGarage(gone).list;
+          renderGarage();
+          syncUI();
+        });
       }
       return;
     }
-
-    const closeBtn = e.target.closest('[data-close-modal]');
-    if (closeBtn) closeModal(closeBtn.dataset.closeModal);
+    if ((el = t('[data-load-preset]'))) {
+      const preset = CURATED_PRESETS.find((x) => x.id === el.dataset.loadPreset);
+      if (preset) { closeModal('garageModal'); replaceState({ ...preset.state }, `已套用 ${preset.name}`); goToCamera('hero'); }
+      return;
+    }
+    if ((el = t('[data-close-modal]'))) closeModal(el.dataset.closeModal);
   });
 
-  // Close modal when tapping backdrop
-  document.querySelectorAll('.modal-backdrop').forEach((bd) => {
-    bd.addEventListener('click', (e) => {
-      if (e.target === bd) closeModal(bd);
-    });
-  });
+  document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.addEventListener('click', (e) => { if (e.target === bd) closeModal(bd); }));
 
   $('plateInput').addEventListener('input', (e) => {
     const cleaned = e.target.value.toUpperCase().replace(/[^A-Z0-9\-\s]/g, '').slice(0, 10);
     if (e.target.value !== cleaned) e.target.value = cleaned;
     state = { ...state, plate: sanitizePlate(cleaned) };
     vespaScene.applyState(state);
-    setText($('specPlate'), state.plate);
+    if (activeCam !== 'rear') goToCamera('rear');
     scheduleSave();
+    scheduleAR();
   });
+  $('plateInput').addEventListener('blur', () => syncUI());
 
-  $('btnRev').addEventListener('click', triggerRevBurst);
-  $('btnRandom').addEventListener('click', randomizeBuild);
-  $('btnPoster').addEventListener('click', openPosterModal);
-  $('btnZen').addEventListener('click', () => setZenMode(true));
-  $('btnExitZen').addEventListener('click', () => setZenMode(false));
-  $('btnZenSnap').addEventListener('click', openPosterModal);
-  $('btnReset').addEventListener('click', resetStock);
-  $('btnSaveGarageQuick').addEventListener('click', openGarageModal);
-  $('btnSpecPoster').addEventListener('click', openPosterModal);
-  $('btnCopyLink').addEventListener('click', copyShareLink);
-
-  $('btnSound').addEventListener('click', () => {
-    const nextMuted = !isMuted();
-    setMuted(nextMuted);
-    savePrefs({ muted: nextMuted });
-    if (!nextMuted) { unlockAudio(); playTick(); }
+  const on = (id, fn) => $(id).addEventListener('click', fn);
+  on('btnRide', () => setMode('ride'));
+  on('btnExplode', () => { setMode('explode'); playTick(); });
+  on('btnRev', rev);
+  on('btnRandom', randomize);
+  on('btnCams', () => {
+    const open = document.body.classList.toggle('cams-open');
+    $('btnCams').setAttribute('aria-expanded', String(open));
+  });
+  on('btnModeExit', () => setMode(null));
+  on('btnShow', () => setMode('show'));
+  on('btnPoster', openPoster);
+  on('btnSpecPoster', openPoster);
+  on('btnShare', openShare);
+  on('btnSpecShare', openShare);
+  on('btnCopyLink', copyLink);
+  on('btnGarage', openGarage);
+  on('btnSaveGarageQuick', openGarage);
+  on('btnSaveToGarage', saveToGarage);
+  on('btnReset', () => { replaceState({ ...STOCK_STATE, showroom: state.showroom, plate: state.plate }, '已改回原廠'); goToCamera('hero'); });
+  on('toastAction', () => {
+    const undo = undoState;
+    undoState = null;
+    $('toast').classList.remove('show');
+    if (undo) undo();
+  });
+  on('btnSound', () => {
+    const next = !isMuted();
+    setMuted(next);
+    savePrefs({ muted: next });
+    if (!next) { unlockAudio(); playTick(); }
     syncUI();
-    showToast(nextMuted ? '音效已靜音' : '引擎聲浪已開啟');
+    showToast(next ? '聲音已關閉' : '聲音已打開');
   });
-
-  $('btnSpin').addEventListener('click', () => {
+  on('btnSpin', () => {
     autoSpin = !autoSpin;
-    vespaScene.setAutoSpin(autoSpin);
     savePrefs({ autoSpin });
+    if (autoSpin && activeCam !== 'hero') goToCamera('hero'); else applySpin();
     syncUI();
-    showToast(autoSpin ? '已開啟展台旋轉' : '已暫停展台旋轉');
   });
-
-  $('btnGarage').addEventListener('click', openGarageModal);
-  $('btnSaveToGarage').addEventListener('click', saveCurrentToGarage);
-
-  $('btnSharePoster').addEventListener('click', async () => {
-    if (!currentPosterBlob) return;
+  on('btnSharePoster', async () => {
+    if (!posterBlob) return;
     try {
-      const ok = await sharePoster(currentPosterBlob, state.plate);
-      if (!ok) downloadPoster(currentPosterBlob, state.plate);
+      if (!(await sharePoster(posterBlob, state.plate, shareUrl()))) downloadPoster(posterBlob, state.plate);
     } catch {
-      // User cancelled share sheet
+      // The user closed the share sheet
     }
   });
-
-  $('btnDownloadPoster').addEventListener('click', () => {
-    if (!currentPosterBlob) return;
-    downloadPoster(currentPosterBlob, state.plate);
-    showToast('已下載 1080×1350 規格卡');
+  on('btnDownloadPoster', () => {
+    if (!posterBlob) return;
+    downloadPoster(posterBlob, state.plate);
+    showToast('海報已下載');
   });
 
-  // Escape closes modals / exits zen mode
+  bindPad('padGo', 'go');
+  bindPad('padLeft', 'left');
+  bindPad('padRight', 'right');
+
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      document.querySelectorAll('.modal-backdrop.open').forEach((m) => closeModal(m));
-      if (zenMode) setZenMode(false);
+      const open = openModals();
+      if (open.length) open.forEach((m) => closeModal(m));
+      else if (mode) setMode(null);
+      return;
+    }
+    // Keep Tab inside an open dialog
+    if (e.key === 'Tab' && openModals().length) {
+      const f = [...openModals()[0].querySelectorAll('button:not(:disabled), input')].filter((x) => x.offsetParent);
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      return;
+    }
+    if (mode === 'ride' && RIDE_KEYS[e.code]) {
+      e.preventDefault();
+      if (!e.repeat) { held[RIDE_KEYS[e.code]] = true; applyPads(); }
     }
   });
+  window.addEventListener('keyup', (e) => {
+    if (mode === 'ride' && RIDE_KEYS[e.code]) { e.preventDefault(); held[RIDE_KEYS[e.code]] = false; applyPads(); }
+  });
+  window.addEventListener('blur', () => { if (mode === 'ride') releasePads(); });
 
-  // React to hash changes (same-page share link navigation)
+  $('sheetHandle').addEventListener('keydown', (e) => {
+    const order = ['collapsed', 'half', 'expanded'];
+    const i = order.indexOf(sheet.getDetent());
+    if (e.key === 'ArrowUp') sheet.setDetent(order[Math.min(2, i + 1)], true);
+    else if (e.key === 'ArrowDown') sheet.setDetent(order[Math.max(0, i - 1)], true);
+    else if (e.key === 'Enter' || e.key === ' ') sheet.setDetent(order[(i + 1) % 3], true);
+    else return;
+    e.preventDefault();
+  });
+
+  // Opening another share link on the same page
   window.addEventListener('hashchange', () => {
     const next = decodeStateFromHash(window.location.hash);
-    if (next) {
-      commitState(next, { silent: true });
-      showToast('已套用分享連結配置');
-    }
+    if (next) replaceState(next, '已打開分享的車');
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) flushSave();
+    if (!document.hidden) return;
+    flushSave();
+    if (mode === 'ride') setMode(null);
   });
   window.addEventListener('pagehide', flushSave);
 }
 
-// Register Service Worker for offline PWA support
+// Offline support
 function registerSW() {
   if (!('serviceWorker' in navigator)) return;
-  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-    return;
-  }
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
   // A controller that changes while the page is open means a newer build was just cached.
   if (navigator.serviceWorker.controller && !isIframe) {
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      showToast('已下載新版本，重新整理即可套用');
-    }, { once: true });
+    navigator.serviceWorker.addEventListener('controllerchange', () => showToast('有新版本，重新整理就會更新'), { once: true });
   }
   const register = () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
-      console.warn('SW register failed:', err);
-    });
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => console.warn('SW register failed:', err));
   };
   if (document.readyState === 'complete') register();
   else window.addEventListener('load', register, { once: true });
 }
 
-// Boot (the scene already received the initial state when it was created)
+/* ------------------------------------------ boot ------------------------------------------ */
+prefs.visits = (prefs.visits || 0) + 1;
+savePrefs({ visits: prefs.visits });
 syncUI();
 bindEvents();
 initInstallBanner();
 registerSW();
 
-// Handle PWA shortcut query params (?action=random / ?action=garage)
-const params = new URLSearchParams(window.location.search);
-if (params.get('action') === 'random') {
-  randomizeBuild();
-} else if (params.get('action') === 'garage') {
-  openGarageModal();
-}
+// Home-screen shortcuts
+const action = params.get('action');
+if (action === 'random') randomize();
+else if (action === 'garage') openGarage();
+else if (action === 'ride') setMode('ride');
 
-// Expose read-only state hook for automated verification
+// Read-only hooks for automated checks
 window.__VESPA_APP__ = {
   getState: () => ({ ...state }),
   getBudget: () => calcBudget(state),
@@ -665,5 +770,9 @@ window.__VESPA_APP__ = {
   setDetent: (d) => sheet.setDetent(d, false),
   getGarageCount: () => garage.length,
   isAutoSpin: () => autoSpin,
+  getMode: () => mode,
+  getCamera: () => activeCam,
+  scene: vespaScene,
+  buildUsdz: () => buildUsdz(state, FONTS),
   getPerf: () => vespaScene.getPerf()
 };

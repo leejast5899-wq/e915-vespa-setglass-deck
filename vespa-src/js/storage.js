@@ -73,7 +73,9 @@ export function loadPrefs() {
   return {
     muted: Boolean(p?.muted),
     autoSpin: p?.autoSpin !== false,
-    installDismissed: Boolean(p?.installDismissed)
+    installDismissed: Boolean(p?.installDismissed),
+    hintSeen: Boolean(p?.hintSeen),
+    visits: Number(p?.visits) || 0
   };
 }
 

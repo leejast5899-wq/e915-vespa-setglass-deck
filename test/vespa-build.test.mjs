@@ -20,7 +20,7 @@ const bundle = read(build.bundle);
 const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
 
 const OPTION_LISTS = {
-  model: config.MODELS, livery: config.LIVERIES, finish: config.FINISHES, saddle: config.SADDLES,
+  model: config.MODELS, livery: config.LIVERIES, graphic: config.GRAPHICS, finish: config.FINISHES, saddle: config.SADDLES,
   caliper: config.CALIPERS, disc: config.DISCS, shock: config.SHOCKS, exhaust: config.EXHAUSTS,
   rim: config.RIMS, tire: config.TIRES, mirror: config.MIRRORS, trim: config.TRIMS, grip: config.GRIPS,
   windshield: config.WINDSHIELDS, rack: config.RACKS, sticker: config.STICKERS,
@@ -107,23 +107,57 @@ test('share links survive a round trip through the URL codec', () => {
   }
 });
 
+test('links from the first version (#b=...) still open, with the gradient paint they were made with', () => {
+  const old = '#b=' + encodeURIComponent('m=gts&l=mint&f=matte&sa=#1a1d24&c=brembo_gold&d=drilled&sh=ti&e=polini&r=silver&t=neon&mi=hex_ti&tr=gold&g=purple&w=tall&rk=case&st=PROUD&cb=0&hl=1&ug=off&sr=sunset&p=OLD-1');
+  const s = config.decodeStateFromHash(old);
+  assert.equal(s.model, 'gts');
+  assert.equal(s.livery, 'mint');
+  assert.equal(s.graphic, 'fade');
+  assert.equal(s.crashbar, false);
+  assert.equal(s.plate, 'OLD-1');
+});
+
+test('the share code is short enough for a small QR code, and damaged codes are ignored', () => {
+  const code = config.encodeStateToHash({ ...config.DEFAULT_STATE, plate: 'ABCDE-1234' });
+  assert.ok(code.length <= 40, code);
+  for (const bad of ['', '#', '#c=2', '#c=2zz.X', '#c=1000.X', '#b=%', '#other']) {
+    const s = config.decodeStateFromHash(bad);
+    assert.ok(s === null || config.MODELS.some((m) => m.id === s.model), bad);
+  }
+});
+
+test('every part that can be tapped leads to a section and a camera that exist', () => {
+  const cams = new Set(config.CAMERAS.map((c) => c.id));
+  for (const [id, part] of Object.entries(config.PARTS)) {
+    const pane = html.match(new RegExp(`id="pane-${part.tab}"[\\s\\S]*?</section>`));
+    assert.ok(pane && pane[0].includes(`data-sec="${part.sec}"`), `${id}: ${part.tab}/${part.sec}`);
+    assert.ok(part.view || cams.has(part.cam), `${id}: camera`);
+    if (part.list) assert.ok(Array.isArray(config[part.list]), `${id}: ${part.list}`);
+  }
+  for (const [key, goal] of Object.entries(config.FOCUS)) {
+    assert.ok(goal.startsWith('part:') ? config.PARTS[goal.slice(5)] : cams.has(goal), `${key}: ${goal}`);
+  }
+});
+
 test('stylesheet keeps the GPU-friendly sheet and dock rules', () => {
-  const sheetRule = css.match(/\.console-sheet\{[^}]*\}/)[0];
+  const sheetRule = css.match(/(?<=\})\.console-sheet\{[^}]*\}/)[0];
   assert.doesNotMatch(sheetRule, /backdrop-filter/, 'the sheet must not blur the 3D canvas behind it');
   assert.match(sheetRule, /height:45vh;height:var\(--sheet-h\)/);
-  const dockRule = css.match(/\.quick-dock\{[^}]*\}/)[0];
+  const dockRule = css.match(/(?<=\})\.quick-dock\{[^}]*\}/)[0];
   assert.match(dockRule, /transform:translate3d\(0,calc\(-1 \* var\(--sheet-h\)\),0\)/);
   assert.doesNotMatch(dockRule, /transition:[^;}]*bottom/);
   assert.match(css, /height:100vh;height:100dvh/, 'dvh needs its vh fallback for older WebViews');
   assert.doesNotMatch(css, /<\/style/i);
-  assert.ok(html.includes('id="sheetFrost"'), 'sheet frost backdrop canvas must exist');
+  assert.doesNotMatch(css, /__FONT_DISPLAY__/, 'the display face must be inlined');
+  assert.match(css, /src:url\("?data:font\/woff2;base64,/);
+  assert.ok(existsSync(new URL('assets/Shrikhand-OFL.txt', OUT)), 'the font licence ships with the font');
 });
 
 test('transfer size stays inside the budget', () => {
   const gz = (text) => gzipSync(text, { level: 9 }).length;
   const bundleGz = gz(bundle);
   const htmlGz = gz(html);
-  assert.ok(bundleGz < 185 * 1024, `script is ${bundleGz} bytes gzipped`);
-  assert.ok(htmlGz < 16 * 1024, `page is ${htmlGz} bytes gzipped`);
+  assert.ok(bundleGz < 232 * 1024, `script is ${bundleGz} bytes gzipped`);
+  assert.ok(htmlGz < 25 * 1024, `page is ${htmlGz} bytes gzipped`);
   assert.equal(build.sizes[build.bundle].gzip, bundleGz);
 });

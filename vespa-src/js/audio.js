@@ -1,38 +1,32 @@
-// Procedural Web Audio exhaust rev synthesizer + subtle UI ticks + safe haptics.
+// Engine sound built from single exhaust pulses: one looped buffer of firing strokes per pipe,
+// played faster as the revs rise, through a fixed "body" filter. Also ticks, chimes and haptics.
 
 let audioCtx = null;
 let noiseBuffer = null;
 let muted = false;
+const engineBuffers = new Map();
 
 export function setMuted(val) {
   muted = Boolean(val);
+  if (muted) stopEngine(0.05);
 }
-
-export function isMuted() {
-  return muted;
-}
+export const isMuted = () => muted;
 
 function ensureContext() {
   if (typeof window === 'undefined') return null;
-  const AudioCtor = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtor) return null;
-  if (!audioCtx) {
-    audioCtx = new AudioCtor();
-  }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
-  }
+  const Ctor = window.AudioContext || window.webkitAudioContext;
+  if (!Ctor) return null;
+  if (!audioCtx) audioCtx = new Ctor();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   return audioCtx;
 }
 
-function getNoiseBuffer(ctx) {
-  if (noiseBuffer) return noiseBuffer;
-  const len = Math.floor(ctx.sampleRate * 0.6);
+function getNoise(ctx) {
+  if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
+  const len = Math.floor(ctx.sampleRate * 1.2);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   noiseBuffer = buf;
   return buf;
 }
@@ -56,167 +50,214 @@ export function playTick() {
   if (muted) return;
   const ctx = ensureContext();
   if (!ctx) return;
-
   const t = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(640, t);
-  osc.frequency.exponentialRampToValueAtTime(220, t + 0.032);
-  gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.linearRampToValueAtTime(0.038, t + 0.004);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.038);
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(t);
-  osc.stop(t + 0.042);
+  // A short metallic click, like a socket seating on a bolt
+  for (const [f, a, d] of [[1850, 0.030, 0.030], [610, 0.045, 0.050]]) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * 0.55, t + d);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(a, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + d + 0.01);
+  }
 }
 
-function playBackfirePop(ctx, master, startTime, freq = 140, level = 0.24) {
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+export function playChime(n) {
+  if (muted) return;
+  const ctx = ensureContext();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const f = 523.25 * Math.pow(2, SCALE[n % SCALE.length] / 12);
+  for (const [k, a] of [[1, 0.11], [2, 0.045], [3.01, 0.018]]) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = f * k;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(a, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55 / k);
+    o.connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + 0.6);
+  }
+}
+
+// thump/body: resonances of the pulse (Hz). rasp: noise share. low: filter opening at idle and at full revs.
+const PIPES = {
+  stock: { thump: 72, body: 190, rasp: 0.10, decay: 34, low: [420, 1300], drive: 1.2, gain: 0.62, pops: 0 },
+  akrapovic: { thump: 58, body: 148, rasp: 0.22, decay: 26, low: [620, 2300], drive: 2.0, gain: 0.78, pops: 1 },
+  polini: { thump: 84, body: 262, rasp: 0.34, decay: 38, low: [900, 3600], drive: 2.6, gain: 0.66, pops: 2 },
+  ti: { thump: 70, body: 226, rasp: 0.42, decay: 32, low: [1000, 4600], drive: 3.0, gain: 0.70, pops: 5 }
+};
+const IDLE_HZ = 13; // firing strokes per second at playbackRate 1
+
+function engineBuffer(ctx, id) {
+  const key = `${id}@${ctx.sampleRate}`;
+  if (engineBuffers.has(key)) return engineBuffers.get(key);
+  const p = PIPES[id] || PIPES.akrapovic;
+  const sr = ctx.sampleRate;
+  const period = Math.round(sr / IDLE_HZ);
+  const strokes = 12;
+  const N = period * strokes;
+  const buf = ctx.createBuffer(1, N, sr);
+  const d = buf.getChannelData(0);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let s = 0; s < strokes; s++) {
+    // No two strokes of a real single are alike
+    const at = s * period + Math.round((rnd() - 0.5) * period * 0.035);
+    const amp = 0.82 + rnd() * 0.18;
+    const len = Math.round(period * 1.7);
+    let lp = 0;
+    for (let n = 0; n < len; n++) {
+      const t = n / sr;
+      const env = Math.exp(-t * p.decay) * Math.min(1, n / (sr * 0.0012));
+      lp += ((rnd() * 2 - 1) - lp) * 0.45;
+      const v = Math.sin(TAU * p.thump * t * (1 + 0.5 * Math.exp(-t * 60))) * 0.72 +
+        Math.sin(TAU * p.body * t) * 0.34 * Math.exp(-t * 22) +
+        lp * p.rasp * 2.4 * Math.exp(-t * 46);
+      const i = (((at + n) % N) + N) % N;
+      d[i] += v * env * amp;
+    }
+  }
+  let peak = 0;
+  for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(d[i]));
+  for (let i = 0; i < N; i++) d[i] *= 0.9 / peak;
+  engineBuffers.set(key, buf);
+  return buf;
+}
+const TAU = Math.PI * 2;
+
+function driveCurve(k) {
+  const c = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) { const x = (i / 511.5) - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); }
+  return c;
+}
+
+function engineVoice(ctx, id, dest) {
+  const p = PIPES[id] || PIPES.akrapovic;
   const src = ctx.createBufferSource();
-  src.buffer = getNoiseBuffer(ctx);
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(freq, startTime);
-  filter.Q.setValueAtTime(1.4, startTime);
-
+  src.buffer = engineBuffer(ctx, id);
+  src.loop = true;
+  const shaper = ctx.createWaveShaper();
+  shaper.curve = driveCurve(p.drive);
+  const body = ctx.createBiquadFilter();
+  body.type = 'peaking';
+  body.frequency.value = p.body * 1.4;
+  body.Q.value = 1.1;
+  body.gain.value = 5;
+  // Phone speakers have no bass: this band is what carries the engine there.
+  const bite = ctx.createBiquadFilter();
+  bite.type = 'peaking';
+  bite.frequency.value = 880;
+  bite.Q.value = 0.7;
+  bite.gain.value = 8;
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 38;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = p.low[0];
+  lp.Q.value = 0.8;
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, startTime);
-  gain.gain.linearRampToValueAtTime(level, startTime + 0.006);
-  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.095);
-
-  src.connect(filter);
-  filter.connect(gain);
-  gain.connect(master);
-  src.start(startTime);
-  src.stop(startTime + 0.11);
+  gain.gain.value = 0;
+  src.connect(shaper).connect(body).connect(bite).connect(hp).connect(lp).connect(gain).connect(dest);
+  return { p, src, lp, gain };
 }
 
-export function playRev(exhaustId = 'akrapovic') {
+function backfire(ctx, dest, when, level) {
+  const s = ctx.createBufferSource();
+  s.buffer = getNoise(ctx);
+  const f = ctx.createBiquadFilter();
+  f.type = 'bandpass';
+  f.frequency.value = 180 + Math.random() * 420;
+  f.Q.value = 0.9;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.linearRampToValueAtTime(level, when + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.07 + Math.random() * 0.05);
+  s.connect(f).connect(g).connect(dest);
+  s.start(when, Math.random() * 0.8, 0.14);
+}
+
+// Schedules one blip of the throttle. Works on any BaseAudioContext, so it can be rendered offline too.
+export function scheduleRev(ctx, dest, id, t) {
+  const v = engineVoice(ctx, id, dest);
+  const { p } = v;
+  const r = v.src.playbackRate;
+  const peak = t + 0.42;
+  const end = t + 1.75;
+  r.setValueAtTime(1.0, t);
+  r.exponentialRampToValueAtTime(4.6, peak);
+  r.linearRampToValueAtTime(4.9, peak + 0.10);
+  r.exponentialRampToValueAtTime(1.15, end - 0.25);
+  v.lp.frequency.setValueAtTime(p.low[0], t);
+  v.lp.frequency.exponentialRampToValueAtTime(p.low[1], peak);
+  v.lp.frequency.exponentialRampToValueAtTime(p.low[0], end - 0.2);
+  v.gain.gain.setValueAtTime(0.0001, t);
+  v.gain.gain.linearRampToValueAtTime(0.42 * p.gain, t + 0.05);
+  v.gain.gain.linearRampToValueAtTime(0.62 * p.gain, peak);
+  v.gain.gain.linearRampToValueAtTime(0.34 * p.gain, end - 0.35);
+  v.gain.gain.linearRampToValueAtTime(0.0001, end);
+  v.src.start(t);
+  v.src.stop(end + 0.05);
+  for (let i = 0; i < p.pops; i++) backfire(ctx, dest, peak + 0.22 + i * (0.09 + Math.random() * 0.07), 0.42 - i * 0.05);
+  return end;
+}
+
+export function playRev(id = 'akrapovic') {
   haptic('rev');
   if (muted) return;
   const ctx = ensureContext();
   if (!ctx) return;
+  scheduleRev(ctx, ctx.destination, id, ctx.currentTime + 0.01);
+}
 
+/* Continuous engine for the test ride */
+let engine = null;
+export function startEngine(id) {
+  if (muted) return;
+  const ctx = ensureContext();
+  if (!ctx) return;
+  stopEngine(0.05);
+  const v = engineVoice(ctx, id, ctx.destination);
+  const wind = ctx.createBufferSource();
+  wind.buffer = getNoise(ctx);
+  wind.loop = true;
+  const wf = ctx.createBiquadFilter();
+  wf.type = 'bandpass';
+  wf.frequency.value = 500;
+  wf.Q.value = 0.5;
+  const wg = ctx.createGain();
+  wg.gain.value = 0;
+  wind.connect(wf).connect(wg).connect(ctx.destination);
+  v.src.start();
+  wind.start();
+  v.gain.gain.setTargetAtTime(0.26 * v.p.gain, ctx.currentTime, 0.12);
+  engine = { ctx, v, wind, wf, wg };
+}
+export function setEngine(rpm, throttle, speedShare) {
+  if (!engine) return;
+  const { ctx, v, wf, wg } = engine;
   const t = ctx.currentTime;
-  const master = ctx.createGain();
-  master.gain.setValueAtTime(0.28, t);
-  master.connect(ctx.destination);
-
-  const profiles = {
-    stock: {
-      baseFreq: 56, peakFreq: 132, endFreq: 52, dur: 1.05,
-      type1: 'triangle', type2: 'sine', detune: 3, lpFreq: 420,
-      pulseRate: 14, noiseLevel: 0.04, pops: 0
-    },
-    akrapovic: {
-      baseFreq: 48, peakFreq: 162, endFreq: 46, dur: 1.28,
-      type1: 'sawtooth', type2: 'square', detune: 7, lpFreq: 680,
-      pulseRate: 18, noiseLevel: 0.11, pops: 1
-    },
-    polini: {
-      baseFreq: 68, peakFreq: 245, endFreq: 62, dur: 1.18,
-      type1: 'sawtooth', type2: 'triangle', detune: 11, lpFreq: 1200,
-      pulseRate: 24, noiseLevel: 0.14, pops: 2
-    },
-    ti: {
-      baseFreq: 62, peakFreq: 278, endFreq: 58, dur: 1.38,
-      type1: 'sawtooth', type2: 'sawtooth', detune: 14, lpFreq: 1650,
-      pulseRate: 28, noiseLevel: 0.16, pops: 4
-    }
-  };
-
-  const p = profiles[exhaustId] || profiles.akrapovic;
-
-  // Dual engine oscillators
-  const osc1 = ctx.createOscillator();
-  const osc2 = ctx.createOscillator();
-  osc1.type = p.type1;
-  osc2.type = p.type2;
-  osc2.detune.setValueAtTime(p.detune, t);
-
-  const peakT = t + p.dur * 0.36;
-  const endT = t + p.dur;
-
-  for (const osc of [osc1, osc2]) {
-    osc.frequency.setValueAtTime(p.baseFreq, t);
-    osc.frequency.exponentialRampToValueAtTime(p.peakFreq, peakT);
-    osc.frequency.exponentialRampToValueAtTime(p.peakFreq * 0.78, peakT + 0.14);
-    osc.frequency.exponentialRampToValueAtTime(p.endFreq, endT);
-  }
-
-  // Single-cylinder chug modulation
-  const lfo = ctx.createOscillator();
-  const lfoGain = ctx.createGain();
-  lfo.type = 'sine';
-  lfo.frequency.setValueAtTime(p.pulseRate * 0.55, t);
-  lfo.frequency.linearRampToValueAtTime(p.pulseRate * 1.45, peakT);
-  lfo.frequency.linearRampToValueAtTime(p.pulseRate * 0.65, endT);
-  lfoGain.gain.setValueAtTime(0.32, t);
-
-  const oscGain = ctx.createGain();
-  oscGain.gain.setValueAtTime(0.001, t);
-  oscGain.gain.linearRampToValueAtTime(0.55, t + 0.08);
-  oscGain.gain.exponentialRampToValueAtTime(0.68, peakT);
-  oscGain.gain.exponentialRampToValueAtTime(0.001, endT);
-
-  const lp = ctx.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.setValueAtTime(p.lpFreq * 0.55, t);
-  lp.frequency.exponentialRampToValueAtTime(p.lpFreq * 1.45, peakT);
-  lp.frequency.exponentialRampToValueAtTime(p.lpFreq * 0.45, endT);
-  lp.Q.setValueAtTime(2.6, t);
-
-  // Air/exhaust rasp noise
-  const noise = ctx.createBufferSource();
-  noise.buffer = getNoiseBuffer(ctx);
-  noise.loop = true;
-  const nFilter = ctx.createBiquadFilter();
-  nFilter.type = 'bandpass';
-  nFilter.frequency.setValueAtTime(p.lpFreq * 0.85, t);
-  nFilter.frequency.exponentialRampToValueAtTime(p.lpFreq * 1.5, peakT);
-  nFilter.Q.setValueAtTime(1.1, t);
-  const nGain = ctx.createGain();
-  nGain.gain.setValueAtTime(0.001, t);
-  nGain.gain.linearRampToValueAtTime(p.noiseLevel, peakT);
-  nGain.gain.exponentialRampToValueAtTime(0.001, endT);
-
-  osc1.connect(lp);
-  osc2.connect(lp);
-  lp.connect(oscGain);
-  lfo.connect(lfoGain);
-  lfoGain.connect(oscGain.gain);
-  oscGain.connect(master);
-
-  noise.connect(nFilter);
-  nFilter.connect(nGain);
-  nGain.connect(master);
-
-  osc1.start(t);
-  osc2.start(t);
-  lfo.start(t);
-  noise.start(t);
-
-  const stopAt = endT + 0.08;
-  osc1.stop(stopAt);
-  osc2.stop(stopAt);
-  lfo.stop(stopAt);
-  noise.stop(stopAt);
-
-  // Decel crackle & backfire pops
-  if (p.pops > 0) {
-    const popStart = peakT + 0.14;
-    for (let i = 0; i < p.pops; i++) {
-      const when = popStart + i * (0.11 + Math.random() * 0.07);
-      playBackfirePop(
-        ctx,
-        master,
-        when,
-        exhaustId === 'ti' ? 190 + Math.random() * 240 : 120 + Math.random() * 90,
-        exhaustId === 'ti' ? 0.34 - i * 0.04 : 0.2
-      );
-    }
-  }
+  v.src.playbackRate.setTargetAtTime(0.75 + rpm * 4.1, t, 0.05);
+  v.lp.frequency.setTargetAtTime(v.p.low[0] + (v.p.low[1] - v.p.low[0]) * (rpm * 0.55 + throttle * 0.35), t, 0.07);
+  v.gain.gain.setTargetAtTime((0.24 + throttle * 0.16 + rpm * 0.08) * v.p.gain, t, 0.08);
+  wf.frequency.setTargetAtTime(380 + speedShare * 900, t, 0.2);
+  wg.gain.setTargetAtTime(speedShare * speedShare * 0.10, t, 0.2);
+}
+export function stopEngine(fade = 0.35) {
+  if (!engine) return;
+  const { ctx, v, wind, wg } = engine;
+  engine = null;
+  const t = ctx.currentTime;
+  v.gain.gain.setTargetAtTime(0, t, fade / 3);
+  wg.gain.setTargetAtTime(0, t, fade / 3);
+  v.src.stop(t + fade + 0.1);
+  wind.stop(t + fade + 0.1);
 }

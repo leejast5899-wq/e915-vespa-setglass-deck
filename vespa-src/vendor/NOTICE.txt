@@ -1,0 +1,5 @@
+Also bundled under the same MIT License terms:
+
+fflate, Copyright (c) 2023 Arjun Barrett
+qrcode-generator, Copyright (c) 2009 Kazuhiko Arase
+  (The word "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.)

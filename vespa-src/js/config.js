@@ -1,36 +1,53 @@
 // Single source of truth for Vespa Pride 3D options, pricing, presets, and URL codec.
 
+// Side-panel layout: wide windows, and phones held sideways. app.css uses the same query.
+export const SIDE_PANEL_MQ = '(min-width: 901px), (min-width: 640px) and (max-height: 540px)';
+
 export const CREATOR_CREDIT = 'Designed by 大傳 3B B3233508 徐子薇';
 export const APP_TITLE = 'Vespa Pride 3D 酷兒改裝工坊';
 
+// Lists are append-only: short share codes store the position of each option (see encodeStateToHash).
 export const MODELS = [
-  { id: 'sprint', label: 'Sprint 150 六角運動', short: 'Sprint 150', desc: '六角運動頭燈＋競技條紋' },
-  { id: 'primavera', label: 'Primavera 150 春天經典', short: 'Primavera 150', desc: '圓潤梨形尾＋復古圓頭燈' },
-  { id: 'gts', label: 'GTS 300 Super 旗艦', short: 'GTS 300', desc: '寬大車體＋側邊鯊魚鰓＋雙避震' },
-  { id: 'v946', label: 'Vespa 946 懸浮概念', short: 'Vespa 946', desc: '經典鏤空懸浮單人坐墊' },
-  { id: 'px', label: 'PX 150 老偉士手排鐵殼', short: 'PX 150', desc: '方正鐵殼雙側肚＋側掛備胎', wide: true }
+  { id: 'sprint', label: 'Sprint 150 六角運動', short: 'Sprint 150', desc: '六角頭燈，俐落車尾' },
+  { id: 'primavera', label: 'Primavera 150 春天經典', short: 'Primavera 150', desc: '圓燈，梨形大屁股' },
+  { id: 'gts', label: 'GTS 300 Super 旗艦', short: 'GTS 300', desc: '寬版車體，鯊魚鰓，雙避震' },
+  { id: 'v946', label: 'Vespa 946 懸浮概念', short: 'Vespa 946', desc: '單臂懸浮座，鏤空車尾' },
+  { id: 'px', label: 'PX 150 老偉士鐵殼', short: 'PX 150', desc: '方正鐵殼、小輪徑，腿盾內掛備胎', wide: true }
 ];
 
+// colors: gradient (fade). base + stripes: racing stripes. stage: studio backdrop. ink: text on that backdrop.
 export const LIVERIES = [
   {
     id: 'rainbow',
     label: '經典六色彩虹',
     short: '經典彩虹',
-    colors: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'],
-    css: 'linear-gradient(135deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982)'
+    colors: ['#e5232b', '#ff8a1f', '#ffd91a', '#12964b', '#2050c8', '#7a2a94'],
+    base: '#fffdf8',
+    stripes: ['#e5232b', '#ff8a1f', '#ffd91a', '#12964b', '#2050c8', '#7a2a94'],
+    stage: '#f5b8cf',
+    ink: '#3a1a5e',
+    css: 'linear-gradient(135deg,#e5232b,#ff8a1f,#ffd91a,#12964b,#2050c8,#7a2a94)'
   },
   {
     id: 'lesbian',
     label: '日落粉橘紫',
     short: '日落粉橘紫',
-    colors: ['#d52d00', '#ef7627', '#ff9a56', '#ffffff', '#d162a4', '#a30262'],
+    colors: ['#d52d00', '#f07a2c', '#ffa566', '#fff1e8', '#d968a8', '#a30262'],
+    base: '#9c1259',
+    stripes: ['#d52d00', '#ff7f30', '#ffb479', '#fff4ec', '#ee9ac6'],
+    stage: '#ffc99c',
+    ink: '#6e0c3f',
     css: 'linear-gradient(135deg,#d52d00,#ff9a56,#fff,#d162a4,#a30262)'
   },
   {
     id: 'bi',
     label: '粉紫藍霓虹',
     short: '粉紫藍',
-    colors: ['#d60270', '#d60270', '#9b4f96', '#0038a8', '#0038a8'],
+    colors: ['#e0107c', '#e0107c', '#9b4f96', '#1c3fc0', '#1c3fc0'],
+    base: '#2a2f9e',
+    stripes: ['#f01f86', '#f01f86', '#b06cc4', '#7f9bff', '#7f9bff'],
+    stage: '#cfc0f4',
+    ink: '#24206e',
     css: 'linear-gradient(135deg,#d60270,#9b4f96,#0038a8)'
   },
   {
@@ -38,6 +55,10 @@ export const LIVERIES = [
     label: '糖果粉藍白',
     short: '糖果粉藍白',
     colors: ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'],
+    base: '#7fd4f5',
+    stripes: ['#ffffff', '#f79db4', '#ffffff', '#f79db4', '#ffffff'],
+    stage: '#ffdce5',
+    ink: '#0f4f70',
     css: 'linear-gradient(135deg,#5bcefa,#f5a9b8,#ffffff)'
   },
   {
@@ -45,15 +66,30 @@ export const LIVERIES = [
     label: '極光變色龍',
     short: '極光變色龍',
     colors: ['#22d3ee', '#a855f7', '#ec4899', '#fde047', '#34d399'],
+    base: '#cfd3ea',
+    stripes: ['#19c3e0', '#9a4af0', '#ea3f95', '#fdd835', '#2cc48e'],
+    stage: '#bfece6',
+    ink: '#3f1f86',
+    iridescent: true,
     css: 'linear-gradient(135deg,#22d3ee,#c084fc,#f472b6,#fde047)'
   },
   {
     id: 'mint',
     label: '義式薄荷綠',
     short: '薄荷綠',
-    colors: ['#43b398', '#56c7ac', '#38a188'],
-    css: '#43b398'
+    colors: ['#2f9e84', '#5cc9ae', '#bfeedd'],
+    base: '#4bb99e',
+    stripes: ['#fff6e2', '#1f6f5d', '#fff6e2'],
+    stage: '#ffe09a',
+    ink: '#124c40',
+    css: '#4bb99e'
   }
+];
+
+export const GRAPHICS = [
+  { id: 'stripe', label: '賽車拉花', short: '拉花' },
+  { id: 'fade', label: '全車漸層', short: '漸層' },
+  { id: 'solid', label: '素色', short: '素色' }
 ];
 
 export const FINISHES = [
@@ -155,23 +191,58 @@ export const UNDERGLOWS = [
 ];
 
 export const SHOWROOMS = [
-  { id: 'studio', label: '潮流白棚', short: '潮流白棚', icon: 'studio', desc: '無縫白棚光線，細節與烤漆最清晰', light: true },
-  { id: 'ximen', label: '西門紅樓', short: '西門紅樓', icon: 'night', desc: '深邃夜幕搭配粉青霓虹燈柱', light: false },
-  { id: 'crosswalk', label: '彩虹斑馬線', short: '彩虹斑馬線', icon: 'pride', desc: '台北經典六色彩虹斑馬線展台', light: false },
-  { id: 'sunset', label: '日落海濱', short: '日落海濱', icon: 'sunset', desc: '暖金與暮紫漸層側逆光', light: false }
+  { id: 'studio', label: '彩色攝影棚', short: '彩色攝影棚', icon: 'studio', desc: '背景跟著塗裝換色', light: true },
+  { id: 'ximen', label: '西門霓虹', short: '西門霓虹', icon: 'night', desc: '直式招牌與濕地倒影', light: false },
+  { id: 'crosswalk', label: '彩虹斑馬線', short: '彩虹斑馬線', icon: 'pride', desc: '白天的六色路口', light: true },
+  { id: 'sunset', label: '日落海濱', short: '日落海濱', icon: 'sunset', desc: '夕陽剛好在海平面', light: false }
 ];
 
+// Camera positions are given in bike space, in metres.
 export const CAMERAS = [
-  { id: 'hero', label: '45° 全景', pos: [3.25, 1.62, 3.55], look: [0, 0.66, 0], alignBike: false },
-  { id: 'front', label: '車頭後鏡', pos: [2.15, 1.32, 1.48], look: [0.46, 1.0, 0], alignBike: true },
-  { id: 'brake', label: '卡鉗避震', pos: [1.34, 0.48, 1.12], look: [0.72, 0.34, 0.08], alignBike: true },
-  { id: 'rear', label: '車尾排氣', pos: [-2.55, 1.16, 1.98], look: [-0.46, 0.60, 0], alignBike: true },
-  { id: 'top', label: '俯視展台', pos: [0.48, 4.35, 2.25], look: [0, 0.48, 0], alignBike: false }
+  { id: 'hero', label: '全景', pos: [2.42, 1.36, 3.62], look: [-0.19, 0.68, 0], alignBike: false },
+  { id: 'front', label: '車頭', pos: [2.30, 1.30, 1.25], look: [0.40, 0.92, 0], alignBike: true },
+  { id: 'brake', label: '卡鉗', pos: [1.42, 0.46, 1.15], look: [0.72, 0.30, 0.10], alignBike: true },
+  { id: 'rear', label: '車尾', pos: [-2.45, 1.05, 1.95], look: [-0.62, 0.55, 0], alignBike: true },
+  { id: 'cockpit', label: '騎士視角', pos: [-0.72, 1.62, 0.02], look: [0.52, 0.98, 0], alignBike: true },
+  { id: 'top', label: '俯視', pos: [0.30, 4.6, 1.7], look: [-0.05, 0.45, 0], alignBike: false }
 ];
+
+// What can be tapped on the scooter: where its options live and where the camera goes to show it.
+// anchor: point the exploded-view label is tied to. explode: how far the part travels.
+export const PARTS = {
+  tail: { label: '車身', key: 'livery', list: 'LIVERIES', tab: 'model', sec: 'livery', cam: 'rear', anchor: [-0.80, 0.70, 0.06], explode: [-0.10, 0.16, 0] },
+  cowlR: { label: '側蓋塗裝', key: 'livery', list: 'LIVERIES', tab: 'model', sec: 'livery', cam: 'hero', anchor: [-0.45, 0.52, 0.24], explode: [0, 0.02, 0.52] },
+  cowlL: { label: '側蓋塗裝', key: 'livery', list: 'LIVERIES', tab: 'model', sec: 'livery', cam: 'hero', anchor: [-0.45, 0.52, -0.24], explode: [0, 0.02, -0.52] },
+  seat: { label: '坐墊', key: 'saddle', list: 'SADDLES', tab: 'model', sec: 'saddle', view: { pos: [-1.35, 1.55, 1.45], look: [-0.40, 0.76, 0] }, anchor: [-0.40, 0.81, 0], explode: [-0.02, 0.44, 0] },
+  shield: { label: '前貼紙', key: 'sticker', list: 'STICKERS', tab: 'exterior', sec: 'sticker', cam: 'front', anchor: [0.44, 0.80, 0.12], explode: [0.10, 0.10, 0] },
+  floor: { label: '底盤', key: 'underglow', list: 'UNDERGLOWS', tab: 'exterior', sec: 'light', cam: 'hero', anchor: [0.08, 0.22, 0.18], explode: [0, 0, 0] },
+  head: { label: '車頭', key: 'headlight', tab: 'exterior', sec: 'light', cam: 'front', anchor: [0.46, 1.03, 0.04], explode: [0.10, 0.34, 0] },
+  controls: { label: '拉桿握把', key: 'grip', list: 'GRIPS', tab: 'exterior', sec: 'grip', cam: 'cockpit', anchor: [0.31, 1.02, 0.31], explode: [0.10, 0.34, 0] },
+  mirrors: { label: '後照鏡', key: 'mirror', list: 'MIRRORS', tab: 'exterior', sec: 'mirror', cam: 'front', anchor: [0.32, 1.14, 0.36], explode: [0.02, 0.56, 0] },
+  windshield: { label: '風鏡', key: 'windshield', list: 'WINDSHIELDS', tab: 'exterior', sec: 'screen', cam: 'front', anchor: [0.42, 1.26, 0], explode: [0.34, 0.50, 0] },
+  fender: { label: '前土除', key: 'livery', list: 'LIVERIES', tab: 'model', sec: 'livery', cam: 'front', anchor: [0.80, 0.50, 0], explode: [0.30, 0.26, 0] },
+  wheelF: { label: '輪框', key: 'rim', list: 'RIMS', tab: 'chassis', sec: 'rim', cam: 'brake', anchor: [0.90, 0.30, 0.06], explode: [0.42, 0, 0] },
+  disc: { label: '碟盤', key: 'disc', list: 'DISCS', tab: 'chassis', sec: 'disc', cam: 'brake', anchor: [0.80, 0.26, 0.09], explode: [0.42, 0, 0.26] },
+  caliper: { label: '卡鉗', key: 'caliper', list: 'CALIPERS', tab: 'chassis', sec: 'caliper', cam: 'brake', anchor: [0.66, 0.19, 0.09], explode: [0.42, 0, 0.46] },
+  forkShock: { label: '前避震', key: 'shock', list: 'SHOCKS', tab: 'chassis', sec: 'shock', cam: 'brake', anchor: [0.66, 0.38, 0.13], explode: [0.20, 0.04, 0.30] },
+  wheelR: { label: '後輪', key: 'tire', list: 'TIRES', tab: 'chassis', sec: 'rim', cam: 'rear', anchor: [-0.66, 0.10, 0.05], explode: [-0.40, 0, 0] },
+  engine: { label: '後避震', key: 'shock', list: 'SHOCKS', tab: 'chassis', sec: 'shock', cam: 'rear', anchor: [-0.60, 0.25, 0], explode: [0, 0, 0] },
+  exhaust: { label: '排氣管', key: 'exhaust', list: 'EXHAUSTS', tab: 'chassis', sec: 'exhaust', view: { pos: [-1.95, 0.72, 1.75], look: [-0.80, 0.34, 0.12] }, anchor: [-0.86, 0.33, 0.24], explode: [-0.12, 0, 0.44] },
+  crashbar: { label: '保桿', key: 'crashbar', tab: 'exterior', sec: 'light', cam: 'hero', anchor: [-0.42, 0.43, 0.30], explode: [0, 0, 0] },
+  rack: { label: '後貨架', key: 'rack', list: 'RACKS', tab: 'exterior', sec: 'rack', cam: 'rear', anchor: [-0.96, 0.83, 0.1], explode: [-0.30, 0.42, 0] }
+};
+
+// Camera used when an option of this kind is changed, so the change is on screen.
+export const FOCUS = {
+  model: 'hero', livery: 'hero', graphic: 'hero', finish: 'hero', saddle: 'part:seat',
+  caliper: 'brake', disc: 'brake', shock: 'brake', exhaust: 'part:exhaust', rim: 'brake', tire: 'brake',
+  mirror: 'front', trim: 'hero', grip: 'cockpit', windshield: 'front', rack: 'rear', sticker: 'front', underglow: 'hero', showroom: 'hero'
+};
 
 export const DEFAULT_STATE = {
   model: 'sprint',
   livery: 'rainbow',
+  graphic: 'stripe',
   finish: 'gloss',
   saddle: '#8b4e2b',
   caliper: 'brembo_red',
@@ -196,6 +267,7 @@ export const DEFAULT_STATE = {
 export const STOCK_STATE = {
   model: 'primavera',
   livery: 'mint',
+  graphic: 'solid',
   finish: 'gloss',
   saddle: '#8b4e2b',
   caliper: 'stock',
@@ -220,12 +292,13 @@ export const STOCK_STATE = {
 export const CURATED_PRESETS = [
   {
     id: 'preset-sprint-ximen',
-    name: '西門霓虹頂規 Sprint',
-    tag: '街頭滿配',
+    name: '西門霓虹滿配 Sprint',
+    tag: '夜店風',
     state: {
       ...DEFAULT_STATE,
       model: 'sprint',
       livery: 'holo',
+      graphic: 'fade',
       finish: 'pearl',
       saddle: '#1a1d24',
       caliper: 'cnc_rainbow',
@@ -244,17 +317,18 @@ export const CURATED_PRESETS = [
       headlight: true,
       underglow: 'rainbow',
       showroom: 'ximen',
-      plate: 'XIMEN-69'
+      plate: 'XIMEN-88'
     }
   },
   {
     id: 'preset-px-mint',
     name: '復古薄荷手排 PX 150',
-    tag: '老味經典',
+    tag: '老派',
     state: {
       ...DEFAULT_STATE,
       model: 'px',
       livery: 'mint',
+      graphic: 'stripe',
       finish: 'gloss',
       saddle: '#8b4e2b',
       caliper: 'brembo_gold',
@@ -278,12 +352,13 @@ export const CURATED_PRESETS = [
   },
   {
     id: 'preset-946-studio',
-    name: '白棚懸浮競技 Vespa 946',
-    tag: '極簡概念',
+    name: '懸浮糖果 Vespa 946',
+    tag: '甜的',
     state: {
       ...DEFAULT_STATE,
       model: 'v946',
       livery: 'trans',
+      graphic: 'stripe',
       finish: 'pearl',
       saddle: '#ede0cf',
       caliper: 'brembo_red',
@@ -304,8 +379,39 @@ export const CURATED_PRESETS = [
       showroom: 'studio',
       plate: '946-LOVE'
     }
+  },
+  {
+    id: 'preset-gts-sunset',
+    name: '日落長途 GTS 300',
+    tag: '環島',
+    state: {
+      ...DEFAULT_STATE,
+      model: 'gts',
+      livery: 'lesbian',
+      graphic: 'stripe',
+      finish: 'pearl',
+      saddle: '#ede0cf',
+      caliper: 'brembo_gold',
+      disc: 'drilled',
+      shock: 'ohlins',
+      exhaust: 'ti',
+      rim: 'silver',
+      tire: 'white',
+      mirror: 'round_chrome',
+      trim: 'chrome',
+      grip: 'stock',
+      windshield: 'tall',
+      rack: 'case',
+      sticker: 'RIDE FREE',
+      crashbar: true,
+      headlight: true,
+      underglow: 'off',
+      showroom: 'sunset',
+      plate: 'ROAD-300'
+    }
   }
 ];
+
 
 export const findById = (list, id) => list.find((item) => item.id === id) || list[0];
 
@@ -324,6 +430,7 @@ export function sanitizeState(raw) {
   return {
     model: pick(MODELS, raw.model, DEFAULT_STATE.model),
     livery: pick(LIVERIES, raw.livery, DEFAULT_STATE.livery),
+    graphic: pick(GRAPHICS, raw.graphic, DEFAULT_STATE.graphic),
     finish: pick(FINISHES, raw.finish, DEFAULT_STATE.finish),
     saddle: pick(SADDLES, raw.saddle, DEFAULT_STATE.saddle),
     caliper: pick(CALIPERS, raw.caliper, DEFAULT_STATE.caliper),
@@ -383,6 +490,7 @@ export function buildRandomState(prev = DEFAULT_STATE) {
     ...prev,
     model: randPick(MODELS, prev.model),
     livery: randPick(LIVERIES, prev.livery),
+    graphic: randPick(GRAPHICS),
     finish: randPick(FINISHES),
     saddle: randPick(SADDLES),
     caliper: randPick(CALIPERS),
@@ -413,31 +521,47 @@ const URL_KEYS = [
   ['sr', 'showroom'], ['p', 'plate']
 ];
 
+// Short share code: one base-36 digit per option plus the plate, so the link fits in a small QR code.
+const CODE_VERSION = '2';
+const CODE_FIELDS = [
+  ['model', MODELS], ['livery', LIVERIES], ['graphic', GRAPHICS], ['finish', FINISHES], ['saddle', SADDLES],
+  ['caliper', CALIPERS], ['disc', DISCS], ['shock', SHOCKS], ['exhaust', EXHAUSTS], ['rim', RIMS], ['tire', TIRES],
+  ['mirror', MIRRORS], ['trim', TRIMS], ['grip', GRIPS], ['windshield', WINDSHIELDS], ['rack', RACKS],
+  ['sticker', STICKERS], ['underglow', UNDERGLOWS], ['showroom', SHOWROOMS]
+];
+
 export function encodeStateToHash(state) {
-  const params = new URLSearchParams();
-  for (const [shortKey, prop] of URL_KEYS) {
-    const val = state[prop];
-    params.set(shortKey, typeof val === 'boolean' ? (val ? '1' : '0') : String(val));
-  }
-  return '#b=' + encodeURIComponent(params.toString());
+  const digits = CODE_FIELDS.map(([key, list]) => Math.max(0, list.findIndex((x) => x.id === state[key])).toString(36)).join('');
+  const flags = ((state.crashbar ? 1 : 0) + (state.headlight ? 2 : 0)).toString(36);
+  return `#c=${CODE_VERSION}${digits}${flags}.${encodeURIComponent(state.plate)}`;
 }
 
+function decodeShortCode(hash) {
+  const match = hash.match(/[#&]c=2([0-9a-z]+)\.([^&]*)/);
+  if (!match || match[1].length !== CODE_FIELDS.length + 1) return null;
+  const raw = {};
+  CODE_FIELDS.forEach(([key, list], i) => { raw[key] = list[parseInt(match[1][i], 36)]?.id; });
+  const flags = parseInt(match[1][CODE_FIELDS.length], 36);
+  raw.crashbar = Boolean(flags & 1);
+  raw.headlight = Boolean(flags & 2);
+  raw.plate = decodeURIComponent(match[2]);
+  return sanitizeState(raw);
+}
+
+// Links shared from the first version of the app (#b=...) keep working. They predate the paint
+// graphic option, so they open as the full gradient they were saved with.
 export function decodeStateFromHash(hash) {
-  if (!hash || !hash.includes('b=')) return null;
+  if (!hash) return null;
   try {
+    if (/[#&]c=2/.test(hash)) return decodeShortCode(hash);
     const match = hash.match(/[#&]b=([^&]+)/);
     if (!match) return null;
-    const decoded = decodeURIComponent(match[1]);
-    const params = new URLSearchParams(decoded);
-    const raw = {};
+    const params = new URLSearchParams(decodeURIComponent(match[1]));
+    const raw = { graphic: 'fade' };
     for (const [shortKey, prop] of URL_KEYS) {
       if (!params.has(shortKey)) continue;
       const v = params.get(shortKey);
-      if (prop === 'crashbar' || prop === 'headlight') {
-        raw[prop] = v === '1' || v === 'true';
-      } else {
-        raw[prop] = v;
-      }
+      raw[prop] = prop === 'crashbar' || prop === 'headlight' ? v === '1' || v === 'true' : v;
     }
     return sanitizeState(raw);
   } catch {

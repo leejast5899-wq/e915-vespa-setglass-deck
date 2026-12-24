@@ -1,12 +1,12 @@
-// Three-detent draggable glass bottom sheet controller for mobile portrait viewports.
+// Three-detent draggable bottom sheet for phones and tablets held upright.
 
-const DESKTOP_MQ = '(min-width: 901px)';
+import { SIDE_PANEL_MQ } from './config.js';
 
 // onHeightChange(px, mode): mode is 'instant' (already there), 'drag' (following a finger) or
 // 'animated' (travelling there with the CSS height transition).
 export function createBottomSheet(sheetEl, handleEl, options = {}) {
   const onHeightChange = options.onHeightChange || (() => {});
-  const desktopQuery = window.matchMedia(DESKTOP_MQ);
+  const desktopQuery = window.matchMedia(SIDE_PANEL_MQ);
   let detent = options.initialDetent || 'half';
   let currentHeight = 0;
   let dragging = false;

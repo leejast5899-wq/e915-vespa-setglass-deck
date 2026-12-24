@@ -16,6 +16,12 @@ export class VespaOrbitController {
     this.damping = options.damping ?? 9.5;
     this.onInteractStart = options.onInteractStart || (() => {});
     this.onDoubleTap = options.onDoubleTap || (() => {});
+    // A short press without movement. Reported after the double-tap window, so the two never clash.
+    this.onTap = options.onTap || (() => {});
+    this.enabled = true;
+    this.tapTimer = 0;
+    this.pressAt = 0;
+    this.pressMoved = 0;
     // Called whenever input moves a goal, so a render-on-demand loop can wake up.
     this.onChange = options.onChange || (() => {});
 
@@ -61,7 +67,7 @@ export class VespaOrbitController {
   }
 
   _handlePointerDown(e) {
-    if (e.button === 1) return;
+    if (e.button === 1 || !this.enabled) return;
     this._interruptFlight();
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button });
     try {
@@ -77,14 +83,19 @@ export class VespaOrbitController {
       const dy = e.clientY - this.lastTapPos.y;
       if (now - this.lastTapTime < 290 && Math.hypot(dx, dy) < 28 && e.button === 0) {
         this.lastTapTime = 0;
+        this.pressMoved = 99;
+        clearTimeout(this.tapTimer);
         this.onDoubleTap();
       } else {
         this.lastTapTime = now;
         this.lastTapPos = { x: e.clientX, y: e.clientY };
+        this.pressAt = now;
+        this.pressMoved = 0;
       }
       this.dragging = true;
       this.onInteractStart();
     } else if (this.pointers.size === 2) {
+      this.pressMoved = 99;
       const [a, b] = Array.from(this.pointers.values());
       this.lastPinchDist = Math.hypot(b.x - a.x, b.y - a.y);
       this.lastMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -112,6 +123,7 @@ export class VespaOrbitController {
     const dy = e.clientY - prev.y;
     prev.x = e.clientX;
     prev.y = e.clientY;
+    this.pressMoved += Math.abs(dx) + Math.abs(dy);
 
     if (this.pointers.size === 1) {
       const isPan = prev.button === 2 || e.shiftKey;
@@ -151,11 +163,17 @@ export class VespaOrbitController {
     if (!this.pointers.delete(e.pointerId)) return;
     if (this.pointers.size < 2) this.lastPinchDist = 0;
     if (this.pointers.size === 0) this.dragging = false;
+    if (e.type === 'pointerup' && this.pressMoved < 9 && performance.now() - this.pressAt < 350) {
+      const { clientX, clientY } = e;
+      clearTimeout(this.tapTimer);
+      this.tapTimer = setTimeout(() => this.onTap(clientX, clientY), 230);
+    }
     this.onChange();
   }
 
   _handleWheel(e) {
     if (e.cancelable) e.preventDefault();
+    if (!this.enabled) return;
     this._interruptFlight();
     const factor = Math.exp(e.deltaY * 0.0012);
     this.sphericalGoal.radius = clamp(
@@ -191,6 +209,24 @@ export class VespaOrbitController {
       this._apply();
     }
     this.onChange();
+  }
+
+  goalOffset() {
+    this._offset.setFromSpherical(this.sphericalGoal);
+    return [this._offset.x, this._offset.y, this._offset.z];
+  }
+
+  targetToVector(out) { return out.copy(this.target); }
+
+  // Takes over from wherever something else left the camera.
+  syncFromCamera() {
+    this.camera.getWorldDirection(this._offset);
+    const reach = Math.max(1, this.camera.position.length() * 0.8);
+    this.target.copy(this.camera.position).addScaledVector(this._offset, reach);
+    this.targetGoal.copy(this.target);
+    this.spherical.setFromVector3(this._offset.multiplyScalar(-reach));
+    this.sphericalGoal.copy(this.spherical);
+    this.atRest = false;
   }
 
   _apply() {

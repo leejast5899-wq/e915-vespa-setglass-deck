@@ -121,17 +121,21 @@ try {
     `--outfile=${bundleTmp}`
   ]);
   const threeRevision = (readFileSync(join(SRC, 'vendor/three/three.core.js'), 'utf8').match(/REVISION = '(\d+)'/) || [])[1] || '?';
-  const banner = `/*! Vespa Pride 3D | bundles three.js r${threeRevision} (c) 2010-2025 three.js authors, MIT License: see three.LICENSE.txt next to this file */\n`;
+  const banner = `/*! Vespa Pride 3D | bundles three.js r${threeRevision} (c) 2010-2025 three.js authors, fflate (c) Arjun Barrett, qrcode-generator (c) Kazuhiko Arase, MIT License: see three.LICENSE.txt next to this file */\n`;
   const bundle = banner + readFileSync(bundleTmp, 'utf8');
   const bundleName = `app.${sha(bundle, 10)}.js`;
 
   // 2. CSS: minified and inlined (one request less, no render-blocking round trip).
-  const css = runEsbuild(esbuild, [
+  let css = runEsbuild(esbuild, [
     'vespa-src/styles/app.css',
     `--target=${TARGET}`,
     ...(dev ? [] : ['--minify'])
   ]).trim();
   if (/<\/style/i.test(css)) throw new Error('stylesheet contains </style');
+  // The display face is a small Latin subset, inlined so titles and canvas textures never wait for it.
+  const font = readFileSync(join(SRC, 'fonts/shrikhand-subset.woff2')).toString('base64');
+  if (!css.includes('__FONT_DISPLAY__')) throw new Error('stylesheet has no __FONT_DISPLAY__ placeholder');
+  css = css.replace('__FONT_DISPLAY__', `data:font/woff2;base64,${font}`);
 
   // 3. HTML: fill the template. Option grids and default texts come from the same config.js the app uses.
   const templates = await import(pathToFileURL(join(SRC, 'js/ui-templates.js')).href);
@@ -188,7 +192,8 @@ try {
   mkdirSync(join(outDir, 'assets'), { recursive: true });
   mkdirSync(join(outDir, 'icons'), { recursive: true });
   writeFileSync(join(outDir, 'assets', bundleName), bundle);
-  copyFileSync(join(SRC, 'vendor/three/LICENSE'), join(outDir, 'assets', 'three.LICENSE.txt'));
+  writeFileSync(join(outDir, 'assets', 'three.LICENSE.txt'), `${readFileSync(join(SRC, 'vendor/three/LICENSE'), 'utf8').trimEnd()}\n\n${readFileSync(join(SRC, 'vendor/NOTICE.txt'), 'utf8')}`);
+  copyFileSync(join(SRC, 'fonts/Shrikhand-OFL.txt'), join(outDir, 'assets', 'Shrikhand-OFL.txt'));
   writeFileSync(join(outDir, 'index.html'), html);
   writeFileSync(join(outDir, 'sw.js'), sw);
   writeFileSync(join(outDir, 'manifest.webmanifest'), manifest);

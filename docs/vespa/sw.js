@@ -9,14 +9,14 @@
 //   from cache and refreshed in the background.
 // - Only caches created by this app are ever deleted; other projects on the same origin are left alone.
 
-const BUILD_ID = "deed858fed4c";
+const BUILD_ID = "049820a0754d";
 const CACHE_PREFIX = 'vespa-pride-3d-';
 const CACHE_NAME = CACHE_PREFIX + BUILD_ID;
 const SHELL_URL = './index.html';
 // Fetched fresh from the network at install time.
 const PRECACHE_FRESH = ["./index.html","./manifest.webmanifest","./icons/icon.svg"];
 // File names carry a content hash, so a copy from the HTTP cache is always the right one.
-const PRECACHE_HASHED = ["./assets/app.52f5ea42eb.js"];
+const PRECACHE_HASHED = ["./assets/app.1493c3d0f2.js"];
 
 const SCOPE_PATH = new URL('./', self.location.href).pathname;
 
