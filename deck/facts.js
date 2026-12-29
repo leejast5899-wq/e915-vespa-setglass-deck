@@ -36,6 +36,12 @@ export const FACTS = {
     source: 'SetGlass Day 1 實機數據',
     verified: true,
   },
+  'S-03': {
+    claim: 'SetGlass 第五分頁內嵌「204 教室 3D 打光與機位預演」：實景測繪 7.64×7.725×2.775m，WebGL2＋Web Worker 光能傳遞，支援 8 盞燈具、假色曝光、單點測光與鏡位卡 JPG 下載。',
+    short: '204 教室 3D 打光機位預演',
+    source: 'docs/setglass/previs/index.html 實測規格',
+    verified: true,
+  },
   'P-01': {
     claim: 'Chrome 1080p 本機基準維持 60 fps（中位幀耗時約 6 ms）；Vespa 實機 GLB 由 12.88 MB 最佳化至 1.85 MB；PWA 首載 168.3 KB gzip。',
     short: 'Chrome 1080p 實測數據',

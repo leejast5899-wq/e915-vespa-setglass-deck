@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>教室打光與機位預演</title>
+<meta name="claude:search" content="可在手機與電腦瀏覽器操作的 3D 教室場景，用來預演打光和攝影機位。可以換鏡頭焦段、畫幅與曝光，拖曳燈具、人物和桌椅，調整窗光與日光燈，並存下鏡位卡。畫面是深綠黑板配粉筆線條的平面圖。也可稱為 previs、虛擬勘景、燈光圖工具。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+/* 設計：黑板。面板是黑板綠，平面圖用粉筆線畫；黃＝燈、藍＝攝影機、粉紅＝人物。畫面四周保持中性黑，不影響看色溫。 */
+:root{color-scheme:dark;--bd:#1f3d34;--bd2:#17302a;--bd3:#2c5146;--ck:#f3f1e8;--dm:#b3c6bc;--ln:rgba(243,241,232,.2);--ye:#f3d65f;--bl:#93cfe9;--pk:#f4a199;--wd:#a97f4f;--ink:#16261f;--n:"Barlow Semi Condensed","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0d100f;overscroll-behavior:none}
+body{color:var(--ck);font:16px/1.5 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ye);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+</head>
+<body>
+<style>
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+#stage{position:relative;overflow:hidden;background:#0d100f;height:calc(min(66vw,46dvh) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);touch-action:none;user-select:none;-webkit-user-select:none}
+#gl{position:absolute;left:0;right:0;bottom:0;top:env(safe-area-inset-top,0px);width:100%;display:block;touch-action:none;cursor:grab}
+#frame{position:absolute;pointer-events:none;box-shadow:0 0 0 9999px rgba(9,11,10,.62);outline:1.5px solid rgba(243,241,232,.75)}
+#ref{position:absolute;transform:translateY(-50%);pointer-events:none}
+#frame.g::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 33.2%,rgba(243,241,232,.45) 33.2% 33.45%,transparent 33.45% 66.5%,rgba(243,241,232,.45) 66.5% 66.75%,transparent 66.75%),linear-gradient(0deg,transparent 33.2%,rgba(243,241,232,.45) 33.2% 33.6%,transparent 33.6% 66.4%,rgba(243,241,232,.45) 66.4% 66.8%,transparent 66.8%)}
+#top{position:absolute;left:max(8px,env(safe-area-inset-left,0px));right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:6px;align-items:flex-start;pointer-events:none}
+#top>*{pointer-events:auto}#top i{flex:1;pointer-events:none}
+.pill{display:flex;background:rgba(13,18,16,.74);border-radius:11px;padding:3px;gap:2px}
+.pill button{border:0;background:none;border-radius:9px;min-height:38px;min-width:44px;padding:0 10px;font-size:14px;color:var(--ck);cursor:pointer;white-space:nowrap}
+.pill button[aria-pressed=true]{background:var(--ck);color:var(--ink);font-weight:600}
+#hud{position:absolute;left:max(10px,env(safe-area-inset-left,0px));right:10px;bottom:8px;display:flex;justify-content:space-between;gap:10px;font:500 14px/1.3 var(--n);text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6);pointer-events:none}
+#hud b{font-weight:600;font-size:17px}#hud span:last-child{text-align:right}
+#fc{position:absolute;left:50%;transform:translateX(-50%);bottom:52px;display:flex;font-size:13px;border-radius:7px;overflow:hidden;pointer-events:none;white-space:nowrap}
+#fc span{padding:3px 8px;color:#111}
+#lux{position:absolute;transform:translate(-50%,-100%);background:var(--ck);color:var(--ink);border-radius:9px;padding:5px 10px;font:600 14px/1.35 var(--n);pointer-events:none;white-space:nowrap;margin-top:-14px}
+#lux::after{content:"";position:absolute;left:50%;bottom:-15px;width:10px;height:10px;margin-left:-6px;border:2.5px solid var(--ck);border-radius:50%}
+#msg{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);background:rgba(13,18,16,.88);padding:8px 14px;border-radius:10px;font-size:14px;max-width:calc(100% - 24px);text-align:center;pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:12px;justify-items:center;background:#0d100f;text-align:center;padding:20px}
+#load h1{margin:0;font-size:24px;line-height:1.25}#load p{margin:0;color:var(--dm);font-size:15px}
+#load div{width:220px;height:5px;border-radius:3px;background:rgba(243,241,232,.18);overflow:hidden}#load div i{display:block;height:100%;width:4%;background:var(--ye);transition:width .25s}
+#panel{display:flex;flex-direction:column;background:var(--bd);border-top:6px solid var(--wd);min-height:0}
+#tabs{display:flex;background:var(--bd2);flex:none}
+#tabs button{flex:1;border:0;background:none;min-height:48px;font-size:15px;color:var(--dm);cursor:pointer;border-bottom:3px solid transparent;padding:0 2px;white-space:nowrap}
+#tabs button[aria-selected=true]{color:var(--ck);font-weight:600;border-color:var(--ye)}
+#body{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+#planbox{position:relative;border-bottom:1px solid var(--ln)}
+#plan{display:block;width:100%;height:calc(clamp(230px,74vw,340px) + 44px);touch-action:none;cursor:default}
+#planbar{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+#planbar button,.mini{border:0;border-radius:9px;background:rgba(13,30,25,.82);min-height:38px;min-width:40px;padding:0 11px;font-size:14px;cursor:pointer}
+#planbar button[aria-pressed=true]{background:var(--ye);color:var(--ink);font-weight:600}
+#planbar button:disabled{opacity:.4}
+#planbox.c{height:54px;background:var(--bd2)}#planbox.c #plan{visibility:hidden;position:absolute;pointer-events:none}
+.pane{padding:14px 16px 0}
+.pane h2{font-size:16px;line-height:1.3;margin:18px 0 8px;font-weight:600}.pane h2:first-child{margin-top:0}
+.pane p{margin:6px 0 10px;color:var(--dm);font-size:14px;line-height:1.55}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.row.x{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}.row.x::-webkit-scrollbar{display:none}.row.x>*{flex:none}
+.b{border:0;border-radius:10px;white-space:nowrap;flex:none;background:var(--bd3);min-height:44px;padding:0 14px;font-size:15px;cursor:pointer;text-align:center}
+.b.num{font:600 17px/1 var(--n);min-width:46px;padding:0 10px}
+.b[aria-pressed=true],.b.go{background:var(--ye);color:var(--ink);font-weight:600}
+.b.ca[aria-pressed=true]{background:var(--bl)}.b.pe[aria-pressed=true]{background:var(--pk)}
+.b.de{background:none;box-shadow:inset 0 0 0 1.5px var(--ln)}
+.b:disabled{opacity:.45;cursor:default}
+.b small{display:block;font-size:13px;line-height:1.2;opacity:.8;font-weight:400}
+.sl{display:grid;grid-template-columns:5.4em minmax(0,1fr) 5.2em;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.sl output{font:600 16px/1.2 var(--n);text-align:right;white-space:nowrap}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:var(--tr,rgba(243,241,232,.32))}
+input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:var(--tr,rgba(243,241,232,.32))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9.5px;border-radius:50%;background:var(--ck);border:0;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--ck);border:0}
+.sel{display:grid;grid-template-columns:5.4em minmax(0,1fr);align-items:center;gap:10px;min-height:48px;font-size:15px}
+select,input[type=text]{width:100%;min-height:44px;border-radius:10px;border:0;background:var(--bd3);padding:0 12px;font-size:16px}
+.it{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--ln)}
+.it>button:first-child{flex:1;text-align:left;border:0;background:none;min-height:50px;padding:0;font-size:16px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.it.on>button:first-child{font-weight:600}.it.on{background:linear-gradient(90deg,rgba(243,241,232,.1),transparent);margin-inline:-16px;padding-inline:16px}
+.it em{font:500 15px/1.2 var(--n);color:var(--dm);margin-left:auto;white-space:nowrap}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px var(--ck)}
+.sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:rgba(243,241,232,.24);position:relative;margin:0;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--ck);transition:transform .15s}
+.sw:checked{background:var(--ye)}.sw:checked::after{transform:translateX(20px);background:var(--ink)}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-size:15px;border-bottom:1px solid var(--ln)}
+.box{background:var(--bd2);border-radius:14px;padding:10px 14px 12px;margin:12px 0}
+.box h2{margin:4px 0 6px}
+#card{position:absolute;inset:0;background:rgba(9,12,11,.94);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);z-index:5}
+#card img{max-width:100%;max-height:100%;margin:auto;border-radius:6px;-webkit-touch-callout:default}
+#card div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+claude-share{--claude-color:var(--ck);--claude-background:var(--bd3);--claude-radius:10px;--claude-height:44px}
+@media (min-width:860px),(orientation:landscape) and (min-width:600px) and (max-height:560px){
+ #app{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(320px,33vw,430px)}
+ #stage{height:100%}
+ #panel{border-top:0;border-left:7px solid var(--wd)}
+ #plan{height:calc(clamp(180px,24vw,320px) + 46px)}
+}
+</style>
+<div id="app">
+ <section id="stage" aria-label="3D 畫面">
+  <canvas id="gl" tabindex="0" aria-label="3D 場景畫面，可拖曳改變視角"></canvas>
+  <img id="ref" alt="" hidden>
+  <div id="frame"></div>
+  <div id="fc" hidden></div><div id="lux" hidden></div>
+  <div id="hud"><span id="hudL"></span><span id="hudR"></span></div>
+  <div id="top">
+   <div class="pill" role="group" aria-label="觀看方式"><button id="vCam" aria-pressed="true">鏡頭</button><button id="vFree" aria-pressed="false">自由</button></div><i></i>
+   <div class="pill"><button id="bFc" aria-pressed="false">假色</button><button id="bLux" aria-pressed="false">測光</button><button id="bCard">存圖</button></div>
+  </div>
+  <div id="msg" hidden></div>
+  <div id="load"><h1>教室打光與機位預演</h1><p id="loadT">載入 3D 場景…</p><div><i id="loadB"></i></div></div>
+ </section>
+ <section id="panel" aria-label="控制面板">
+  <nav id="tabs" role="tablist"></nav>
+  <div id="body">
+   <div id="planbox"><canvas id="plan" aria-label="平面圖，可拖曳攝影機、燈具與人物"></canvas>
+    <div id="planbar"><button id="bPlan" aria-expanded="true">收起</button><button id="bLock" aria-pressed="false">搬桌椅</button><button id="bUndo" aria-label="復原">復原</button><button id="bRedo" aria-label="重做">重做</button></div></div>
+   <div id="pane" class="pane"></div>
+  </div>
+ </section>
+</div>
+<div id="card" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.min.js"></script>
+<script>
+{
+/* ===== 1. 幾何建構：所有東西都是「面片」，每片在光照圖裡有自己的一格 ===== */
+const PI = Math.PI, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
+const rad = d => d * PI / 180, deg = r => r * 180 / PI, smooth = t => t * t * (3 - 2 * t);
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+class Builder {
+  constructor() {
+    this.m = { p: [], n: [], c: [], a: [], uv: [], r: [], i: [] };   // 畫面用網格
+    this.l = { p: [], n: [], uv: [], r: [], i: [] };                 // 光照圖用網格（往外多一格，避免接縫）
+    this.rects = []; this.quads = []; this.objs = []; this.o = null;
+  }
+  begin(id, o = {}) {
+    this.o = { id, x: 0, y: 0, z: 0, ry: 0, on: true, ...o, mv: [this.m.p.length / 3, 0], lv: [this.l.p.length / 3, 0], q: [this.quads.length, 0] };
+    this.objs.push(this.o); return this.o;
+  }
+  end() { const o = this.o; o.mv[1] = this.m.p.length / 3; o.lv[1] = this.l.p.length / 3; o.q[1] = this.quads.length; this.o = null; return o; }
+
+  /* f(u,v) → [位置, 法線]；lu、lv 是實際長寬（公尺），d 是一格光照圖代表幾公尺 */
+  surf(nu, nv, f, lu, lv, m, d) {
+    d = d || m.d || .05;
+    const w = Math.max(1, Math.round(lu / d)), h = Math.max(1, Math.round(lv / d)), r = this.rects.push({ w: w + 2, h: h + 2 }) - 1;
+    for (const ext of [0, 1]) {
+      const M = ext ? this.l : this.m, b = M.p.length / 3;
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+        const s = i / nu, t = j / nv, q = f(ext ? mix(-1 / w, 1 + 1 / w, s) : s, ext ? mix(-1 / h, 1 + 1 / h, t) : t);
+        M.p.push(q[0], q[1], q[2]); M.n.push(q[3], q[4], q[5]); M.r.push(r);
+        M.uv.push(ext ? s * (w + 2) : 1 + s * w, ext ? t * (h + 2) : 1 + t * h);
+        if (!ext) { M.c.push(m.c[0], m.c[1], m.c[2]); M.a.push(m.p || 0, m.r === undefined ? .8 : m.r, m.f || 0, m.e || 0); }
+      }
+      const a = f(.5, .5), e = .01, pu = sub(f(.5 + e, .5), a), pv = sub(f(.5, .5 + e), a), flip = dot(cross(pu, pv), [a[3], a[4], a[5]]) < 0, W = nu + 1;
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+        const k = b + j * W + i;
+        if (flip) M.i.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); else M.i.push(k, k + 1, k + W, k + 1, k + W + 1, k + W);
+      }
+    }
+  }
+  /* 平行四邊形：原點 o、兩邊 u v，法線 = u×v */
+  quad(o, u, v, m, k = {}) {
+    const n = unit(cross(u, v)), lu = len(u), lv = len(v);
+    this.surf(1, 1, (s, t) => [o[0] + u[0] * s + v[0] * t, o[1] + u[1] * s + v[1] * t, o[2] + u[2] * s + v[2] * t, n[0], n[1], n[2]], lu, lv, m, k.d);
+    if (k.gi || (k.gi === undefined && lu * lv > .18)) this.quads.push({ o, u, v, c: m.gc || m.c, e: m.e || 0 });
+  }
+  /* 軸向方盒：a、b 是對角；skip 可省略看不到的面（x X y Y z Z，大寫是正向）；xf 是額外變形 */
+  box(a, b, m, k = {}) {
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), z0 = Math.min(a[2], b[2]), z1 = Math.max(a[2], b[2]);
+    const X = x1 - x0, Y = y1 - y0, Z = z1 - z0, s = k.skip || '';
+    const F = [['X', [x1, y0, z1], [0, 0, -Z], [0, Y, 0]], ['x', [x0, y0, z0], [0, 0, Z], [0, Y, 0]], ['Y', [x0, y1, z1], [X, 0, 0], [0, 0, -Z]],
+      ['y', [x0, y0, z0], [X, 0, 0], [0, 0, Z]], ['Z', [x0, y0, z1], [X, 0, 0], [0, Y, 0]], ['z', [x1, y0, z0], [-X, 0, 0], [0, Y, 0]]];
+    for (const [id, o, u, v] of F) {
+      if (s.includes(id)) continue;
+      const mm = k['m' + id] || m;
+      if (k.xf) { const p = k.xf(o); this.quad(p, sub(k.xf(add(o, u)), p), sub(k.xf(add(o, v)), p), mm, k); } else this.quad(o, u, v, mm, k);
+    }
+  }
+  /* 兩點之間的方棍 */
+  bar(p, q, w, h, m, k = {}) {
+    const d = sub(q, p), L = len(d), z = unit(d), x = unit(Math.abs(z[1]) > .95 ? cross([0, 0, 1], z) : cross([0, 1, 0], z)), y = cross(z, x);
+    this.box([-w / 2, -h / 2, 0], [w / 2, h / 2, L], m, { ...k, xf: a => [p[0] + x[0] * a[0] + y[0] * a[1] + z[0] * a[2], p[1] + x[1] * a[0] + y[1] * a[1] + z[1] * a[2], p[2] + x[2] * a[0] + y[2] * a[1] + z[2] * a[2]] });
+  }
+  /* 只給位置的曲面，自動算法線 */
+  skin(nu, nv, f, lu, lv, m, d, out = 1) {
+    const g = (u, v) => {
+      const e = .004, w = clamp(v, .012, .988), p = f(u, v), a = sub(f(u + e, w), f(u - e, w)), b = sub(f(u, w + e), f(u, w - e)), n = unit(mul(cross(a, b), out));
+      return [p[0], p[1], p[2], n[0], n[1], n[2]];
+    };
+    this.surf(nu, nv, g, lu, lv, m, d);
+  }
+  /* 兩端半球的錐形膠囊：四肢、脖子、燈管 */
+  limb(a, b, ra, rb, m, nu = 10, nv = 8, d = .03) {
+    const ax = unit(sub(b, a)), L = len(sub(b, a)), x = unit(Math.abs(ax[1]) > .9 ? cross([0, 0, 1], ax) : cross([0, 1, 0], ax)), y = cross(ax, x), k = Math.min(.42, 3 / nv);
+    this.skin(nu, nv, (u, v) => {
+      const t = clamp(v, .004, .996); let s, r;
+      if (t < k) { const q = PI / 2 * t / k; s = -ra * Math.cos(q); r = ra * Math.sin(q); }
+      else if (t > 1 - k) { const q = PI / 2 * (1 - t) / k; s = L + rb * Math.cos(q); r = rb * Math.sin(q); }
+      else { const q = (t - k) / (1 - 2 * k); s = L * q; r = mix(ra, rb, q); }
+      const c = Math.cos(2 * PI * u) * r, e = Math.sin(2 * PI * u) * r;
+      return [a[0] + ax[0] * s + x[0] * c + y[0] * e, a[1] + ax[1] * s + x[1] * c + y[1] * e, a[2] + ax[2] * s + x[2] * c + y[2] * e];
+    }, 2 * PI * Math.max(ra, rb), L + ra + rb, m, d);
+  }
+  /* 橢圓斷面疊出來的軀幹：prof = [y, 半寬, 半厚, 前後位移] */
+  lathe(prof, m, nu = 18, nv = 14, d = .03, sq = 1) {
+    const n = prof.length - 1, at = v => {
+      const t = clamp(v, 0, 1) * n, i = Math.min(n - 1, Math.floor(t)), f = t - i, P = k => prof[clamp(k, 0, n)], a = P(i - 1), b = P(i), c = P(i + 1), e = P(i + 2);
+      return b.map((_, k) => .5 * ((2 * b[k]) + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - e[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + e[k]) * f * f * f));
+    };
+    this.skin(nu, nv, (u, v) => { const [y, rx, rz, cz] = at(v), a = 2 * PI * u, s = Math.sin(a), c = Math.cos(a), g = x => Math.sign(x) * Math.pow(Math.abs(x), sq); return [g(s) * rx, y, g(c) * rz + (cz || 0)]; }, .9, Math.abs(prof[n][0] - prof[0][0]), m, d);
+  }
+  /* 把所有面片排進一張 size×size 的光照圖；放不下就整體縮小密度 */
+  pack(size) {
+    const order = this.rects.map((r, i) => i).sort((a, b) => this.rects[b].h - this.rects[a].h || this.rects[b].w - this.rects[a].w);
+    let x = 0, y = 0, sh = 0;
+    for (const i of order) {
+      const r = this.rects[i];
+      if (x + r.w > size) { x = 0; y += sh; sh = 0; }
+      r.x = x; r.y = y; x += r.w; sh = Math.max(sh, r.h);
+    }
+    this.used = y + sh;
+    if (this.used > size) throw Error('光照圖放不下：' + this.used);
+    for (const M of [this.m, this.l]) for (let k = 0; k < M.r.length; k++) { const r = this.rects[M.r[k]]; M.uv[k * 2] = (M.uv[k * 2] + r.x) / size; M.uv[k * 2 + 1] = (M.uv[k * 2 + 1] + r.y) / size; }
+  }
+}
+/* ===== 2. 著色器：亮度全程用真實單位（lux、cd/m²），最後才依相機曝光轉成畫面 ===== */
+const MAXL = 8;
+const G_HEAD = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DShadow; precision highp samplerCube;
+#define PI 3.14159265
+#define LUM vec3(.2126,.7152,.0722)
+`;
+
+/* 相機端：白平衡、曝光、AgX 色調、假色 */
+const G_VIEW = `
+uniform float uExp; uniform vec3 uWB; uniform int uOut;
+vec3 agx(vec3 c){
+  c=mat3(.842479,.0423282,.0423757,.0784336,.878469,.0784336,.0792237,.0791661,.879143)*max(c,vec3(1e-10));
+  c=(clamp(log2(c),-12.47393,4.026069)+12.47393)/16.5;
+  vec3 a=c*c,b=a*a; c=15.5*b*a-40.14*b*c+31.96*b-6.868*a*c+.4298*a+.1191*c-.00232;
+  c=pow(max(c,0.),vec3(1.24)); float l=dot(c,LUM); c=l+(c-l)*1.14;
+  return clamp(mat3(1.196879,-.0528969,-.0529716,-.0980209,1.151903,-.0980435,-.0990297,-.0989612,1.151074)*c,0.,1.);
+}
+vec3 falseColor(vec3 c){
+  float s=log2(max(dot(c,LUM),1e-6)/.18), g=clamp(.42+s*.075,.06,.92); vec3 k=vec3(g);
+  if(s<-5.) k=vec3(.36,.16,.52); else if(s<-3.6) k=vec3(.13,.36,.78);
+  else if(s>-.35&&s<.35) k=vec3(.22,.66,.30); else if(s>.7&&s<1.3) k=vec3(.95,.60,.66);
+  else if(s>2.6&&s<3.4) k=vec3(.97,.87,.22); else if(s>=3.4) k=vec3(.90,.18,.14);
+  return k;
+}
+vec4 code(float l){ float q=clamp((log2(max(l,1e-3))+10.)/30.,0.,1.)*65535.; return vec4(floor(q/256.)/255.,mod(q,256.)/255.,1.,1.); }
+vec3 present(vec3 L){ vec3 c=L*uWB; return uOut==2?falseColor(c):agx(c); }
+`;
+
+/* 間接光：教室／後走廊／前廊三個區，各自一格一格的探針 */
+const G_PROBE = `
+uniform sampler3D uP0,uP1; uniform vec4 uZa[3],uZb[3]; uniform vec3 uZs;
+vec3 probe(vec3 p,vec3 n){
+  int z=p.x+n.x*.1<uZs.x?1:(p.x+n.x*.1>uZs.y?2:0);
+  vec4 a=uZa[z],b=uZb[z]; vec3 q=p+n*.3, t=clamp(vec3((q.x-a.x)/a.y,(q.y-b.z)/b.w,(q.z-b.x)/b.y),0.,1.);
+  vec3 s=vec3(textureSize(uP0,0)); vec3 uvw=vec3((a.z+.5+t.x*(a.w-1.))/s.x,(.5+t.y*(s.y-1.))/s.y,(.5+t.z*(s.z-1.))/s.z);
+  vec3 c=texture(uP0,uvw).rgb, d=texture(uP1,uvw).xyz; float l=max(dot(c,LUM),1e-6), r=min(length(d)/l,.98);
+  float q0=.5*(1.+dot(n,d)/max(length(d),1e-6)), k=(1.-r)/(1.+r), e=1.+2.*r;
+  return max(c,0.)*PI*(k+(1.-k)*(e+1.)*pow(max(q0,0.),e));
+}`;
+
+/* 每盞電影燈：位置、方向、顏色（燭光）、形狀、陰影 */
+const G_LIGHT = `
+uniform int uLn; uniform vec4 uLp[${MAXL}],uLd[${MAXL}],uLc[${MAXL}],uLr[${MAXL}]; uniform mat4 uLm[${MAXL}]; uniform float uLk[${MAXL}]; uniform highp sampler2DShadow uSh;
+uniform vec3 uSunD,uSunC; uniform mat4 uSunM; uniform highp sampler2DShadow uSunS; uniform float uRot;
+const vec2 TAP[6]=vec2[6](vec2(.0,.41),vec2(-.62,.18),vec2(.70,.26),vec2(-.33,-.60),vec2(.38,-.52),vec2(.05,.97));
+float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
+float shade(int i,vec3 p,vec3 n,float r,mat2 R){
+  vec4 c=uLm[i]*vec4(p+n*(.006+.0045*r),1.); if(c.w<.02) return 1.; vec3 s=c.xyz/c.w;
+  vec2 e=abs(s.xy-.5); if(max(e.x,e.y)>.497) return 1.;
+  float a=0.; vec4 t=uLr[i]; for(int k=0;k<6;k++) a+=texture(uSh,vec3(t.xy+clamp(s.xy+R*TAP[k]*uLk[i],.003,.997)*t.zw,s.z));
+  return a/6.;
+}
+float sunShade(vec3 p,vec3 n,mat2 R){
+  vec3 s=(uSunM*vec4(p+n*.02,1.)).xyz; if(max(abs(s.x-.5),abs(s.y-.5))>.499) return 1.;
+  float a=0.; for(int k=0;k<6;k++) a+=texture(uSunS,vec3(s.xy+R*TAP[k]*.0011,s.z)); return a/6.;
+}
+float ggx(vec3 n,vec3 v,vec3 l,float a){
+  vec3 h=normalize(v+l); float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.),nl=max(dot(n,l),1e-3),nv=max(dot(n,v),1e-3),a2=a*a,d=nh*nh*(a2-1.)+1.;
+  return a2/(PI*d*d)*(.04+.96*pow(clamp(1.-vh,0.,1.),5.))*.5/mix(2.*nl*nv,nl+nv,a);
+}
+float cone(int i,vec3 l){ // 各種燈的發光分佈
+  float c=dot(-l,uLd[i].xyz),t=uLp[i].w;
+  if(t<.5) return smoothstep(uLd[i].w,uLc[i].w,c);
+  if(t<1.5) return max(c,0.);
+  return 1.;
+}`;
+
+const G_PATTERN = `
+float grid(vec2 p,float w){ vec2 d=max(abs(dFdx(p)),abs(dFdy(p)))+1e-3,a=p+.5*d,b=p-.5*d; vec2 i=(floor(a)+min(fract(a)/w,1.)-floor(b)-min(fract(b)/w,1.))*w/d; return (1.-i.x)*(1.-i.y); }
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+void pattern(int id,vec3 p,vec3 n,inout vec3 c,inout float r){
+  if(id==0) return; vec3 a=abs(n); vec2 q=a.y>.6?p.xz:(a.x>a.z?p.zy:p.xy); float fw=max(length(dFdx(q)),length(dFdy(q)));
+  if(id==1){ vec2 t=q/.108; float g=grid(t,.085); c*=.93+.09*h21(floor(t)); c=mix(vec3(.085,.075,.065),c,g); r=mix(.8,r,g); }
+  else if(id==2){ vec2 t=q/.4; float g=grid(t+.5,.012); float s=mix(vn(q*95.)*.6+vn(q*210.)*.4,.5,smoothstep(.002,.012,fw)); c*=(.62+.76*s)*(.94+.12*vn(q*1.3)); c*=mix(.62,1.,g); r=mix(.7,r,g); }
+  else if(id==3){ vec2 t=(p.xz-vec2(CEILX,CEILZ))/vec2(CEILW,CEILD); float g=grid(t+.02,.035); c*=mix(.62,1.,g); }
+  else if(id==4){ vec2 t=q/.108; float g=grid(t,.10); c*=.88+.22*h21(floor(t)); c=mix(vec3(.23,.22,.20),c,g); r=mix(.85,r,g); }
+  else if(id==5){ vec2 t=q/vec2(.21,.2); float g=grid(t,.05); c*=.82+.3*mix(vn(q*120.),.5,smoothstep(.002,.01,fw)); c*=.9+.2*h21(floor(t)); c=mix(vec3(.13,.11,.10),c,g); }
+  else if(id==6){ vec2 t=q/.33; float g=grid(t+.5,.02); float s=mix(vn(q*80.),.5,smoothstep(.002,.012,fw)); c*=(.72+.56*s)*(.86+.28*vn(q*2.1)); c*=mix(.6,1.,g); }
+  else if(id==7){ float s=vn(vec2(q.x*7.,q.y*60.)); c*=.88+.24*s; }
+}`;
+
+const VS_MAIN = G_HEAD + `
+in vec3 position,normal,color; in vec4 aux; in vec2 lmuv; uniform mat4 viewMatrix,projectionMatrix;
+out vec3 vP,vN,vC; out vec2 vL; flat out vec4 vA;
+void main(){ vP=position; vN=normal; vC=color*color; vA=aux; vL=lmuv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
+
+const FS_MAIN = G_HEAD + G_VIEW + G_PROBE + G_LIGHT + G_PATTERN + `
+in vec3 vP,vN,vC; in vec2 vL; flat in vec4 vA; out vec4 o;
+uniform vec3 uEye; uniform sampler2D uA,uB,uC; uniform vec3 uGc[8]; uniform vec3 uEm[8];
+uniform samplerCube uEnv; uniform vec4 uBox0,uBox1; uniform float uCut;
+void main(){
+  if(vP.y>uCut) discard;
+  vec3 n=dot(vN,vN)>1e-6?normalize(vN):vec3(0.,1.,0.),V=normalize(uEye-vP),c=vC; float r=vA.y/255.; pattern(int(vA.x+.5),vP,n,c,r);
+  if(uOut==3) c=vec3(1.);
+  vec4 a=texture(uA,vL),b=texture(uB,vL),k=texture(uC,vL);
+  vec3 E=uGc[0]*a.x+uGc[1]*a.y+uGc[2]*a.z+uGc[3]*a.w+uGc[4]*b.x+uGc[5]*b.y+uGc[6]*b.z+uGc[7]*b.w;
+  float ao=k.y>1e-4?clamp(k.x/k.y,0.,1.):1.; ao=mix(mix(n.y>.5?.28:.5,1.,ao),1.,smoothstep(1.9,2.55,vP.y));
+  E+=probe(vP,n)*ao; vec3 S=vec3(0.); float al=max(r*r,.02);
+  float th=6.2831853*fract(ign(gl_FragCoord.xy)+uRot); mat2 R=mat2(cos(th),-sin(th),sin(th),cos(th));
+  for(int i=0;i<${MAXL};i++){ if(i>=uLn) break;
+    vec3 d=uLp[i].xyz-vP; float r2=max(dot(d,d),.01),rr=sqrt(r2); d/=rr; float nl=dot(n,d); if(nl<=0.) continue;
+    float f=cone(i,d); if(f<=0.) continue; vec3 e=uLc[i].rgb*(f*nl/r2*shade(i,vP,n,rr,R)); E+=e; if(r<.9) S+=e*ggx(n,V,d,al);
+  }
+  if(uSunC.g>0.){ float nl=dot(n,uSunD); if(nl>0.){ vec3 e=uSunC*(nl*sunShade(vP,n,R)); E+=e; if(r<.9) S+=e*ggx(n,V,uSunD,al); } }
+  if(uOut==3||uOut==4){ o=code(uOut==3?dot(E,LUM):length(uEye-vP)); return; }
+  vec3 L=c/PI*E+S;
+  if(r<.62&&uBox0.w>0.&&vP.x>uBox0.x-.2&&vP.x<uBox1.x+.2){ // 地板、桌面、螢幕的反光：把房間當成一個盒子來投影
+    vec3 d=reflect(-V,n),q=mix(uBox0.xyz,uBox1.xyz,step(0.,d)); vec3 t=(q-vP)/(d+vec3(1e-5)); float m=min(min(max(t.x,0.),max(t.y,0.)),max(t.z,0.));
+    vec3 w=vP+d*m-vec3(uBox1.w,1.5,uCenZ); float nv=max(dot(n,V),0.),F=.04+(max(1.-r,.04)-.04)*pow(clamp(1.-nv,0.,1.),5.);
+    L+=textureLod(uEnv,vec3(w.x,w.y,w.z),r*7.).rgb*F*ao*uBox0.w;
+  }
+  int em=int(vA.w+.5); if(em>0) L+=uEm[em];
+  o=uOut==5?code(dot(L,LUM)):vec4(uOut==0?L*uExp:present(L*uExp),1.);
+}`.replace('uniform float uCut;', 'uniform float uCut,uCenZ;');
+
+/* 只寫深度 */
+const VS_DEPTH = G_HEAD + `in vec3 position; uniform mat4 viewMatrix,projectionMatrix; void main(){ gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
+const FS_DEPTH = G_HEAD + `out vec4 o; void main(){ o=vec4(1.); }`;
+
+/* 光照圖：把一個取樣光點對所有面片的貢獻加進去 */
+const VS_LM = G_HEAD + `in vec3 position,normal; in vec2 lmuv; out vec3 vP,vN; void main(){ vP=position; vN=normal; gl_Position=vec4(lmuv*2.-1.,0.,1.); }`;
+const FS_LM = G_HEAD + `in vec3 vP,vN; out vec4 o; uniform vec4 uSp,uSn,uM0,uM1; uniform mat4 uSm; uniform sampler2DShadow uSd;
+void main(){
+  if(vP.y<-9.||dot(vN,vN)<1e-5) discard; vec3 n=normalize(vN),d=uSp.xyz-vP; float r2=dot(d,d),r=sqrt(r2); d/=r; float cs=dot(-d,uSn.xyz),cr=dot(n,d); if(cs<=0.||cr<=0.) discard;
+  float f=cs*cr/max(r2,.06)*uSp.w; if(uSn.w>0.) f*=smoothstep(uSn.w,uSn.w+.22,cs);
+  vec4 c=uSm*vec4(vP+n*(.012+.004*r)+d*.01,1.); float s=1.;
+  if(c.w>.01){ vec3 q=c.xyz/c.w; if(max(abs(q.x-.5),abs(q.y-.5))<.498){ float e=1.4/1024.; s=0.; for(int i=0;i<4;i++) s+=texture(uSd,vec3(q.xy+vec2(i<2?-e:e,(i&1)==0?-e:e),q.z)); s*=.25; } else s=0.; }
+  o=uM0*f*s+uM1*f;
+}`;
+
+/* 發光面：窗外、霧玻璃、電視以外的亮面 */
+const VS_GLOW = G_HEAD + `in vec3 position; in vec2 uv; uniform mat4 viewMatrix,projectionMatrix,modelMatrix; out vec2 vU; out vec3 vP; void main(){ vU=uv; vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }`;
+const FS_GLOW = G_HEAD + G_VIEW + `in vec2 vU; in vec3 vP; out vec4 o; uniform vec3 uL,uEye; uniform vec2 uSide; uniform sampler2D uT; uniform float uMode,uCut;
+void main(){ if(vP.y>uCut) discard; vec3 t=uMode>.5?texture(uT,vU).rgb:vec3(1.); if(uMode>.5) t*=t; if(uOut==3||uOut==4){ o=vec4(0.,0.,0.,1.); return; } vec3 L=t*uL*((uEye.x-uSide.x)*uSide.y<0.?.14:1.); if(uOut==5){ o=code(dot(L,LUM)); return; } o=vec4(uOut==0?L*uExp:present(L*uExp),1.); }`;
+
+/* 燈具、攝影機等器材：只用簡單的環境光，發光面另外加亮 */
+const VS_GEAR = G_HEAD + `in vec3 position,normal; uniform mat4 viewMatrix,projectionMatrix,modelMatrix; out vec3 vP,vN; void main(){ vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*p; }`;
+const FS_GEAR = G_HEAD + G_VIEW + G_PROBE + `in vec3 vP,vN; out vec4 o; uniform vec3 uCol,uGlow,uEye; void main(){ vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 L=uCol/PI*(probe(vP,n)*1.6)+uGlow*(.6+.4*abs(dot(n,normalize(uEye-vP))))*min(1.,2.6/max(dot(uGlow,LUM)*uExp,1e-4)); if(uOut>=3){ o=uOut==5?code(dot(min(L,vec3(400.)),LUM)):vec4(0.,0.,0.,1.); return; } o=vec4(uOut==0?L*uExp:present(L*uExp),1.); }`;
+
+/* 全螢幕：把累積的畫面平均後輸出 */
+const VS_FS = G_HEAD + `in vec3 position; out vec2 vU; void main(){ vU=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
+const FS_SHOW = G_HEAD + G_VIEW + `in vec2 vU; out vec4 o; uniform sampler2D uT; uniform float uK; void main(){ o=vec4(present(texture(uT,vU).rgb*uK),1.); }`;
+const FS_ADD = G_HEAD + `in vec2 vU; out vec4 o; uniform sampler2D uT; void main(){ o=vec4(min(texture(uT,vU).rgb,vec3(60.)),1.); }`;
+/* ===== 3. 材質與道具 ===== */
+const hex = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
+const M = (h, r = .8, p = 0, d = 0, x = {}) => ({ c: hex(h), r, p, d, ...x });
+const MAT = {
+  paint: M('#dcdad4', .85), tile: M('#c9c5bd', .32, 1, 0, { gc: hex('#aaa59d') }), ceil: M('#d8d6d0', .9, 3), floor: M('#85807a', .36, 2), beam: M('#d2d0ca', .85),
+  orange: M('#ab5f45', .4, 4, 0, { gc: hex('#9c5e49') }), stone: M('#8d6a60', .6, 5), cfloor: M('#a39c90', .6, 6), white4: M('#cfccc4', .35, 1), pale: M('#cfc6ba', .85),
+  frame: M('#3a3d3f', .5), bronze: M('#5d4d44', .5), steel: M('#8b8d8e', .5), door: M('#c4c6c6', .5), doorD: M('#6c7174', .5), cab: M('#86888a', .5), cabF: M('#2a2b2c', .5),
+  board: M('#182132', .7), green: M('#0f4238', .75), black: M('#121314', .35), screen: M('#08090a', .12, 0, 0, { e: 1 }), kraft: M('#a48a66', .8), paper: M('#e4e2dc', .8), yellow: M('#dccb74', .8),
+  wood: M('#96673c', .34, 7), woodD: M('#7f532f', .36, 7), woodL: M('#ad8453', .36, 7), ply: M('#a47c50', .5, 7), box: M('#a77f55', .8), curtain: M('#565b3a', .9), ac: M('#dadad6', .5), fan: M('#cfccbd', .5),
+  red: M('#b3222e', .5), blue: M('#2458a8', .5), teal: M('#1d8f86', .4), navy: M('#22406e', .8), map: M('#d9cf9b', .7), dye: M('#5d7f9e', .85), lamp: M('#3a3c3e', .4), louver: M('#6b6e70', .4), cream: M('#ded8b8', .5),
+  pinkW: M('#b98877', .8), leaf: M('#4c6b35', .9), white: M('#eceae4', .7), flag: M('#0a0a0a', .95), silver: M('#cfd2d6', .3), grey: M('#7d7f80', .6),
+};
+const lampMat = e => ({ ...MAT.lamp, e });
+
+/* 國中木頭課桌：桌面 0.60×0.42、高 0.75；抽屜口朝 +z（學生那側） */
+function desk(B, x, z, ry, m = MAT.wood, h = .75, w = .6, d = .42) {
+  const c = Math.cos(ry), s = Math.sin(ry), xf = p => [c * p[0] + s * p[2] + x, p[1], -s * p[0] + c * p[2] + z], k = { xf, d: .04, gi: false }, W = w / 2, D = d / 2;
+  B.box([-W, h - .022, -D], [W, h, D], m, { xf, d: .03, gi: true });
+  for (const a of [-1, 1]) {
+    for (const b of [-1, 1]) B.box([a * (W - .035) - .019, 0, b * (D - .035) - .019], [a * (W - .035) + .019, h - .022, b * (D - .035) + .019], m, { ...k, skip: 'yY' });
+    B.box([a * (W - .035) - .01, h - .17, -D + .054], [a * (W - .035) + .01, h - .022, D - .054], m, { ...k, skip: 'Y' });
+    B.box([a * (W - .035) - .012, .1, -D + .054], [a * (W - .035) + .012, .135, D - .054], m, k);
+  }
+  B.box([-W + .054, h - .17, -D + .025], [W - .054, h - .022, -D + .04], m, { ...k, skip: 'Y' });
+  B.box([-W + .045, h - .172, -D + .04], [W - .045, h - .16, D - .02], m, k);
+  B.box([-W + .054, .1, -D + .026], [W - .054, .135, -D + .046], m, k);
+}
+/* 木椅：坐的人面向 -z，椅背在 +z */
+function chair(B, x, z, ry, m = MAT.wood, seat = .43, top = .8) {
+  const c = Math.cos(ry), s = Math.sin(ry), xf = p => [c * p[0] + s * p[2] + x, p[1], -s * p[0] + c * p[2] + z], k = { xf, d: .04, gi: false }, W = .19;
+  for (const a of [-1, 1]) {
+    B.box([a * W - .017, 0, -.19], [a * W + .017, seat - .02, -.155], m, { ...k, skip: 'yY' });
+    B.box([a * W - .017, 0, .16], [a * W + .017, top, .195], m, { ...k, skip: 'y' });
+    B.box([a * W - .012, .14, -.155], [a * W + .012, .172, .16], m, k); B.box([a * W - .014, seat - .055, -.155], [a * W + .014, seat - .02, .16], m, k);
+  }
+  for (let i = 0; i < 5; i++) B.box([-W - .012, seat - .02, -.198 + i * .073], [W + .012, seat, -.138 + i * .073], m, k);
+  B.box([-W + .017, top - .115, .168], [W - .017, top - .025, .186], m, k);
+  B.box([-W + .017, .15, -.18], [W - .017, .182, -.162], m, k); B.box([-W + .017, .2, .168], [W - .017, .232, .186], m, k);
+}
+
+/* 替身：頭有五官起伏，看得出主光角度；臉朝 -z */
+function man(B, pose, col) {
+  const S = M(col.skin || '#c4967c', .64), Hr = M(col.hair || '#1a1310', .6), T = M(col.shirt, .85), P = M(col.pants, .85), K = M('#1c1b1a', .6), eyeW = M('#d9d4cc', .12), eyeB = M('#1a110d', .1), lipC = M(col.lip || '#a8685c', .5), sit = pose === 'sit';
+  const y0 = sit ? -.41 : 0, cy = 1.575 + y0, G = (x, c, s) => Math.exp(-(((x - c) / s) ** 2)), ss = (a, b, x) => smooth(clamp((x - a) / (b - a), 0, 1));
+  /* a = 水平角（0 是正前方）、f = 仰角，單位弧度；回傳凸起量（公尺） */
+  const relief = (a, f) => {
+    const q = Math.abs(a), t = clamp((.13 - f) / .36, 0, 1); let r = 0;
+    r += (.005 + .0165 * Math.pow(t, 1.25)) * G(a, 0, .06 + .045 * t) * ss(-.36, -.245, f) * ss(.24, .07, f);              // 鼻樑到鼻頭
+    r += .0048 * G(q, .115, .05) * G(f, -.265, .055);                                                                       // 鼻翼
+    r -= .0118 * G(q, .34, .185) * G(f, .035, .12); r += .0058 * G(q, .30, .24) * G(f, .20, .06);                            // 眼窩、眉骨
+    r += .0050 * G(q, .60, .20) * G(f, -.17, .13);  r -= .0035 * G(q, .62, .2) * G(f, -.52, .14);                            // 顴骨、頰凹
+    r += .0048 * G(a, 0, .17) * G(f, -.468, .036) + .0052 * G(a, 0, .14) * G(f, -.565, .038) - .0036 * G(a, 0, .2) * G(f, -.515, .015); // 上唇、下唇
+    r -= .0030 * G(a, 0, .2) * G(f, -.665, .045);   r += .0088 * G(a, 0, .22) * G(f, -.83, .13);                              // 唇下、下巴
+    return r - .003 * G(q, 1.0, .2) * G(f, .2, .2);
+  };
+  const base = (a, f, add) => { const c = Math.cos(f), s = Math.sin(f), jaw = f < 0 ? 1 - .30 * Math.pow(Math.min(1, -f / 1.25), 1.3) : 1, z = Math.cos(a), rz = z > 0 ? .093 * (f < 0 ? 1 - .05 * -f : 1) : .099; return [Math.sin(a) * c * (.0755 * jaw + add), cy + s * (.114 + add * .5), -z * c * (rz + add) + (z > 0 && f < 0 ? -.004 * -f : 0)]; };
+  const ang = u => { const s = (u - .5) * 2 * PI; return s - .78 * Math.sin(s); }, pol = v => { const t = clamp(v, .003, .997); return PI / 2 - PI * (t + .085 * Math.sin(2 * PI * t)); };
+  B.skin(46, 44, (u, v) => { const a = ang(u), f = pol(v); return base(a, f, relief(a, f)); }, .52, .34, S, .009, 1);
+  const at = (a, f, o) => base(a, f, relief(a, f) + o);
+  for (const k of [-1, 1]) {
+    const e = at(k * .335, .035, -.0062), ax = [k * .10, 0, -1]; B.limb(e, add(e, [0, 0, -.0004]), .0122, .0122, eyeW, 12, 8, .006); const p = add(e, mul(unit(ax), .0072)); B.limb(p, add(p, [0, 0, -.0002]), .0060, .0060, eyeB, 10, 8, .005);
+    B.skin(12, 3, (u, v) => { const a = k * mix(.12, .56, u), f = .215 + .035 * Math.sin(u * PI) - .02 * u + (v - .5) * .042 * (1 - .5 * u); return at(a, f, .0016); }, .05, .01, Hr, .008, -k);                      // 眉毛
+    B.limb([k * .0745, cy + .010, .008], [k * .0775, cy - .016, .002], .0135, .010, S, 9, 8, .012);                                                                                                // 耳朵
+  }
+  B.skin(16, 6, (u, v) => { const a = mix(-.215, .215, u), w = Math.sqrt(Math.max(.07, 1 - (a / .24) ** 2)), f = -.515 + (.5 - v) * .135 * w; return at(a, f, .0009); }, .05, .015, lipC, .007, 1);
+  B.skin(34, 16, (u, v) => { // 頭髮
+    const a = (u - .5) * 2 * PI, q = Math.abs(a), line = q < .75 ? .62 + .10 * Math.cos(a * 4.2) : mix(.70, -.42, ss(.75, 1.75, q)) + (q > 1.25 && q < 1.55 ? -.12 : 0), f = mix(PI / 2 - .004, line, v), o = .0125 * (1 - .55 * Math.pow(v, 6)) + .0014 * Math.sin(a * 11 + v * 5) * v; return base(a, f, o + Math.max(0, relief(a, f)));
+  }, .54, .24, Hr, .014, 1);
+  const Y = y => y + y0;
+  B.limb([0, Y(1.38), .014], [0, Y(1.51), .004], .060, .053, S, 14, 9, .02);
+  B.lathe([[Y(.83), .176, .126, 0], [Y(.93), .174, .124, 0], [Y(1.06), .153, .110, -.004], [Y(1.20), .162, .118, -.006], [Y(1.31), .176, .116, 0], [Y(1.375), .160, .094, .006], [Y(1.415), .105, .076, .009], [Y(1.44), .066, .064, .009], [Y(1.452), .058, .058, .009]], T, 22, 20, .022, .94);
+  for (const a of [-1, 1]) {
+    const sh = [a * .172, Y(1.345), .004], el = sit ? [a * .245, Y(1.13), -.06] : [a * .232, 1.09, .015], wr = sit ? [a * .15, .795, -.33] : [a * .222, .860, -.045];
+    B.limb(sh, el, .058, .047, T, 12, 11, .026); B.limb(el, wr, .040, .028, S, 11, 9, .026);
+    B.limb(wr, add(wr, sit ? [-a * .015, -.005, -.09] : [0, -.095, -.02]), .032, .026, S, 9, 8, .03);
+    const hp = [a * .088, sit ? .50 : .90, 0], kn = sit ? [a * .115, .505, -.41] : [a * .096, .485, -.018], an = sit ? [a * .115, .10, -.40] : [a * .102, .10, .012];
+    B.limb(hp, kn, .084, .068, P, 12, 10, .035); B.limb(kn, an, .070, .056, P, 12, 10, .035);
+    B.limb([an[0], .045, an[2] + .045], [an[0], .038, an[2] - .135], .045, .042, K, 10, 8, .035);
+  }
+}
+/* ===== 4. 反射光：在背景執行緒算光打到牆、天花板、桌面後彈到哪裡 ===== */
+function giWorker() {
+  const PI = Math.PI, NR = 160, NP = 112; let Q, nQ, n3, inv, B0, node, order, P = null, PR = null, S = null, G = null, film = null, seq = 0;
+  /* ---- 面片與包圍盒樹 ---- */
+  function geo(d) {
+    Q = d.quads; nQ = Q.length / 14; n3 = new Float32Array(nQ * 3); inv = new Float32Array(nQ * 2);
+    const bb = new Float32Array(nQ * 6), ce = new Float32Array(nQ * 3), alive = [];
+    for (let i = 0; i < nQ; i++) {
+      const q = i * 14, ux = Q[q + 3], uy = Q[q + 4], uz = Q[q + 5], vx = Q[q + 6], vy = Q[q + 7], vz = Q[q + 8];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz);
+      if (l < 1e-6) continue; alive.push(i); n3.set([nx / l, ny / l, nz / l], i * 3); inv[i * 2] = 1 / (ux * ux + uy * uy + uz * uz); inv[i * 2 + 1] = 1 / (vx * vx + vy * vy + vz * vz);
+      for (let k = 0; k < 3; k++) { const o = Q[q + k], u = Q[q + 3 + k], v = Q[q + 6 + k]; bb[i * 6 + k] = o + Math.min(0, u) + Math.min(0, v) - 1e-4; bb[i * 6 + 3 + k] = o + Math.max(0, u) + Math.max(0, v) + 1e-4; ce[i * 3 + k] = o + (u + v) / 2; }
+    }
+    order = Int32Array.from(alive); const nodes = [];
+    (function build(a, b) {
+      const id = nodes.length, n = { b: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], a, c: b - a, r: 0 }; nodes.push(n);
+      for (let i = a; i < b; i++) for (let k = 0; k < 3; k++) { n.b[k] = Math.min(n.b[k], bb[order[i] * 6 + k]); n.b[3 + k] = Math.max(n.b[3 + k], bb[order[i] * 6 + 3 + k]); }
+      if (b - a > 3) {
+        const e = [0, 1, 2].map(k => n.b[3 + k] - n.b[k]), ax = e.indexOf(Math.max(...e)), s = order.slice(a, b).sort((x, y) => ce[x * 3 + ax] - ce[y * 3 + ax]); order.set(s, a);
+        n.c = 0; const m = (a + b) >> 1; build(a, m); n.r = nodes.length; build(m, b);
+      }
+      return id;
+    })(0, order.length);
+    node = new Float32Array(nodes.length * 9); nodes.forEach((n, i) => { node.set(n.b, i * 9); node[i * 9 + 6] = n.a; node[i * 9 + 7] = n.c; node[i * 9 + 8] = n.r; });
+  }
+  const st = new Int32Array(64); let hq = -1, hs = 0, ht = 0;
+  /* 找最近的面；any=true 時只問「有沒有擋到」 */
+  function trace(ox, oy, oz, dx, dy, dz, tmax, any) {
+    const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9); let sp = 0, best = tmax; hq = -1; st[sp++] = 0;
+    while (sp) {
+      const k = st[--sp] * 9; let a = (node[k] - ox) * ix, b = (node[k + 3] - ox) * ix, t0 = a < b ? a : b, t1 = a < b ? b : a;
+      a = (node[k + 1] - oy) * iy; b = (node[k + 4] - oy) * iy; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b;
+      a = (node[k + 2] - oz) * iz; b = (node[k + 5] - oz) * iz; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b;
+      if (t1 < 0 || t0 > t1 || t0 > best) continue;
+      const c = node[k + 7];
+      if (c) for (let i = node[k + 6], e = i + c; i < e; i++) {
+        const q = order[i], n = q * 3, dn = dx * n3[n] + dy * n3[n + 1] + dz * n3[n + 2]; if (dn > -1e-7 && dn < 1e-7) continue;
+        const o = q * 14, rx = Q[o] - ox, ry = Q[o + 1] - oy, rz = Q[o + 2] - oz, t = (rx * n3[n] + ry * n3[n + 1] + rz * n3[n + 2]) / dn; if (t <= 1e-4 || t >= best) continue;
+        const px = dx * t - rx, py = dy * t - ry, pz = dz * t - rz, s = (px * Q[o + 3] + py * Q[o + 4] + pz * Q[o + 5]) * inv[q * 2]; if (s < 0 || s > 1) continue;
+        const w = (px * Q[o + 6] + py * Q[o + 7] + pz * Q[o + 8]) * inv[q * 2 + 1]; if (w < 0 || w > 1) continue;
+        if (any) return true; best = t; hq = q; hs = s; ht = w;
+      } else { st[sp++] = node[k + 8]; st[sp++] = k / 9 + 1; }
+    }
+    return hq >= 0;
+  }
+  const vdc = i => { let r = 0, f = .5; while (i) { r += f * (i & 1); i >>= 1; f /= 2; } return r; };
+  /* ---- 把大面切成小塊 ---- */
+  function patches(cell) {
+    const at = new Int32Array(nQ), nu = new Uint8Array(nQ), nv = new Uint8Array(nQ), p = [], n = [], c = [], u = [], v = [];
+    for (let i = 0; i < nQ; i++) {
+      const q = i * 14; at[i] = p.length / 3; if (!inv[i * 2]) { nu[i] = 0; continue; }
+      const a = Math.min(24, Math.max(1, Math.round(Math.hypot(Q[q + 3], Q[q + 4], Q[q + 5]) / cell))), b = Math.min(24, Math.max(1, Math.round(Math.hypot(Q[q + 6], Q[q + 7], Q[q + 8]) / cell))); nu[i] = a; nv[i] = b;
+      for (let y = 0; y < b; y++) for (let x = 0; x < a; x++) {
+        for (let k = 0; k < 3; k++) { p.push(Q[q + k] + Q[q + 3 + k] * (x + .5) / a + Q[q + 6 + k] * (y + .5) / b + n3[i * 3 + k] * .012); n.push(n3[i * 3 + k]); c.push(Q[q + 9 + k]); u.push(Q[q + 3 + k] / a); v.push(Q[q + 6 + k] / b); }
+      }
+    }
+    return { N: p.length / 3, at, nu, nv, p: new Float32Array(p), n: new Float32Array(n), c: new Float32Array(c), u: new Float32Array(u), v: new Float32Array(v) };
+  }
+  const hitPatch = () => { const a = P.nu[hq], x = Math.min(a - 1, hs * a | 0), y = Math.min(P.nv[hq] - 1, ht * P.nv[hq] | 0); return P.at[hq] + y * a + x; };
+  /* 每一小塊往半球射線，記下看到誰（之後換燈光時不必重射） */
+  function gather() {
+    const H = P.hit = new Uint16Array(P.N * NR).fill(65535);
+    for (let i = 0; i < P.N; i++) {
+      const a = i * 3, nx = P.n[a], ny = P.n[a + 1], nz = P.n[a + 2], f = Math.abs(ny) > .9 ? [1, 0, 0] : [0, 1, 0];
+      let tx = f[1] * nz - f[2] * ny, ty = f[2] * nx - f[0] * nz, tz = f[0] * ny - f[1] * nx; const l = Math.hypot(tx, ty, tz); tx /= l; ty /= l; tz /= l; const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;
+      for (let k = 0; k < NR; k++) {
+        const r2 = (k + .5) / NR, r = Math.sqrt(r2), th = 2 * PI * k * .61803399, x = r * Math.cos(th), y = r * Math.sin(th), z = Math.sqrt(1 - r2), ju = (vdc(k * 7 + 1) - .5) * .9, jv = (vdc(k * 3 + 2) - .5) * .9;
+        const front = trace(P.p[a] + P.u[a] * ju + P.v[a] * jv, P.p[a + 1] + P.u[a + 1] * ju + P.v[a + 1] * jv, P.p[a + 2] + P.u[a + 2] * ju + P.v[a + 2] * jv, tx * x + bx * y + nx * z, ty * x + by * y + ny * z, tz * x + bz * y + nz * z, 60, false);
+        if (front && (tx * x + bx * y + nx * z) * n3[hq * 3] + (ty * x + by * y + ny * z) * n3[hq * 3 + 1] + (tz * x + bz * y + nz * z) * n3[hq * 3 + 2] < 0) H[i * NR + k] = hitPatch();
+      }
+    }
+  }
+  /* 探針：空間中一格一格的取樣點 */
+  function probes(vol) {
+    const { nx, ny, nz, zones, y0, y1 } = vol, N = nx * ny * nz, H = new Uint16Array(N * NP).fill(65535), D = new Float32Array(NP * 3), pos = new Float32Array(N * 3), bad = new Uint8Array(N);
+    for (let k = 0; k < NP; k++) { const z = 1 - 2 * (k + .5) / NP, r = Math.sqrt(1 - z * z), th = 2 * PI * k * .61803399; D.set([r * Math.cos(th), z, r * Math.sin(th)], k * 3); }
+    for (const Z of zones) for (let i = 0; i < Z.n; i++) for (let j = 0; j < ny; j++) for (let l = 0; l < nz; l++) {
+      const id = Z.i + i + nx * (j + ny * l), o = [Z.x0 + (Z.n > 1 ? i / (Z.n - 1) : .5) * (Z.x1 - Z.x0), y0 + j / (ny - 1) * (y1 - y0), Z.z0 + l / (nz - 1) * (Z.z1 - Z.z0)]; pos.set(o, id * 3); let back = 0;
+      for (let k = 0; k < NP; k++) {
+        const x = D[k * 3], y = D[k * 3 + 1], z = D[k * 3 + 2]; if (!trace(o[0], o[1], o[2], x, y, z, 60, false)) continue;
+        if (x * n3[hq * 3] + y * n3[hq * 3 + 1] + z * n3[hq * 3 + 2] < 0) H[id * NP + k] = hitPatch(); else back++;
+      }
+      bad[id] = back > NP * .22 ? 1 : 0;
+    }
+    /* 卡在桌子或牆裡的探針，用鄰居補 */
+    const fix = []; for (let id = 0; id < N; id++) if (bad[id]) {
+      const x = id % nx, y = (id / nx | 0) % ny, z = id / nx / ny | 0; let b = -1, bd = 1e9;
+      const Z = zones.find(q => x >= q.i && x < q.i + q.n);
+      for (let c = Math.max(0, z - 3); c <= Math.min(nz - 1, z + 3); c++) for (let r = 0; r < ny; r++) for (let a = Math.max(Z.i, x - 3); a <= Math.min(Z.i + Z.n - 1, x + 3); a++) { const q = a + nx * (r + ny * c); if (bad[q]) continue; const d = (a - x) ** 2 + (r - y) ** 2 * 1.5 + (c - z) ** 2; if (d < bd) { bd = d; b = q; } }
+      if (b >= 0) fix.push(id, b);
+    }
+    PR = { N, H, D, fix, pos };
+  }
+  /* 固定光源（窗、日光燈、電視）對每一小塊的直接照度，用同一組取樣點 */
+  function direct(list, groups) {
+    const E = Array.from({ length: groups }, () => new Float32Array(P.N));
+    for (const s of list) for (let i = 0; i < P.N; i++) {
+      const a = i * 3, dx = s.p[0] - P.p[a], dy = s.p[1] - P.p[a + 1], dz = s.p[2] - P.p[a + 2], r2 = dx * dx + dy * dy + dz * dz, r = Math.sqrt(r2), cr = (dx * P.n[a] + dy * P.n[a + 1] + dz * P.n[a + 2]) / r; if (cr <= 0) continue;
+      let cs = -(dx * s.n[0] + dy * s.n[1] + dz * s.n[2]) / r; if (cs <= 0) continue; let f = cs * cr / Math.max(r2, .06) * s.w; if (s.cut) { const t = Math.min(1, Math.max(0, (cs - s.cut) / .22)); f *= t * t * (3 - 2 * t); } if (f < 1e-6) continue;
+      if (!trace(P.p[a], P.p[a + 1], P.p[a + 2], dx / r, dy / r, dz / r, r - .02, true)) E[s.g][i] += f;
+    }
+    return E;
+  }
+  /* 反覆彈跳：E 是直接照度（一種或三種顏色），回傳每塊的出射度 */
+  function bounce(E, mono, it = 5) {
+    const N = P.N, c = P.c, B = new Float32Array(N * 3), X = new Float32Array(N * 3), H = P.hit;
+    for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) B[i * 3 + k] = c[i * 3 + k] * (mono ? E[i] : E[i * 3 + k]);
+    X.set(B); const D = B.slice();
+    for (let n = 0; n < it; n++) {
+      for (let i = 0; i < N; i++) { let r = 0, g = 0, b = 0; for (let k = i * NR, e = k + NR; k < e; k++) { const h = H[k]; if (h !== 65535) { const q = h * 3; r += X[q]; g += X[q + 1]; b += X[q + 2]; } } const q = i * 3; B[q] = D[q] + c[q] * r / NR; B[q + 1] = D[q + 1] + c[q + 1] * g / NR; B[q + 2] = D[q + 2] + c[q + 2] * b / NR; }
+      X.set(B);
+    }
+    return B;
+  }
+  function toProbe(B) {
+    const o = new Float32Array(PR.N * 8), { H, D } = PR;
+    for (let i = 0; i < PR.N; i++) {
+      let r = 0, g = 0, b = 0, x = 0, y = 0, z = 0;
+      for (let k = 0; k < NP; k++) { const h = H[i * NP + k]; if (h === 65535) continue; const q = h * 3, R = B[q], G = B[q + 1], L = B[q + 2], l = .2126 * R + .7152 * G + .0722 * L; r += R; g += G; b += L; x += l * D[k * 3]; y += l * D[k * 3 + 1]; z += l * D[k * 3 + 2]; }
+      const s = 1 / (NP * PI); o.set([r * s, g * s, b * s, 0, x * s, y * s, z * s, 0], i * 8);
+    }
+    for (let k = 0; k < PR.fix.length; k += 2) o.copyWithin(PR.fix[k] * 8, PR.fix[k + 1] * 8, PR.fix[k + 1] * 8 + 8);
+    return o;
+  }
+  /* 電影燈與太陽對每一小塊的直接照度（彩色） */
+  const SUB = [[-.27, -.21], [.24, -.29], [-.19, .28], [.3, .22]];
+  function dyn(d) {
+    const E = new Float32Array(P.N * 3), boards = [];
+    const put = (L, fr) => {
+      for (let i = 0; i < P.N; i++) {
+        const a = i * 3; let sum = 0;
+        for (const [su, sv] of SUB) {
+          const x = P.p[a] + P.u[a] * su + P.v[a] * sv, y = P.p[a + 1] + P.u[a + 1] * su + P.v[a + 1] * sv, z = P.p[a + 2] + P.u[a + 2] * su + P.v[a + 2] * sv; let dx, dy, dz, r = 60, f;
+          if (L.sun) { [dx, dy, dz] = L.d; f = 1; } else { dx = L.p[0] - x; dy = L.p[1] - y; dz = L.p[2] - z; r = Math.hypot(dx, dy, dz); dx /= r; dy /= r; dz /= r; f = lobe(L, -(dx * L.d[0] + dy * L.d[1] + dz * L.d[2])) / Math.max(r * r, .06); }
+          const c = dx * P.n[a] + dy * P.n[a + 1] + dz * P.n[a + 2]; if (c <= 0 || f <= 0) continue;
+          if (!trace(x, y, z, dx, dy, dz, L.sun ? 60 : r - Math.max(.06, L.skip || 0), true)) sum += f * c;
+        }
+        if (sum) { sum /= 4; E[a] += sum * L.c[0]; E[a + 1] += sum * L.c[1]; E[a + 2] += sum * L.c[2]; }
+      }
+    };
+    for (const L of d.lights) if (!L.board) put(L);
+    /* 反光板：先算它收到多少光，再把它當成一盞柔光燈 */
+    for (const L of d.lights) if (L.board) {
+      let e = [0, 0, 0];
+      for (const K of d.lights) if (!K.board) { let dx, dy, dz, r = 60, f = 1; if (K.sun) [dx, dy, dz] = K.d; else { dx = K.p[0] - L.p[0]; dy = K.p[1] - L.p[1]; dz = K.p[2] - L.p[2]; r = Math.hypot(dx, dy, dz); dx /= r; dy /= r; dz /= r; f = lobe(K, -(dx * K.d[0] + dy * K.d[1] + dz * K.d[2])) / (r * r); } const c = dx * L.d[0] + dy * L.d[1] + dz * L.d[2]; if (c > 0 && f > 0 && !trace(L.p[0] + L.d[0] * .03, L.p[1] + L.d[1] * .03, L.p[2] + L.d[2] * .03, dx, dy, dz, r - .06, true)) for (let k = 0; k < 3; k++) e[k] += f * c * K.c[k]; }
+      for (const s of S) { const w = d.gain[s.g]; if (!w || (w[0] + w[1] + w[2]) <= 0) continue; const dx = s.p[0] - L.p[0], dy = s.p[1] - L.p[1], dz = s.p[2] - L.p[2], r = Math.hypot(dx, dy, dz), c = (dx * L.d[0] + dy * L.d[1] + dz * L.d[2]) / r, cs = -(dx * s.n[0] + dy * s.n[1] + dz * s.n[2]) / r; if (c > 0 && cs > (s.cut || 0) && !trace(L.p[0] + L.d[0] * .03, L.p[1] + L.d[1] * .03, L.p[2] + L.d[2] * .03, dx / r, dy / r, dz / r, r - .03, true)) for (let k = 0; k < 3; k++) e[k] += c * cs / (r * r) * s.w * w[k]; }
+      L.c = e.map(v => v * L.refl / PI * L.area); boards.push({ id: L.id, c: L.c }); put(L);
+    }
+    return { E, boards };
+  }
+  function lobe(L, c) { if (L.t === 0) { const t = Math.min(1, Math.max(0, (c - L.co) / (L.ci - L.co))); return t * t * (3 - 2 * t); } if (L.t === 1) return Math.max(0, c); return 1; }
+  function send(d) {
+    const N = PR.N, o = film ? film.slice() : new Float32Array(N * 8);
+    for (let g = 0; g < G.length; g++) { const w = d.gain[g]; if (!w) continue; const l = .2126 * w[0] + .7152 * w[1] + .0722 * w[2]; if (l <= 0) continue; const s = G[g]; for (let i = 0; i < o.length; i += 8) { o[i] += s[i] * w[0]; o[i + 1] += s[i + 1] * w[1]; o[i + 2] += s[i + 2] * w[2]; o[i + 4] += s[i + 4] * l; o[i + 5] += s[i + 5] * l; o[i + 6] += s[i + 6] * l; } }
+    postMessage({ t: 'probe', data: o, boards: d.boards || [], seq: d.seq }, [o.buffer]);
+  }
+  let last = null;
+  function light(d) { last = d; if (!PR) return; if (d.lights.length) { const r = dyn(d); d.boards = r.boards; film = toProbe(bounce(r.E, false, 4)); } else film = null; send(d); }
+  onmessage = e => {
+    const d = e.data;
+    if (d.t === 'geo') {
+      const t0 = Date.now(); geo(d); P = patches(d.cell || .62); if (P.N > 65000) throw Error('patch overflow'); postMessage({ t: 'step', v: .15 });
+      gather(); postMessage({ t: 'step', v: .6 }); probes(d.vol); postMessage({ t: 'step', v: .85 });
+      S = d.samples; const E = direct(S, d.groups); G = E.map(x => toProbe(bounce(x, true, 6)));
+      postMessage({ t: 'ready', n: P.N, q: nQ, ms: Date.now() - t0 }); if (last) light(last);
+    } else if (d.t === 'light') light(d);
+  };
+}
+/* ===== 5. 場景：單位公尺。站在教室後面看黑板：x 往右、y 往上、z 往後 =====
+   尺寸來自勘景影片的攝影測量，以 60 公分輕鋼架天花板換算比例；誤差大約 ±3% */
+const W = 7.64, D = 7.725, H = 2.775, XL = -.743, XR = 8.38, CX = -2.29, CH = 3.0, CZ = 7.92, TILE = 1.42, AX = 11.6;
+const LAMPX = [.94, 3.35, 5.77], LAMPZ = [.87, 2.66, 4.45, 6.29];
+const DESKS = { // 課桌組：中心、旋轉、桌子與椅子（相對位置：u 沿長邊往後、v 沿短邊往右）
+  A: { n: '左前桌', x: 2.005, z: 2.79, r: 23.3 }, B: { n: '左後桌', x: 2.285, z: 5.285, r: 0 }, C: { n: '中前桌', x: 4.11, z: 2.57, r: 16.4 }, D: { n: '右前桌', x: 6.10, z: 3.08, r: 23.1 }, E: { n: '右後桌', x: 5.02, z: 5.45, r: 27.6 },
+};
+const TVP = { x: 2.245, z: .97, ry: -rad(16.6), w: 1.91 };
+
+const wx = (B, X, z0, z1, y0, y1, s, m, k) => s > 0 ? B.quad([X, y0, z1], [0, 0, z0 - z1], [0, y1 - y0, 0], m, k) : B.quad([X, y0, z0], [0, 0, z1 - z0], [0, y1 - y0, 0], m, k);
+const wz = (B, Z, x0, x1, y0, y1, s, m, k) => s > 0 ? B.quad([x0, y0, Z], [x1 - x0, 0, 0], [0, y1 - y0, 0], m, k) : B.quad([x1, y0, Z], [x0 - x1, 0, 0], [0, y1 - y0, 0], m, k);
+const wy = (B, Y, x0, x1, z0, z1, s, m, k) => s > 0 ? B.quad([x0, Y, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], m, k) : B.quad([x0, Y, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], m, k);
+const tilePaint = (f, B, P, a, b, s, y0 = 0, y1 = H, t = TILE, k = { d: .045 }) => { if (y0 < t) f(B, P, a, b, y0, Math.min(t, y1), s, MAT.tile, k); if (y1 > t) f(B, P, a, b, Math.max(t, y0), y1, s, MAT.paint, k); };
+
+function buildSet() {
+  const B = new Builder(), glow = [], frost = (g, X, z0, z1, y0, y1) => glow.push({ g, X, z0, z1, y0, y1 });
+  /* ---- 教室外殼 ---- */
+  B.begin('room');
+  wy(B, 0, XL, XR, 0, D, 1, MAT.floor, { d: .03 }); wy(B, H, XL, XR, 0, D, -1, MAT.ceil, { d: .06 });
+  tilePaint(wz, B, 0, XL, XR, 1); // 黑板牆
+  for (const [a, b, t] of [[XL, 1.62, TILE], [1.62, 6.0, .87], [6.0, XR, TILE]]) tilePaint(wz, B, D, a, b, -1, 0, H, t);
+  const pier = (s, z0, z1) => { // 兩側的柱與牆墩
+    const X = s > 0 ? 0 : W, O = s > 0 ? XL + .03 : XR - .03; tilePaint(wx, B, X, z0, z1, s);
+    if (z0 > .2) tilePaint(wz, B, z0, Math.min(X, O), Math.max(X, O), -1); if (z1 < D - .05) tilePaint(wz, B, z1, Math.min(X, O), Math.max(X, O), 1);
+  };
+  for (const [a, b] of [[.72, .87], [1.87, 2.03], [3.42, 3.95], [6.2, 6.37], [7.3, D]]) pier(1, a, b);
+  for (const [a, b] of [[0, .1], [.98, 1.1], [3.42, 3.95], [6.28, 6.42], [7.37, D]]) pier(-1, a, b);
+  /* 窗、矮櫃、窗台 */
+  const bay = (s, z0, z1, doors) => {
+    const X = s > 0 ? 0 : W, g = s > 0 ? -.70 : 8.34, F = s > 0 ? MAT.frame : MAT.frame, t = .03, bx = (a, b, c, d, w = t) => B.box([g - w, c, a], [g + w, d, b], F, { d: .05, gi: false }), c = (z0 + z1) / 2, q = (z1 - z0) / 4;
+    bx(z0, z1, .85, .91); bx(z0, z1, 2.70, H); bx(z0, z1, 1.80, 1.92, .045); bx(z0, z0 + .05, .91, 2.7); bx(z1 - .05, z1, .91, 2.7); bx(c - .04, c + .04, .91, 2.7, .04);
+    for (const k of [-1, 1]) { const m = c + k * q; bx(m - .018, m + .018, .91, 2.7, .022); }
+    for (const y of [1.35, 2.42]) bx(z0 + .05, z1 - .05, y - .02, y + .02, .022);
+    frost(s > 0 ? 0 : 1, g, z0 + .05, z1 - .05, .91, 1.33);
+    const lo = Math.min(X, g), hi = Math.max(X, g);
+    wy(B, .82, lo, hi, z0, z1, 1, { ...MAT.tile, c: hex('#d6d3cb') }, { d: .035 }); wx(B, X, z0, z1, .66, .82, s, MAT.tile, { d: .04, gi: true }); wx(B, X, z0, z1, 0, .08, s, MAT.tile, { d: .05, gi: false });
+    const fx = X - s * .025; wx(B, fx, z0, z1, .08, .66, s, MAT.cab, { d: .045 });
+    const n = doors; for (let i = 0; i <= n; i++) { const z = mix(z0 + .02, z1 - .02, i / n); B.box([fx, .08, z - .02], [X, .66, z + .02], MAT.cabF, { d: .06, gi: false }); }
+    B.box([fx, .63, z0], [X, .66, z1], MAT.cabF, { d: .06, gi: false }); B.box([fx, .08, z0], [X, .105, z1], MAT.cabF, { d: .06, gi: false });
+    if (s > 0) wx(B, XL + .02, z0, z1, 0, .85, 1, MAT.paint, { d: .2 });
+  };
+  bay(1, 2.03, 3.42, 2); bay(1, 3.95, 6.2, 3); bay(-1, 1.1, 3.42, 3); bay(-1, 3.95, 6.28, 3);
+  /* 門洞上方、櫃間、關著的門 */
+  B.box([XL + .03, 2.0, .87], [0, H, 1.87], MAT.paint, { d: .06, skip: 'zZY' }); B.box([XL + .03, 2.02, 6.37], [0, H, 7.3], MAT.paint, { d: .06, skip: 'zZY' });
+  B.box([XL + .03, 2.0, .0], [0, H, .72], MAT.paint, { d: .06, skip: 'zZY' }); wx(B, -.45, 0, .72, 0, 2.0, 1, MAT.black, { d: .08 });
+  B.box([W, 2.0, .1], [XR - .02, 2.13, .98], MAT.beam, { d: .06, skip: 'zZ' }); B.box([W, 2.03, 6.42], [XR - .02, 2.14, 7.37], MAT.beam, { d: .06, skip: 'zZ' });
+  wx(B, 8.3, 6.42, 7.37, 2.14, H, -1, MAT.grey, { d: .08 }); wx(B, 8.33, 6.42, 7.37, 0, 2.03, -1, MAT.doorD, { d: .06 });
+  wx(B, -.70, .87, 1.87, 0, 2.0, 1, MAT.doorD, { d: .06 });
+  for (const [x, y, z] of [[8.29, 1.02, 6.55], [8.29, 1.13, 6.55], [-.66, 1.02, 1.72]]) B.limb([x, y, z], [x - Math.sign(x) * .0, y, z + .1], .02, .014, MAT.steel, 8, 5, .03);
+  /* 黑板牆上的東西 */
+  B.box([.25, .89, .005], [1.40, 2.04, .03], MAT.green, { d: .05, skip: 'z' }); B.box([2.0, .90, .005], [6.08, 2.09, .06], MAT.board, { d: .05, skip: 'z' });
+  B.box([1.98, 2.09, .005], [6.1, 2.12, .075], MAT.cabF, { d: .06, gi: false }); B.box([6.08, .87, .005], [6.11, 2.12, .075], MAT.cabF, { d: .06, gi: false }); B.box([1.98, .85, .005], [6.1, .89, .13], MAT.grey, { d: .06, gi: false });
+  wz(B, .072, 4.85, 5.74, .95, 1.82, 1, MAT.kraft, { d: .05, gi: true }); wz(B, .074, 4.83, 5.12, 1.82, 2.05, 1, MAT.yellow, { gi: false }); wz(B, .074, 5.12, 5.72, 1.82, 2.06, 1, MAT.paper, { gi: false }); wz(B, .074, 5.72, 6.05, 1.82, 2.04, 1, MAT.yellow, { gi: false });
+  B.box([3.11, .91, .08], [3.58, 1.58, .1], MAT.map, { gi: false }); B.box([3.2, 1.58, .08], [3.56, 1.84, .1], MAT.box, { gi: false });
+  B.skin(10, 10, (u, v) => { const y = mix(1.5, .97, v), w = .10 * Math.sin(PI * Math.min(1, v * 1.05)) * (1 - .35 * v), a = u * PI; return [3.36 - (v - .5) * .13 + Math.cos(a) * w, y, .101 + Math.sin(a) * .015]; }, .2, .5, MAT.leaf, .03, -1);
+  wz(B, .1, 1.45, 3.4, 0, .26, 1, MAT.paint, { d: .06 }); wz(B, .1, 1.45, 3.4, .26, .72, 1, MAT.woodD, { d: .06 }); wy(B, .72, 1.45, 3.4, 0, .1, 1, MAT.woodD, { d: .06 });
+  B.box([6.24, .75, 0], [6.46, .97, .1], MAT.leaf, { gi: false }); B.box([4.98, 2.5, 0], [5.22, 2.7, .14], MAT.cream, { gi: false });
+  B.box([2.34, 2.12, 0], [2.39, H, .04], MAT.paint, { gi: false }); B.box([5.2, 2.12, 0], [5.25, H, .04], MAT.paint, { gi: false });
+  /* 冷氣、鐵櫃、天花板上的小東西 */
+  const ac = (z0, z1) => { B.box([0, 2.33, z0], [.2, 2.64, z1], MAT.ac, { d: .05 }); B.box([.05, 2.315, z0 + .06], [.19, 2.33, z1 - .06], MAT.black, { gi: false }); };
+  ac(.8, 1.9); ac(6.4, 7.45); B.box([-.5, 2.1, 1.98], [.03, 2.62, 2.52], { ...MAT.ac, c: hex('#cfcdb9') }, { d: .05 }); wz(B, 2.525, -.45, -.02, 2.15, 2.57, 1, MAT.box, { gi: false });
+  B.limb([4.0, H - .05, 3.42], [4.0, H - .05, 3.58], .07, .07, MAT.ac, 10, 6, .04); for (const z of [1.72, 5.4]) B.limb([4.32, H - .02, z], [4.32, H - .045, z], .045, .04, MAT.ac, 10, 5, .04);
+  /* 窗台上的紙箱、講義 */
+  for (let i = 0; i < 4; i++) B.box([-.55 + .06 * (i % 2), .82, 4.55 + i * .36], [-.2 + .05 * (i % 2), .87 + .02 * (i % 3), 4.83 + i * .36], MAT.paper, { d: .05, gi: false });
+  B.box([-.5, .82, 4.02], [-.12, 1.09, 4.36], MAT.box, { d: .05, gi: false }); B.box([-.42, 1.09, 4.1], [-.2, 1.18, 4.28], MAT.red, { gi: false }); B.box([-.34, .82, 2.12], [-.24, 1.04, 2.22], MAT.teal, { gi: false }); B.box([-.35, .825, 3.0], [.012, .835, 3.3], MAT.navy, { gi: false });
+  B.box([7.72, .82, 1.8], [8.05, 1.06, 2.45], MAT.box, { d: .05, gi: false }); B.box([7.76, 1.06, 2.0], [8.0, 1.15, 2.4], MAT.blue, { gi: false }); B.box([7.7, .82, 1.18], [7.95, 1.38, 1.62], MAT.kraft, { d: .05, gi: false }); wx(B, 7.63, 1.14, 1.72, .62, 1.45, -1, MAT.paper, { d: .05, gi: false });
+  for (const z of [2.62, 3.05, 5.2, 5.6]) B.box([7.75, .82, z], [8.05, .86, z + .3], MAT.paper, { d: .05, gi: false });
+  /* 壁扇 */
+  const fan = (x, y, z, ry) => {
+    const c = Math.cos(ry), s = Math.sin(ry), T = p => [x + c * p[0] + s * p[2], y + p[1], z - s * p[0] + c * p[2]];
+    B.limb(T([0, -.05, .02]), T([0, .02, .20]), .045, .04, MAT.fan, 8, 6, .04); B.limb(T([0, .02, .17]), T([0, .02, .29]), .055, .05, MAT.fan, 10, 6, .04);
+    for (const [r, q] of [[.205, .022], [.14, .012], [.08, .012]]) B.skin(20, 4, (u, v) => { const a = 2 * PI * u, b = 2 * PI * v, R = r + q * .35 * Math.cos(b); return T([Math.cos(a) * R, .02 + Math.sin(a) * R, .25 + q * .35 * Math.sin(b)]); }, 1.2, .05, MAT.fan, .05, -1);
+    for (let i = 0; i < 10; i++) { const a = i * PI / 5 + .2; B.bar(T([Math.cos(a) * .04, .02 + Math.sin(a) * .04, .27]), T([Math.cos(a) * .2, .02 + Math.sin(a) * .2, .25]), .005, .005, MAT.fan, { gi: false, d: .06 }); }
+    for (let i = 0; i < 3; i++) { const a = i * 2 * PI / 3; B.bar(T([Math.cos(a) * .03, .02 + Math.sin(a) * .03, .225]), T([Math.cos(a) * .185, .02 + Math.sin(a) * .185, .225]), .09, .006, { ...MAT.fan, c: hex('#a9b0aa') }, { gi: false, d: .05 }); }
+  };
+  fan(3.97, 2.47, 0, 0); fan(3.97, 2.5, D, PI); fan(0, 2.42, 3.68, PI / 2); fan(W, 2.42, 3.68, -PI / 2);
+  /* 日光燈：12 盞 2×2 尺格柵燈，由前往後四排 */
+  LAMPZ.forEach((z, r) => LAMPX.forEach(x => {
+    wy(B, H - .004, x - .29, x + .29, z - .29, z + .29, -1, lampMat(4 + r), { d: .1, gi: false });
+    for (let i = 0; i <= 4; i++) { const t = -.29 + i * .145; B.box([x + t - .006, H - .03, z - .29], [x + t + .006, H - .006, z + .29], MAT.louver, { d: .15, gi: false, skip: 'Y' }); B.box([x - .29, H - .03, z + t - .006], [x + .29, H - .006, z + t + .006], MAT.louver, { d: .15, gi: false, skip: 'Y' }); }
+  }));
+  B.end();
+
+  /* ---- 後走廊 ---- */
+  B.begin('corridor');
+  wy(B, 0, CX, XL, 0, CZ, 1, MAT.cfloor, { d: .04 }); wy(B, CH, CX, XL, 0, CZ, -1, MAT.pale, { d: .08 }); wz(B, 0, CX, XL, 0, CH, 1, MAT.orange, { d: .045 }); wz(B, CZ, CX, XL, 0, CH, -1, MAT.orange, { d: .045 });
+  const ow = (a, b, c, d) => wx(B, XL, a, b, c, d, -1, MAT.orange, { d: .05 });
+  ow(0, .97, 0, CH); ow(.97, 1.8, 2.0, 2.2); ow(.97, 1.8, 2.76, CH); ow(1.8, 2.03, 0, CH); ow(2.03, 3.42, 0, .85); ow(2.03, 3.42, H, CH); ow(3.42, 3.95, 0, CH); ow(3.95, 6.2, 0, .85); ow(3.95, 6.2, H, CH); ow(6.2, 6.40, 0, CH); ow(6.40, 7.22, 1.98, CH); ow(7.22, CZ, 0, CH);
+  wx(B, -.72, .97, 1.8, 0, 2.0, -1, MAT.door, { d: .06 }); wx(B, -.72, .97, 1.8, 2.2, 2.76, -1, MAT.paper, { d: .08 });
+  for (const [z0, z1] of [[1.8, 2.03], [3.42, 3.95], [6.2, 6.40]]) for (const [a, b] of [[.87, 1.06], [1.14, 1.28]]) wx(B, XL - .004, z0, z1, a, b, -1, MAT.white4, { d: .05, gi: false });
+  wx(B, CX, 0, CZ, 0, .7, 1, MAT.stone, { d: .05 }); wx(B, CX, 0, CZ, 2.7, CH, 1, MAT.pale, { d: .08 }); wx(B, CX, 0, .35, .7, 2.7, 1, MAT.stone, { d: .08 }); wx(B, CX, 7.2, CZ, .7, 2.7, 1, MAT.stone, { d: .08 });
+  B.box([CX, 0, 3.25], [CX + .13, CH, 3.95], MAT.stone, { d: .05, skip: 'xyY' }); wx(B, CX + .135, 3.5, 3.83, 1.05, 1.3, 1, MAT.yellow, { gi: false }); B.box([CX - .06, .68, .35], [CX + .05, .73, 7.2], MAT.bronze, { d: .08, gi: false });
+  for (const [z0, z1, n] of [[.35, 3.25, 4], [3.95, 7.2, 4]]) {
+    const F = MAT.bronze, bx = (a, b, c, d, w = .025) => B.box([CX - .02 - w, c, a], [CX - .02 + w, d, b], F, { d: .06, gi: false });
+    bx(z0, z1, 1.64, 1.78, .04); bx(z0, z1, 2.64, 2.72, .04); for (let i = 0; i <= n; i++) { const z = mix(z0, z1, i / n), w = i === 0 || i === n || i === n / 2 ? .05 : .03; bx(Math.max(z0, z - w), Math.min(z1, z + w), .72, 2.66, w > .04 ? .035 : .02); }
+    bx(z0, z1, 1.14, 1.18); bx(z0, z1, 2.18, 2.21); glow.push({ g: 2, X: CX - .03, z0, z1, y0: .72, y1: 2.68 });
+  }
+  B.limb([-2.29, 2.27, .06], [-.80, 2.31, .06], .035, .035, MAT.white, 8, 6, .05); B.limb([-2.29, 2.07, .04], [-.8, 2.07, .04], .014, .014, MAT.grey, 6, 5, .05); B.limb([-2.25, .75, .04], [-.75, 1.92, .04], .014, .014, MAT.cream, 6, 5, .05);
+  B.limb([-2.29, 2.13, CZ - .05], [-.78, 2.18, CZ - .05], .03, .03, MAT.white, 8, 6, .05);
+  const pail = (x, z, r, h, m) => { B.lathe([[.0, r * .74, r * .74, 0], [h * .5, r * .87, r * .87, 0], [h, r, r, 0]].map(p => [p[0], p[1], p[2], 0]), m, 14, 4, .04); };
+  const at = (x, z, f) => { const a = B.m.p.length, b = B.l.p.length; f(); for (let i = a; i < B.m.p.length; i += 3) { B.m.p[i] += x; B.m.p[i + 2] += z; } for (let i = b; i < B.l.p.length; i += 3) { B.l.p[i] += x; B.l.p[i + 2] += z; } };
+  at(-1.44, .24, () => pail(0, 0, .15, .28, M('#6fae7c', .5))); at(-1.06, .24, () => pail(0, 0, .15, .27, MAT.blue)); B.limb([-.86, .02, .16], [-.82, .72, .1], .012, .06, M('#6fb7d6', .6), 8, 7, .04); B.box([-1.95, 0, .12], [-1.62, .1, .38], MAT.blue, { gi: false, d: .05 });
+  B.box([-1.36, 0, 7.42], [-.82, .72, 7.9], MAT.lamp, { d: .05 }); B.box([-1.34, .72, 7.62], [-.84, 1.47, 7.9], MAT.black, { d: .05 }); wz(B, 7.615, -1.28, -.92, 1.15, 1.42, -1, MAT.yellow, { gi: false });
+  B.box([-2.24, .55, 7.42], [-1.56, .75, 7.9], MAT.silver, { d: .05, gi: false }); for (const x of [-2.2, -1.6]) B.box([x - .02, 0, 7.45], [x + .02, .55, 7.5], MAT.grey, { gi: false }); at(-1.72, 7.2, () => pail(0, 0, .12, .28, MAT.red)); B.limb([-2.2, .1, 6.95], [-2.24, 1.2, 7.05], .012, .012, MAT.woodL, 6, 5, .05); B.box([-2.24, 0, 6.8], [-2.0, .08, 7.05], MAT.leaf, { gi: false });
+  B.box([-1.56, CH - .05, 3.3], [-1.48, CH - .005, 4.5], { ...MAT.ac, e: 3 }, { d: .08, gi: false });
+  B.end();
+
+  /* ---- 前廊（只做到窗外看得到的程度） ---- */
+  B.begin('arcade'); const Z0 = -5, Z1 = 13;
+  wy(B, -.01, XR, AX, Z0, Z1, 1, MAT.cfloor, { d: .12 }); wy(B, 3.05, XR, AX + .1, Z0, Z1, -1, MAT.pale, { d: .15 });
+  const pw = (a, b, c, d) => wx(B, XR, a, b, c, d, 1, MAT.pinkW, { d: .12 });
+  pw(Z0, .1, 0, 3.05); pw(.1, .98, 2.74, 3.05); pw(.98, 1.1, 0, 3.05); pw(1.1, 3.42, 0, .85); pw(1.1, 3.42, H, 3.05); pw(3.42, 3.95, 0, 3.05); pw(3.95, 6.28, 0, .85); pw(3.95, 6.28, H, 3.05); pw(6.28, Z1, 0, 3.05);
+  for (let i = -1; i < 4; i++) { const z = -.2 + i * 4; B.box([AX - .45, 0, z - .22], [AX, 3.05, z + .22], MAT.pinkW, { d: .1, skip: 'yY' }); if (i < 3) { B.box([AX - .25, 0, z + .22], [AX - .1, .36, z + 3.78], MAT.pinkW, { d: .12, skip: 'yzZ' }); B.box([AX - .2, 1.08, z + .22], [AX - .15, 1.12, z + 3.78], MAT.silver, { d: .15, gi: false }); for (let k = 1; k < 18; k++) B.box([AX - .185, .36, z + .22 + k * .197], [AX - .165, 1.08, z + .235 + k * .197], MAT.silver, { d: .3, gi: false, skip: 'yY' }); } }
+  wx(B, XR - .06, .1, .98, 2.13, 2.16, -1, MAT.frame, { gi: false });
+  B.end();
+
+  /* ---- 可以開關的門與窗簾 ---- */
+  const leaf = (id, on, f, n) => { B.begin(id, { on, grp: 'sw', n }); f(); B.end(); };
+  leaf('doorL1', true, () => { B.box([-.70, .01, 7.20], [.13, 1.99, 7.24], MAT.door, { d: .06 }); B.limb([.05, 1.02, 7.17], [-.06, 1.02, 7.17], .02, .014, MAT.steel, 8, 5, .03); });
+  leaf('doorL0', false, () => { B.box([-.735, .01, 6.40], [-.695, 1.99, 7.22], MAT.door, { d: .06 }); });
+  leaf('doorR1', true, () => { B.box([7.47, .01, .10], [8.33, 1.99, .14], MAT.door, { d: .06 }); B.limb([7.54, 1.02, .17], [7.65, 1.02, .17], .02, .014, MAT.steel, 8, 5, .03); });
+  leaf('doorR0', false, () => { B.box([8.30, .01, .12], [8.34, 1.99, .98], MAT.door, { d: .06 }); });
+  const cloth = (z0, z1, tie) => { // 窗簾：束起來或整片拉上
+    const n = Math.max(3, Math.round((z1 - z0) / .085)), y0 = .85, y1 = 2.74;
+    for (const s of [1, -1]) B.skin(n * 6, 10, (u, v) => { const y = mix(y1, y0, v), w = tie ? 1 - .45 * Math.exp(-(((y - 1.25) / .35) ** 2)) : 1, c = tie > 0 ? z1 : z0, z = tie ? c + (mix(z0, z1, u) - c) * w : mix(z0, z1, u); return [-.52 + s * .012 + .024 * Math.sin(u * n * 2 * PI), y, z]; }, z1 - z0, y1 - y0, MAT.curtain, .06, -s);
+  };
+  leaf('curA1', true, () => { cloth(2.05, 2.36, -1); cloth(3.12, 3.40, 1); }); leaf('curA0', false, () => { cloth(2.05, 3.40, 0); B.quads.push({ o: [-.52, .85, 3.4], u: [0, 0, -1.35], v: [0, 1.9, 0], c: MAT.curtain.c, e: 0 }); });
+  leaf('curB1', true, () => { cloth(3.97, 4.28, -1); cloth(5.84, 6.18, 1); }); leaf('curB0', false, () => { cloth(3.97, 6.18, 0); B.quads.push({ o: [-.52, .85, 6.18], u: [0, 0, -2.21], v: [0, 1.9, 0], c: MAT.curtain.c, e: 0 }); });
+
+  /* ---- 桌椅：每組可以移動、旋轉、隱藏 ---- */
+  const wood = i => [MAT.wood, MAT.woodD, MAT.wood, MAT.woodL, MAT.wood, MAT.woodD][i % 6], dw = .592, dd = .43, h = .76;
+  const group = (k, desks, chairs) => {
+    const g = DESKS[k]; B.begin('g' + k, { x: g.x, z: g.z, ry: rad(g.r), grp: 'desk', n: g.n, r: 1.15 });
+    desks.forEach(([u, v, r], i) => desk(B, v, u, r, wood(i + k.charCodeAt(0)), h - (i % 3) * .004, dw - .004, dd - .004)); g.c = chairs; g.d = desks; const parts = []; chairs.forEach(([u, v, r], i) => { const a = B.m.p.length / 3, b = B.l.p.length / 3; chair(B, v, u, r, k === 'B' && i === 0 ? MAT.woodL : wood(i * 5 + k.charCodeAt(0)), .43, .8 + (i % 3) * .015); parts.push([[a, B.m.p.length / 3], [b, B.l.p.length / 3]]); }); B.o.parts = parts; B.o.hide = ''; B.end();
+  };
+  const L = -PI / 2, R = PI / 2; // 桌子抽屜朝左／朝右
+  const side = (us, v, r, off) => us.map(u => [u, v + off, r]);
+  group('A', [[-.296, -.215, L], [.296, -.215, L], [-.296, .215, R], [.296, .215, R], [.81, .12, 0]], [...side([-.3, .3], -.40, L, 0), ...side([-.28, .32], .41, R, 0), [1.02, .12, 0]]);
+  group('B', [-.592, 0, .592].flatMap(u => [[u, -.215, L], [u, .215, R]]), [...side([-.62, -.03, .56], -.42, L, 0), ...side([-.6, .02, .6], .40, R, 0)]);
+  group('C', [[-.296, -.215, L], [.296, -.215, L], [-.296, .215, R], [.296, .215, R], [.81, .10, 0]], [...side([-.32, .28], -.41, L, 0), ...side([-.3, .3], .41, R, 0), [1.04, .16, -.25]]);
+  group('D', [[-.592, -.215, L], [0, -.215, L], [-.592, .215, R], [0, .215, R], [.592, .215, R]], [...side([-.6, .0], -.40, L, 0), ...side([-.6, 0, .6], .42, R, 0)]);
+  group('E', [-.592, 0, .592].flatMap(u => [[u, -.215, L], [u, .215, R]]), [...side([-.6, 0, .58], -.41, L, 0), ...side([-.6, .02, .6], .41, R, 0)]);
+  /* 講台、教師桌 */
+  B.begin('stage', { x: 4.4, z: .9, grp: 'prop', n: '講台與教師桌', r: .9 });
+  B.box([-1.5, 0, -.82], [1.45, .2, .1], MAT.ply, { d: .05, skip: 'y' }); B.box([-.3, 0, .1], [.57, .82, .5], MAT.ply, { d: .04, skip: 'y' }); wz(B, .505, -.28, .55, .62, .885, 1, MAT.dye, { gi: false, d: .04 }); wy(B, .824, -.2, .4, .2, .48, 1, MAT.paper, { gi: false });
+  const lift = f => { const a = B.m.p.length, b = B.l.p.length, q = B.quads.length; f(); for (let i = a + 1; i < B.m.p.length; i += 3) B.m.p[i] += .2; for (let i = b + 1; i < B.l.p.length; i += 3) B.l.p[i] += .2; for (let i = q; i < B.quads.length; i++) B.quads[i] = { ...B.quads[i], o: add(B.quads[i].o, [0, .2, 0]) }; };
+  lift(() => { desk(B, -.78, -.28, R, MAT.wood, .74); chair(B, -.12, -.40, PI, MAT.woodL, .43, .82); }); B.end();
+  B.begin('side', { x: 5.27, z: 1.22, ry: .1, grp: 'prop', n: '講義桌', r: .45 });
+  desk(B, 0, 0, R, MAT.wood, .76); B.box([-.25, .76, -.18], [.05, .86, .16], MAT.paper, { gi: false }); B.box([.08, .76, -.16], [.2, 1.02, .12], MAT.white, { gi: false }); B.end();
+  B.begin('rack', { x: 6.95, z: .3, grp: 'prop', n: '置物架', r: .35 });
+  for (const y of [.12, .36, .6, .84]) { B.box([-.22, y - .06, -.14], [.22, y, .14], MAT.grey, { gi: false }); B.box([-.17, y, -.1], [.15, y + .06, .1], MAT.kraft, { gi: false }); } for (const x of [-.21, .21]) for (const z of [-.13, .13]) B.box([x - .01, 0, z - .01], [x + .01, .88, z + .01], MAT.grey, { gi: false }); B.end();
+  /* 觸控電視 */
+  B.begin('tv', { x: TVP.x, z: TVP.z, ry: TVP.ry * -1, grp: 'prop', n: '觸控電視', r: 1 }); const t = TVP.w / 2;
+  B.box([-t, .765, -.09], [t, 1.965, 0], MAT.black, { d: .05 }); wz(B, .004, -t + .03, t - .03, .87, 1.945, 1, MAT.screen, { d: .05, gi: false });
+  for (const s of [-1, 1]) { B.bar([s * .62, .06, .34], [s * .5, .82, -.06], .05, .05, MAT.cabF, { gi: false }); B.bar([s * .62, .06, -.38], [s * .5, .82, -.06], .05, .05, MAT.cabF, { gi: false }); for (const z of [.34, -.38]) B.limb([s * .62 - .02, .04, z], [s * .62 + .02, .04, z], .04, .04, MAT.silver, 8, 6, .05); } B.box([-.55, .6, -.08], [.55, .68, -.02], MAT.cabF, { gi: false }); B.end();
+
+  /* ---- 替身、反光板、黑旗（先備好，用到才擺出來） ---- */
+  const looks = [{ shirt: '#4c4a50', pants: '#b9bcbf' }, { shirt: '#e8e6e0', pants: '#26304a' }, { shirt: '#e8e6e0', pants: '#26304a', hair: '#1d1512' }, { shirt: '#7f3b34', pants: '#3b3a38', skin: '#a9745a' }];
+  looks.forEach((l, i) => ['stand', 'sit'].forEach(p => { B.begin(`man${i}${p}`, { on: false, grp: 'man' }); man(B, p, l); if (p === 'sit') chair(B, 0, .02, 0, MAT.wood); B.end(); }));
+  for (let i = 0; i < 3; i++) { B.begin('board' + i, { on: false, grp: 'board' }); B.box([-.5, -.75, -.012], [.5, .75, .0], { ...MAT.white, r: .7 }, { d: .05, gi: true }); B.end(); }
+  for (let i = 0; i < 3; i++) { B.begin('flag' + i, { on: false, grp: 'flag' }); B.box([-.45, -.6, -.01], [.45, .6, .01], MAT.flag, { d: .08, gi: true }); B.end(); }
+  B.glow = glow; return B;
+}
+
+/* 固定光源的取樣點。群組：0 後走廊窗 1 前廊 2 電視 3 走廊燈 4–7 日光燈四排；ao = 天花板的環境遮蔽 */
+function lightSamples(tv) {
+  const S = [], hal = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+  const rect = (g, o, u, v, n, num, k = {}) => { const A = len(cross(u, v)); for (let i = 0; i < num; i++) { const a = hal(i + 1, 2), b = hal(i + 1, 3); S.push({ g, p: [0, 1, 2].map(j => o[j] + u[j] * a + v[j] * b + n[j] * .02), n, w: A / num, i, num, ...k }); } };
+  rect(0, [CX + .02, .74, 4.0], [0, 0, 3.15], [0, 1.9, 0], [1, 0, 0], 20); rect(0, [CX + .02, .74, .4], [0, 0, 2.8], [0, 1.9, 0], [1, 0, 0], 16);
+  for (const z of [-3.95, .05, 4.05, 8.05]) rect(1, [AX - .5, .4, z], [0, 0, 3.5], [0, 2.6, 0], [-1, 0, 0], z > -1 && z < 5 ? 14 : 8);
+  if (tv) { const c = Math.cos(tv.ry), s = Math.sin(tv.ry), t = TVP.w / 2 - .03; rect(2, [tv.x - c * t + s * .03, .87, tv.z + s * t + c * .03], [2 * t * c, 0, -2 * t * s], [0, 1.075, 0], [s, 0, c], 10); }
+  rect(3, [-1.55, CH - .06, 3.3], [.06, 0, 0], [0, 0, 1.2], [0, -1, 0], 6);
+  LAMPZ.forEach((z, r) => LAMPX.forEach(x => rect(4 + r, [x - .28, H - .035, z - .28], [.56, 0, 0], [0, 0, .56], [0, -1, 0], 5, { cut: .34 })));
+  for (let i = 0; i < 26; i++) S.push({ ao: 1, p: [mix(.2, W - .2, hal(i + 1, 2)), H - .06, mix(.2, D - .2, hal(i + 1, 3))], n: [0, -1, 0], w: 1, i, num: 26, x0: -.72, x1: 8.36 });
+  for (let i = 0; i < 7; i++) S.push({ ao: 1, p: [mix(CX + .3, XL - .3, hal(i + 1, 2)), CH - .06, mix(.3, CZ - .3, hal(i + 1, 3))], n: [0, -1, 0], w: 1, i, num: 7, x0: -9, x1: -.70 });
+  for (let i = 0; i < 8; i++) S.push({ ao: 1, p: [mix(XR + .4, AX - .4, hal(i + 1, 2)), 2.98, mix(-3, 11, hal(i + 1, 3))], n: [0, -1, 0], w: 1, i, num: 8, x0: 8.34, x1: 99 });
+  return S;
+}
+/* ===== 6. 繪圖引擎：互動時先給快速畫面，停手後逐格累積出柔和陰影、景深與反鋸齒 ===== */
+/* 色溫 → 線性 RGB（亮度正規化為 1） */
+function cct(T, tint = 0) {
+  T = clamp(T, 1700, 20000); let x, y; const t = 1e3 / T;
+  if (T < 4000) { x = -.2661239 * t ** 3 - .2343589 * t * t + .8776956 * t + .17991; y = T < 2222 ? -1.1063814 * x ** 3 - 1.3481102 * x * x + 2.18555832 * x - .20219683 : -.9549476 * x ** 3 - 1.37418593 * x * x + 2.09137015 * x - .16748867; }
+  else { x = T <= 7000 ? -4.607 * t ** 3 + 2.9678 * t * t + .09911 * t + .244063 : -2.0064 * t ** 3 + 1.9018 * t * t + .24748 * t + .23704; y = -3 * x * x + 2.87 * x - .275; }
+  y += tint * .02; const X = x / y, Z = (1 - x - y) / y, c = [3.2406 * X - 1.5372 - .4986 * Z, -.9689 * X + 1.8758 + .0415 * Z, .0557 * X - .204 + 1.057 * Z].map(v => Math.max(v, .004)), l = .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+  return c.map(v => v / l);
+}
+const hsv = (h, s, v) => { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; };
+const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+
+class Engine {
+  constructor(canvas, B, small) {
+    this.small = small; this.B = B; THREE.ColorManagement.enabled = false;
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    if (!r.capabilities.isWebGL2) throw Error('webgl2'); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = false; r.setClearColor(0x000000, 1);
+    this.LM = 1024; B.pack(this.LM);
+    this.n = 0; this.N = 72; this.dirty = { geo: true, light: true, sun: true, env: true, view: true }; this.exp = 1; this.out = 1; this.cut = 99; this.lights = []; this.gain = Array.from({ length: 8 }, () => [0, 0, 0]); this.em = Array.from({ length: 8 }, () => [0, 0, 0]);
+    this.sun = { d: [0, 1, 0], c: [0, 0, 0] }; this.dof = null; this.K = 3; this.ready = 0; this.cool = 0;
+    this.makeGeo(); this.makeTargets(); this.makeMats(); this.makeGlow(); for (let i = 0; i < 6; i++) { r.setRenderTarget(this.noEnv, i); r.clear(); } for (const t of [this.dRT, this.sRT, this.sunRT]) { r.setRenderTarget(t); r.clear(); } r.setRenderTarget(null);
+  }
+  /* ---- 網格 ---- */
+  makeGeo() {
+    const { m, l } = this.B, U = (a, n) => { const o = new Uint16Array(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.round(clamp(a[i], 0, 1) * 65535); return new THREE.BufferAttribute(o, n, true); };
+    const mk = (M, main) => {
+      const g = new THREE.BufferGeometry(), n = M.p.length / 3; g.setIndex(new THREE.BufferAttribute(new Uint32Array(M.i), 1));
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(M.p), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Int16Array(n * 4), 4, true).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('lmuv', U(M.uv, 2));
+      if (main) { const c = new Uint8Array(n * 4), a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) c[i * 4 + k] = Math.round(255 * Math.sqrt(clamp(M.c[i * 3 + k], 0, 1))); a[i * 4] = M.a[i * 4]; a[i * 4 + 1] = Math.round(M.a[i * 4 + 1] * 255); a[i * 4 + 2] = M.a[i * 4 + 2]; a[i * 4 + 3] = M.a[i * 4 + 3]; } g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('aux', new THREE.BufferAttribute(a, 4, false)); }
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(4, 1, 4), 99); return g;
+    };
+    this.src = [{ p: new Float32Array(m.p), n: new Float32Array(m.n) }, { p: new Float32Array(l.p), n: new Float32Array(l.n) }]; this.gm = mk(m, true); this.gl = mk(l, false);
+    this.obj = {}; this.home = {}; for (const o of this.B.objs) { o.s = 1; o.rx = 0; this.home[o.id] = { x: o.x, z: o.z, ry: o.ry }; this.obj[o.id] = o; this.place(o); }
+    for (const k of 'pncauvri') { delete m[k]; delete l[k]; }
+  }
+  place(o) {
+    const c = Math.cos(o.ry), s = Math.sin(o.ry), a = Math.cos(o.rx), b = Math.sin(o.rx), k = o.s, dead = !o.on; o.shown = o.on; const gone = o.hide ? o.hide.split(',').map(i => o.parts[+i]).filter(Boolean) : [];
+    [[this.gm, o.mv], [this.gl, o.lv]].forEach(([g, [i0, i1]], w) => {
+      const S = this.src[w], P = g.attributes.position, N = g.attributes.normal, p = P.array, n = N.array;
+      for (let i = i0; i < i1; i++) {
+        const j = i * 3, q = i * 4; if (dead || gone.some(g => i >= g[w][0] && i < g[w][1])) { p[j] = 0; p[j + 1] = -50; p[j + 2] = 0; continue; }
+        const x = S.p[j] * k, y0 = S.p[j + 1] * k, z0 = S.p[j + 2] * k, y = a * y0 - b * z0, z = b * y0 + a * z0; p[j] = c * x + s * z + o.x; p[j + 1] = y + o.y; p[j + 2] = -s * x + c * z + o.z;
+        const nx = S.n[j], ny0 = S.n[j + 1], nz0 = S.n[j + 2], ny = a * ny0 - b * nz0, nz = b * ny0 + a * nz0; n[q] = (c * nx + s * nz) * 32767; n[q + 1] = ny * 32767; n[q + 2] = (-s * nx + c * nz) * 32767;
+      }
+      P.needsUpdate = N.needsUpdate = true;
+    });
+  }
+  move(id, t) { const o = this.obj[id]; if (!o) return; let ch = false; for (const k in t) if (o[k] !== t[k]) { o[k] = t[k]; ch = true; } if (ch && (o.on || o.shown)) { this.place(o); this.dirty.geo = true; } }
+  /* 給背景執行緒的面片（世界座標） */
+  giQuads() {
+    const out = []; for (const o of this.B.objs) { if (!o.on) continue; const c = Math.cos(o.ry), s = Math.sin(o.ry), a = Math.cos(o.rx), b = Math.sin(o.rx), R = v => { const y = a * v[1] - b * v[2], z = b * v[1] + a * v[2]; return [c * v[0] + s * z, y, -s * v[0] + c * z]; }; for (let i = o.q[0]; i < o.q[1]; i++) { const q = this.B.quads[i], p = R(q.o); out.push(p[0] + o.x, p[1] + o.y, p[2] + o.z, ...R(q.u), ...R(q.v), ...q.c, 0, 0); } }
+    return new Float32Array(out);
+  }
+  /* ---- 繪圖目標 ---- */
+  makeTargets() {
+    const T = THREE, depth = (w, h) => { const d = new T.DepthTexture(w, h, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(w, h, { depthTexture: d, format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false }); };
+    const lm = () => new T.WebGLRenderTarget(this.LM, this.LM, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false });
+    this.dRT = depth(1024, 1024); this.tile = this.small ? 512 : 1024; this.sRT = depth(this.tile * 4, this.tile * 2); this.sunRT = depth(2048, 2048); this.front = [lm(), lm(), lm()]; this.back = [lm(), lm(), lm()];
+    this.envRT = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter }); this.envCam = new T.CubeCamera(.05, 60, this.envRT); this.envCam.position.set(W / 2, 1.5, D / 2);
+    this.noEnv = new T.WebGLCubeRenderTarget(4, { type: T.HalfFloatType }); this.oneRT = new T.WebGLRenderTarget(1, 1); this.vol = { nx: 24, ny: 6, nz: 14, y0: .18, y1: 2.6, zones: [{ i: 0, n: 13, x0: .18, x1: W - .18, z0: .2, z1: D - .2 }, { i: 13, n: 4, x0: CX + .2, x1: XL - .2, z0: .2, z1: CZ - .2 }, { i: 17, n: 7, x0: XR + .2, x1: AX + 1, z0: -3, z1: 11 }] };
+    const v = this.vol, mk3 = () => { const t = new T.Data3DTexture(new Uint16Array(v.nx * v.ny * v.nz * 4), v.nx, v.ny, v.nz); t.format = T.RGBAFormat; t.type = T.HalfFloatType; t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; }; this.p0 = mk3(); this.p1 = mk3();
+  }
+  makeMats() {
+    const T = THREE, V4 = () => new T.Vector4(), arr = (n, f) => Array.from({ length: n }, f), g3 = { glslVersion: T.GLSL3 }, v = this.vol;
+    const Z = v.zones; this.U = {
+      uExp: { value: 1 }, uWB: { value: new T.Vector3(1, 1, 1) }, uOut: { value: 1 }, uCut: { value: 99 }, uEye: { value: new T.Vector3() }, uCenZ: { value: D / 2 },
+      uA: { value: null }, uB: { value: null }, uC: { value: null }, uGc: { value: arr(8, () => new T.Vector3()) }, uEm: { value: arr(8, () => new T.Vector3()) },
+      uP0: { value: this.p0 }, uP1: { value: this.p1 }, uZa: { value: Z.map(z => new T.Vector4(z.x0, z.x1 - z.x0, z.i, z.n)) }, uZb: { value: Z.map(z => new T.Vector4(z.z0, z.z1 - z.z0, v.y0, v.y1 - v.y0)) }, uZs: { value: new T.Vector3(-.72, 8.36, 0) },
+      uLn: { value: 0 }, uLp: { value: arr(MAXL, V4) }, uLd: { value: arr(MAXL, V4) }, uLc: { value: arr(MAXL, V4) }, uLr: { value: arr(MAXL, V4) }, uLm: { value: arr(MAXL, () => new T.Matrix4()) }, uLk: { value: arr(MAXL, () => .01) }, uSh: { value: this.sRT.depthTexture }, uRot: { value: 0 },
+      uSunD: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Vector3() }, uSunM: { value: new T.Matrix4() }, uSunS: { value: this.sunRT.depthTexture },
+      uEnv: { value: this.envRT.texture }, uBox0: { value: new T.Vector4(-.6, 0, 0, 1) }, uBox1: { value: new T.Vector4(8.25, H, D, W / 2) },
+    };
+    const fs = FS_MAIN.replace(/CEILX/g, (LAMPX[0] - .301).toFixed(3)).replace(/CEILZ/g, (LAMPZ[0] - .301).toFixed(3)).replace(/CEILW/g, '.602').replace(/CEILD/g, '.602');
+    this.mMain = new T.RawShaderMaterial({ ...g3, vertexShader: VS_MAIN, fragmentShader: fs, uniforms: this.U });
+    this.mDepth = new T.RawShaderMaterial({ ...g3, vertexShader: VS_DEPTH, fragmentShader: FS_DEPTH, side: T.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 3 });
+    this.uL = { uSp: { value: V4() }, uSn: { value: V4() }, uM0: { value: V4() }, uM1: { value: V4() }, uSm: { value: new T.Matrix4() }, uSd: { value: this.dRT.depthTexture }, uZr: { value: new T.Vector2(-99, 99) } };
+    this.mLM = new T.RawShaderMaterial({ ...g3, vertexShader: VS_LM, fragmentShader: FS_LM.replace('uniform mat4 uSm;', 'uniform mat4 uSm; uniform vec2 uZr;').replace('void main(){', 'void main(){ if(vP.x+vN.x*.05<uZr.x||vP.x+vN.x*.05>uZr.y) discard;'), uniforms: this.uL, side: T.DoubleSide, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneFactor });
+    const sc = (g, m) => { const s = new T.Scene(), x = new T.Mesh(g, m); x.frustumCulled = false; s.add(x); s.matrixWorldAutoUpdate = false; return s; }, tri = new T.BufferGeometry(); tri.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    this.sMain = sc(this.gm, this.mMain); this.sDepth = sc(this.gm, this.mDepth); this.sLM = sc(this.gl, this.mLM);
+    this.uShow = { uT: { value: null }, uK: { value: 1 }, uExp: this.U.uExp, uWB: this.U.uWB, uOut: this.U.uOut }; this.uAdd = { uT: { value: null } };
+    this.sShow = sc(tri, new T.RawShaderMaterial({ ...g3, vertexShader: VS_FS, fragmentShader: FS_SHOW, uniforms: this.uShow, depthTest: false, depthWrite: false }));
+    this.sAdd = sc(tri, new T.RawShaderMaterial({ ...g3, vertexShader: VS_FS, fragmentShader: FS_ADD, uniforms: this.uAdd, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor }));
+    const C = () => { const c = new T.Camera(); c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; return c; }; this.cam = C(); this.lc = C(); this.gizmo = new T.Scene(); this.gear = new T.Scene();
+  }
+  /* 窗外、霧玻璃 */
+  makeGlow() {
+    const T = THREE, mk = (rects, m) => { const p = [], u = [], ix = []; for (const q of rects) { const b = p.length / 3; p.push(q.X, q.y0, q.z0, q.X, q.y0, q.z1, q.X, q.y1, q.z1, q.X, q.y1, q.z0); const k = q.us || 8; u.push(q.z0 / k, 0, q.z1 / k, 0, q.z1 / k, 1, q.z0 / k, 1); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(u), 2)); g.setIndex(ix); const x = new T.Mesh(g, m); x.frustumCulled = false; this.sMain.add(x); return x; };
+    const mat = (tex, side) => new T.RawShaderMaterial({ glslVersion: T.GLSL3, vertexShader: VS_GLOW, fragmentShader: FS_GLOW, side: T.DoubleSide, uniforms: { uL: { value: new T.Vector3() }, uSide: { value: new T.Vector2(...(side || [0, 0])) }, uEye: this.U.uEye, uT: { value: tex || null }, uMode: { value: tex ? 1 : 0 }, uExp: this.U.uExp, uWB: this.U.uWB, uOut: this.U.uOut, uCut: this.U.uCut } });
+    const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const c2 = document.createElement('canvas'); c2.width = w / 4; c2.height = h / 4; c2.getContext('2d').drawImage(c, 0, 0, w / 4, h / 4); const t = new T.CanvasTexture(c2); t.wrapS = T.RepeatWrapping; t.colorSpace = T.NoColorSpace; return t; };
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const out = cv(1024, 256, (c, w, h) => { // 中庭對面：樹、紅磚樓、拱廊
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#fbfcff'); g.addColorStop(.42, '#f2f4f6'); g.addColorStop(1, '#dfe4dc'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = '#d2a393'; c.fillRect(0, h * .30, w, h * .5); c.fillStyle = '#e8d3c8'; c.fillRect(0, h * .50, w, h * .05);
+      for (let i = 0; i < 16; i++) { const x = i * 64 + 10; c.fillStyle = '#8f7468'; c.beginPath(); c.moveTo(x, h * .82); c.lineTo(x, h * .66); c.arc(x + 22, h * .66, 22, PI, 0); c.lineTo(x + 44, h * .82); c.fill(); c.fillStyle = '#9c8b84'; c.fillRect(x + 4, h * .36, 36, h * .1); }
+      for (let i = 0; i < 170; i++) { const x = rnd() * w, y = h * (.42 + rnd() * .46), r = 8 + rnd() * 24; c.fillStyle = ['#8fb06a', '#6d9150', '#a8bf7d', '#7c9a62'][i % 4]; c.globalAlpha = .5 * (y / h); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } c.globalAlpha = 1; c.fillStyle = '#a9bd85'; c.fillRect(0, h * .84, w, h * .16);
+    });
+    const fr = cv(512, 128, (c, w, h) => { // 後走廊窗：霧玻璃後面的欄杆與植栽
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#fbfeff'); g.addColorStop(.6, '#eef4f1'); g.addColorStop(1, '#dbe3d4'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(150,172,172,.55)'; for (let x = 0; x < w; x += 13) c.fillRect(x, h * .5, 5, h * .5); c.fillRect(0, h * .46, w, 6); c.fillStyle = 'rgba(120,150,95,.42)'; for (let i = 0; i < 26; i++) { c.beginPath(); c.arc(rnd() * w, h * (.84 + rnd() * .14), 6 + rnd() * 10, 0, 7); c.fill(); }
+    });
+    const G = this.B.glow; this.gFrL = mk(G.filter(q => q.g === 0), mat(null, [-.70, 1])); this.gFrR = mk(G.filter(q => q.g === 1), mat(null, [8.34, -1])); this.gOutL = mk(G.filter(q => q.g === 2), mat(fr)); this.gOutR = mk([{ X: 24, z0: -34, z1: 42, y0: -1, y1: 11, us: 46 }], mat(out)); this.gLawn = mk([], mat());
+    const lawn = new T.BufferGeometry(); lawn.setAttribute('position', new T.BufferAttribute(new Float32Array([AX, -.15, -34, 24, -.15, -34, 24, -.15, 42, AX, -.15, 42]), 3)); lawn.setAttribute('uv', new T.BufferAttribute(new Float32Array(8), 2)); lawn.setIndex([0, 1, 2, 0, 2, 3]); this.gLawn.geometry = lawn;
+  }
+  /* ---- 相機矩陣 ---- */
+  look(c, p, n, up, proj) { const z = unit(mul(n, -1)), x = unit(cross(up, z)), y = cross(z, x); c.matrixWorld.set(x[0], y[0], z[0], p[0], x[1], y[1], z[1], p[1], x[2], y[2], z[2], p[2], 0, 0, 0, 1); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.projectionMatrix.copy(proj); c.projectionMatrixInverse.copy(proj).invert(); }
+  persp(fov, near, far) { const t = near * Math.tan(fov / 2); return new THREE.Matrix4().makePerspective(-t, t, t, -t, near, far); }
+  toTile(m, c) { m.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); }
+  shot(rt, x, y, w, h) { const r = this.r; rt.viewport.set(x, y, w, h); rt.scissor.set(x, y, w, h); rt.scissorTest = true; r.setRenderTarget(rt); r.clear(false, true, false); r.render(this.sDepth, this.lc); }
+  /* ---- 光照圖：窗光、日光燈、電視、環境遮蔽 ---- */
+  restartLM(samples) {
+    this.S = samples.map((s, i) => ({ ...s, o: (s.i + .5) / s.num + i * 1e-6 })).sort((a, b) => a.o - b.o); this.si = 0; this.done = new Float32Array(9); this.tot = new Float32Array(9); for (const s of samples) if (!s.ao) this.tot[s.g] += s.w;
+    const r = this.r; r.setClearColor(0, 0); for (const t of this.back) { r.setRenderTarget(t); r.clear(true, false, false); } r.setClearColor(0, 1); this.swapped = false;
+  }
+  stepLM(k) {
+    if (!this.S || this.si >= this.S.length) return false; const T = this.swapped ? this.front : this.back;
+    while (k-- > 0 && this.si < this.S.length) {
+      const s = this.S[this.si++], up = Math.abs(s.n[1]) > .9 ? [0, 0, 1] : [0, 1, 0]; this.look(this.lc, s.p, s.n, up, this.persp(rad(s.ao ? 158 : 152), .04, 26)); this.shot(this.dRT, 0, 0, 1024, 1024); this.toTile(this.uL.uSm.value, this.lc);
+      const u = this.uL; u.uSp.value.set(...s.p, s.ao ? 1 : s.w); u.uSn.value.set(...s.n, s.cut || 0); u.uM0.value.set(0, 0, 0, 0); u.uM1.value.set(0, 0, 0, 0); u.uZr.value.set(s.ao ? s.x0 : -99, s.ao ? s.x1 : 99);
+      let t; if (s.ao) { u.uM0.value.x = 1; u.uM1.value.y = 1; t = T[2]; } else { u.uM0.value.setComponent(s.g % 4, 1); t = T[s.g >> 2]; this.done[s.g] += s.w; }
+      this.r.setRenderTarget(t); this.r.render(this.sLM, this.lc);
+    }
+    const f = this.si / this.S.length; if (!this.swapped && (f >= .34 || !this.ready)) { [this.front, this.back] = [this.back, this.front]; this.swapped = true; } if (f >= 1) this.ready = 1;
+    this.setGains(); return true;
+  }
+  setGains() { for (let g = 0; g < 8; g++) { const k = this.swapped || this.si >= (this.S || []).length ? (this.done && this.done[g] ? this.tot[g] / this.done[g] : 1) : this.gk ? this.gk[g] : 1; this.U.uGc.value[g].set(...mul(this.gain[g], k)); this.U.uEm.value[g].set(...this.em[g]); if (this.swapped) (this.gk = this.gk || [])[g] = k; } }
+  /* ---- 電影燈的陰影（jit：累積時在發光面上換位置取樣） ---- */
+  drawLights(jit) {
+    const U = this.U, L = this.lights, t = this.tile; U.uLn.value = Math.min(MAXL, L.length);
+    for (let i = 0; i < U.uLn.value; i++) {
+      const l = L[i]; let p = l.p; if (jit && (l.w || l.h)) { const a = halton(this.n + 1 + i * 17, 2) - .5, b = halton(this.n + 1 + i * 17, 3) - .5; if (l.round) { const R = Math.sqrt(a + .5) / 2, h = (b + .5) * 2 * PI; p = add(p, add(mul(l.x, Math.cos(h) * R * l.w), mul(l.y, Math.sin(h) * R * l.h))); } else p = add(p, add(mul(l.x, a * l.w), mul(l.y, b * l.h))); }
+      if (!jit || l.w || l.h) { this.look(this.lc, p, l.d, l.y, this.persp(l.fov, l.near || .1, 22)); const x = (i % 4) * t, y = (i >> 2) * t; this.shot(this.sRT, x, y, t, t); this.toTile(U.uLm.value[i], this.lc); U.uLr.value[i].set((i % 4) / 4, (i >> 2) / 2, .25, .5); }
+      U.uLp.value[i].set(p[0], p[1], p[2], l.t); U.uLd.value[i].set(...l.d, l.co || 0); U.uLc.value[i].set(...l.c, l.ci || 0); U.uLk.value[i] = jit ? 1.2 / t : Math.max(1.5 / t, l.soft || 0);
+    }
+  }
+  drawSun(jit) {
+    const U = this.U, s = this.sun; U.uSunC.value.set(...s.c); if (s.c[1] <= 0) return; let d = s.d; if (jit) { const a = halton(this.n + 1, 2) * 2 * PI, r = Math.sqrt(halton(this.n + 1, 3)) * (s.soft || .0075), x = unit(cross([0, 1, 0.01], d)), y = cross(d, x); d = unit(add(d, add(mul(x, Math.cos(a) * r), mul(y, Math.sin(a) * r)))); }
+    U.uSunD.value.set(...d); const c = [4.5, 1.4, 3.9], m = new THREE.Matrix4().makeOrthographic(-8.6, 8.6, 8.6, -8.6, .1, 40); this.look(this.lc, add(c, mul(d, 20)), mul(d, -1), Math.abs(d[1]) > .95 ? [0, 0, 1] : [0, 1, 0], m); this.shot(this.sunRT, 0, 0, 2048, 2048); this.toTile(U.uSunM.value, this.lc);
+  }
+  drawEnv() { const U = this.U, o = U.uOut.value, c = U.uCut.value, e = U.uExp.value; U.uEnv.value = this.noEnv.texture; U.uBox0.value.w = 0; U.uOut.value = 0; U.uExp.value = 1; U.uCut.value = 99; U.uEye.value.copy(this.envCam.position); this.r.autoClear = true; this.envCam.update(this.r, this.sMain); this.r.autoClear = false; U.uEnv.value = this.envRT.texture; U.uBox0.value.w = 1; U.uOut.value = o; U.uExp.value = e; U.uCut.value = c; }
+  /* 探針資料進來 */
+  setProbes(d) { const a = this.p0.image.data, b = this.p1.image.data, h = THREE.DataUtils.toHalfFloat, c = x => h(clamp(x, -60000, 60000)); for (let i = 0; i < d.length; i += 8) { const j = i / 2; a[j] = c(d[i]); a[j + 1] = c(d[i + 1]); a[j + 2] = c(d[i + 2]); b[j] = c(d[i + 4]); b[j + 1] = c(d[i + 5]); b[j + 2] = c(d[i + 6]); } this.p0.needsUpdate = this.p1.needsUpdate = true; this.dirty.env = this.dirty.view = true; }
+  /* ---- 視角：v = {p,yaw,pitch,roll,fov(垂直),asp} ---- */
+  aim(v, jx = 0, jy = 0, lens) {
+    const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), f = [sy * cp, sp, -cy * cp], r0 = [cy, 0, sy], u0 = cross(r0, f), cr = Math.cos(v.roll || 0), sr = Math.sin(v.roll || 0), r = add(mul(r0, cr), mul(u0, sr)), u = add(mul(u0, cr), mul(r0, -sr));
+    const n = .04, t = n * Math.tan(v.fov / 2), w = t * v.asp; let p = v.p, ox = jx * 2 * w, oy = jy * 2 * t; if (lens) { p = add(p, add(mul(r, lens[0]), mul(u, lens[1]))); ox -= lens[0] * n / lens[2]; oy -= lens[1] * n / lens[2]; }
+    const m = new THREE.Matrix4().makePerspective(-w + ox, w + ox, t + oy, -t + oy, n, 90); this.look(this.cam, p, f, u, m); this.U.uEye.value.set(...p); this.basis = { f, r, u };
+  }
+  size(w, h, dpr) {
+    const cap = this.small ? 1.1e6 : 2.6e6, k = Math.min(dpr, 2, Math.sqrt(cap / (w * h))); this.r.setPixelRatio(1); const W2 = Math.max(2, Math.round(w * k)), H2 = Math.max(2, Math.round(h * k)); if (W2 === this.w && H2 === this.h) return; this.w = W2; this.h = H2; this.r.setSize(W2, H2, false);
+    for (const k of ['hdr', 'acc']) this[k] && this[k].dispose(); const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }; this.hdr = new THREE.WebGLRenderTarget(W2, H2, { ...o, depthBuffer: true }); this.acc = new THREE.WebGLRenderTarget(W2, H2, { ...o, depthBuffer: false }); this.dirty.view = true;
+  }
+  scene(free) { const r = this.r; r.render(this.sMain, this.cam); if (this.gear.children.length) r.render(this.gear, this.cam); if (free) r.render(this.gizmo, this.cam); }
+  /* 每一格：回傳是否還有事要做 */
+  frame(v, free) {
+    const d = this.dirty, r = this.r, U = this.U; let draw = d.view;
+    if (d.geo) { d.light = d.sun = true; d.geo = false; draw = true; }
+    if (this.stepLM(this.K)) draw = true; for (const [k, i] of [['uA', 0], ['uB', 1], ['uC', 2]]) U[k].value = this.front[i].texture;
+    if (d.light || d.sun) { this.n = 0; if (d.light) this.drawLights(false); if (d.sun) this.drawSun(false); d.light = d.sun = false; d.env = true; draw = true; }
+    if (d.env && this.cool-- <= 0) { this.setGains(); this.drawEnv(); d.env = false; this.cool = 4; draw = true; }
+    U.uExp.value = this.exp; U.uCut.value = this.cut;
+    if (draw) { // 互動中：直接畫
+      if (this.n > 0) { this.n = 0; this.drawLights(false); this.drawSun(false); }
+      U.uOut.value = this.out; U.uRot.value = 0; this.aim(v); r.setRenderTarget(null); r.clear(); this.scene(free); d.view = false; this.n = 0; return true;
+    }
+    if (free || this.n >= this.N) return d.env;
+    if (this.n === 0) { r.setRenderTarget(this.acc); r.setClearColor(0, 0); r.clear(true, false, false); r.setClearColor(0, 1); } // 停手：累積
+    const i = this.n + 1; let lens = null; if (this.dof) { const a = halton(i, 5) * 2 * PI, q = Math.sqrt(halton(i, 7)) * this.dof.r; lens = [Math.cos(a) * q, Math.sin(a) * q, this.dof.d]; }
+    this.drawLights(true); this.drawSun(true); U.uOut.value = 0; U.uRot.value = halton(i, 11); this.aim(v, (halton(i, 2) - .5) / this.w, (halton(i, 3) - .5) / this.h, lens); r.setRenderTarget(this.hdr); r.clear(); this.scene(false);
+    this.uAdd.uT.value = this.hdr.texture; r.setRenderTarget(this.acc); r.render(this.sAdd, this.cam); this.n++;
+    if (this.n >= 10 || this.n >= this.N) { U.uOut.value = this.out; U.uExp.value = 1; this.uShow.uT.value = this.acc.texture; this.uShow.uK.value = 1 / this.n; r.setRenderTarget(null); r.render(this.sShow, this.cam); U.uExp.value = this.exp; } this.aim(v); return true;
+  }
+  /* 存圖用：把累積好的畫面直接讀出來，不依賴畫布緩衝（瀏覽器可能隨時清掉） */
+  grab() {
+    const r = this.r, U = this.U, w = this.w, h = this.h, t = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }), b = new Uint8Array(w * h * 4), d = new ImageData(w, h), row = w * 4; U.uOut.value = this.out; U.uExp.value = 1; this.uShow.uT.value = this.acc.texture; this.uShow.uK.value = 1 / Math.max(1, this.n);
+    r.setRenderTarget(t); r.render(this.sShow, this.cam); r.readRenderTargetPixels(t, 0, 0, w, h, b); r.setRenderTarget(null); t.dispose(); U.uExp.value = this.exp; for (let y = 0; y < h; y++) d.data.set(b.subarray((h - 1 - y) * row, (h - y) * row), y * row); for (let i = 3; i < d.data.length; i += 4) d.data[i] = 255;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(d, 0, 0); return c;
+  }
+  /* 量畫面上一點：mode 3 = 照度（lux）、4 = 距離（公尺） */
+  meter(v, sx, sy, mode = 3) {
+    const r = this.r, U = this.U, P = this.cam.projectionMatrix; this.aim(v); const k = new THREE.Matrix4().set(this.w, 0, 0, -sx * this.w, 0, this.h, 0, -sy * this.h, 0, 0, 1, 0, 0, 0, 0, 1); P.premultiply(k); const o = U.uOut.value; U.uOut.value = mode; r.setRenderTarget(this.oneRT); r.clear(); r.render(this.sMain, this.cam); const b = new Uint8Array(4); r.readRenderTargetPixels(this.oneRT, 0, 0, 1, 1, b); U.uOut.value = o; r.setRenderTarget(null); this.aim(v); this.dirty.view = true;
+    if (!b[2]) return null; return 2 ** ((b[0] * 256 + b[1]) / 65535 * 30 - 10);
+  }
+  /* 自動曝光用：把畫面縮成 32×18，讀每格亮度（cd/m²）的平均 */
+  measure(v, box) {
+    const r = this.r, U = this.U, o = U.uOut.value, a = this.avgRT = this.avgRT || new THREE.WebGLRenderTarget(32, 18); this.aim(v); const [bx, by] = box, P = this.cam.projectionMatrix; P.premultiply(new THREE.Matrix4().makeScale(1 / bx, 1 / by, 1)); U.uOut.value = 5; r.setRenderTarget(a); r.clear(); r.render(this.sMain, this.cam); const b = new Uint8Array(32 * 18 * 4); r.readRenderTargetPixels(a, 0, 0, 32, 18, b); U.uOut.value = o; r.setRenderTarget(null); this.aim(v);
+    const A = []; for (let i = 0; i < 576; i++) if (b[i * 4 + 2] > 99) A.push([(b[i * 4] * 256 + b[i * 4 + 1]) / 65535 * 30 - 10, 1.25 - .5 * Math.hypot((i % 32) / 15.5 - 1, (i / 32 | 0) / 8.5 - 1)]);
+    if (!A.length) return 1; const mid = A.map(q => q[0]).sort((p, q) => p - q)[A.length >> 1]; let s = 0, w = 0; for (const [l, k] of A) { s += k * clamp(l, mid - 4, mid + 1.6); w += k; } return 2 ** (s / w);
+  }
+  /* 螢幕座標 → 世界射線 */
+  ray(v, sx, sy) { const { f, r, u } = this.basis, t = Math.tan(v.fov / 2); return unit(add(f, add(mul(r, sx * t * v.asp), mul(u, sy * t)))); }
+  project(q) { const p = new THREE.Vector3(...q).applyMatrix4(this.cam.matrixWorldInverse); if (p.z > -.05) return null; p.applyMatrix4(this.cam.projectionMatrix); return [p.x, p.y]; }
+}
+/* ===== 7. 狀態與預設值 ===== */
+const $ = id => document.getElementById(id), KEY = 'classroom-previs-1';
+const h = (t, p = {}, ...c) => { const e = document.createElement(t); for (const k in p) { const v = p[k]; if (v == null || v === false) continue; if (k === 'on') for (const n in v) e.addEventListener(n, v[n]); else if (k === 'text') e.textContent = v; else if (k === 'cls') e.className = v; else if (k === 'value' || k === 'checked' || k === 'disabled') e[k] = v; else e.setAttribute(k, v); } for (const x of c.flat(9)) if (x != null && x !== false) e.append(x); return e; };
+const SENS = { ff: ['全片幅', 36, 24], s35: ['Super 35', 24.89, 18.66], apsc: ['APS-C', 23.5, 15.6], mft: ['M4/3', 17.3, 13] }, ASPS = { '16:9': 16 / 9, '2.39:1': 2.39, '1.85:1': 1.85, '3:2': 1.5, '4:3': 4 / 3, '1:1': 1, '9:16': 9 / 16 }, LENS = [14, 18, 24, 28, 35, 50, 85, 135];
+/* 五張勘景照：位置與角度由影片反推，焦段是實際量到的視角（全片幅等效） */
+const SCOUT = [['勘景 1', '後排看黑板', '18', [3.684, 1.304, 7.088], .96, -4.96, 1.16, 19.15], ['勘景 2', '看後走廊窗', '37', [6.775, 1.347, 4.432], -89.07, -.21, -.32, 38.4], ['勘景 3', '左後角廣角', '14', [.10, 1.498, 6.687], 44.79, -9.36, -2.01, 14.9], ['勘景 4', '黑板近景', '36', [3.685, 1.254, 5.896], .43, -2.54, 1.73, 38], ['勘景 5', '後走廊', '35', [-1.567, 1.277, 6.689], 1.75, -1.96, .83, 37.2]]
+  .map(([n, d, app, p, y, t, r, f], i) => ({ id: 's' + (i + 1), n, d, app, p, yaw: rad(y), pitch: rad(t), roll: rad(r), f }));
+/* 燈具：cd 是正中央滿載光強（1 公尺外的 lux），取自同級燈具公開規格的 3 公尺照度換算 */
+const FX = {
+  soft: { n: '柔光箱', d: '90 公分，200W 級', k: 1, cd: 4200, w: .9, h: .9, rd: 1, y: 2 }, cob: { n: '聚光燈', d: '100W 級＋反光罩', k: 0, cd: 33700, b: 55, w: .1, h: .1, rd: 1, y: 2.2 }, panel: { n: '平板燈', d: '300W 級 40×27 公分', k: 1, cd: 9900, w: .4, h: .27, y: 2 },
+  tube: { n: '燈管', d: '120 公分 RGB', k: 1, cd: 870, w: .04, h: 1.2, y: 1.7 }, lantern: { n: '燈籠', d: '60 公分球形', k: 2, cd: 1300, w: .55, h: .55, rd: 1, y: 2.3 }, hmi: { n: '大燈', d: '600W 級，窗外打入用', k: 0, cd: 69000, b: 45, w: .18, h: .18, rd: 1, y: 2.4 },
+  board: { n: '反光板', d: '100×150 公分白面', w: 1, h: 1.5, y: 1.2, solid: 1 }, flag: { n: '黑旗', d: '90×120 公分', w: .9, h: 1.2, y: 1.7, solid: 1 },
+};
+const AMB = { L: 2500, cL: 6100, R: 1300, cR: 5700, sun: false, hr: 14.25, mo: 12, face: 315, sk: 60, rows: [0, 0, 0, 0], fl: 100, cf: 5000, cor: false, tv: false, tvl: 60, tvc: 6500, curA: false, curB: false, doorL: true, doorR: true };
+const LOOKS = {
+  scout: ['勘景當天', '下午兩點，陰亮、沒開燈', { ...AMB }], sunny: ['晴天下午', '陽光從走廊側斜進來', { L: 5200, cL: 6600, R: 2600, cR: 6300, sun: true, hr: 15.2, sk: 80, rows: [0, 0, 0, 0], cor: false, tv: false }],
+  dusk: ['黃昏', '窗外低色溫、室內暗', { L: 620, cL: 3600, R: 330, cR: 7800, sun: true, hr: 16.8, sk: 35, rows: [0, 0, 0, 0], cor: false, tv: false }], class: ['上課中', '白天加日光燈全開', { L: 2500, cL: 6100, R: 1300, cR: 5700, sun: false, rows: [1, 1, 1, 1], fl: 100, cor: false, tv: true }],
+  night: ['夜晚開燈', '窗外全黑，日光燈全開', { L: 2, cL: 4200, R: 3, cR: 3600, sun: false, rows: [1, 1, 1, 1], fl: 100, cor: true, tv: false }], moon: ['夜晚關燈', '只剩窗外微弱冷光。畫面偏暗是正常的，自動 ISO 最高到 12800', { L: 7, cL: 9500, R: 11, cR: 8200, sun: false, rows: [0, 0, 0, 0], cor: false, tv: false }],
+  dark: ['全黑', '只看自己打的燈', { L: 0, R: 0, sun: false, rows: [0, 0, 0, 0], cor: false, tv: false }],
+};
+const fresh = () => ({ v: 1, view: 'cam', shot: 's1', cam: { p: [...SCOUT[0].p], yaw: SCOUT[0].yaw, pitch: SCOUT[0].pitch, roll: SCOUT[0].roll, f: SCOUT[0].f }, fmt: { s: 'ff', a: '16:9', g: false }, lens: { T: 2.8, dof: false, fd: 3 }, ex: { auto: true, ev: 0, iso: 800, sh: 48, nd: 0, wb: 5600, fc: false },
+  shots: [], lights: [], men: [{ i: 0, pose: 'stand', x: 4.86, z: 3.95, ry: rad(203), h: 1.75, seat: null }, { i: 1, pose: 'sit', x: 0, z: 0, ry: 0, h: 1.66, seat: { g: 'D', i: 3 } }], amb: { ...AMB, rows: [...AMB.rows] }, look: 'scout', mv: {}, gear: true, sel: null, tab: 'cam' });
+let S = fresh(), E = null, wk = null, small = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900;
+const uid = () => Math.random().toString(36).slice(2, 8), shotsAll = () => [...SCOUT, ...S.shots], curShot = () => shotsAll().find(s => s.id === S.shot);
+
+/* ---- 桌椅、人物的位置 ---- */
+const objOf = id => ({ ...E.B.objs.find(o => o.id === id), ...(E.home[id] || {}), ...(S.mv[id] || {}) });
+function chairAt(g, i) { const o = objOf('g' + g), [u, v, r] = DESKS[g].c[i], c = Math.cos(o.ry), s = Math.sin(o.ry), ry = o.ry + r; return { x: o.x + c * v + s * u + .24 * Math.sin(ry), z: o.z - s * v + c * u + .24 * Math.cos(ry), ry }; }
+const manAt = m => m.seat ? { ...m, ...chairAt(m.seat.g, m.seat.i) } : m, eyeY = m => (m.pose === 'sit' ? 1.165 : 1.575) * m.h / 1.7;
+const facePt = m => { const q = manAt(m); return [q.x - Math.sin(q.ry) * .09, eyeY(m), q.z - Math.cos(q.ry) * .09]; };
+const target = l => { const m = l.lk != null && S.men.find(q => q.i === l.lk); return m ? facePt(m) : [l.tx, l.ty, l.tz]; };
+function nearChair(x, z, max, self) { let b = null, d = max; for (const g in DESKS) { if (objOf('g' + g).on === false) continue; DESKS[g].c.forEach((_, i) => { if (S.men.some(m => m !== self && m.seat && m.seat.g === g && m.seat.i === i)) return; const c = chairAt(g, i), q = Math.hypot(c.x - x, c.z - z); if (q < d) { d = q; b = { g, i }; } }); } return b; }
+/* 台北的太陽位置：month 用當月 21 日 */
+function solar(mo, hr) { const n = Math.round(30.4 * (mo - 1) + 21), B = 2 * PI * (n - 81) / 364, dec = rad(23.45) * Math.sin(2 * PI * (284 + n) / 365), eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B), H0 = rad(15 * (hr + (121.5 - 120) / 15 + eot / 60 - 12)), la = rad(25.05); const alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H0)), az = Math.atan2(Math.sin(H0), Math.cos(H0) * Math.sin(la) - Math.tan(dec) * Math.cos(la)) + PI; return { alt, az }; }
+
+/* ===== 8. 把狀態送進引擎 ===== */
+let lmWant = false, giWant = 0, inflight = false, lightWant = false, drag = null;
+const geo = gi => { lmWant = true; if (gi) giWant = performance.now() + 380; wake(); };
+function applyProps() {
+  for (const o of E.B.objs) if (o.grp === 'desk' || o.grp === 'prop') { const t = { ...E.home[o.id], on: true, ...(S.mv[o.id] || {}) }; if (o.grp === 'desk') t.hide = S.men.filter(m => m.seat && 'g' + m.seat.g === o.id).map(m => m.seat.i).join(','); E.move(o.id, t); }
+  const a = S.amb; E.move('curA1', { on: !a.curA }); E.move('curA0', { on: a.curA }); E.move('curB1', { on: !a.curB }); E.move('curB0', { on: a.curB }); E.move('doorL1', { on: a.doorL }); E.move('doorL0', { on: !a.doorL }); E.move('doorR1', { on: a.doorR }); E.move('doorR0', { on: !a.doorR });
+}
+function applyMen() { for (let i = 0; i < 4; i++) for (const p of ['stand', 'sit']) { const m = S.men.find(q => q.i === i && q.pose === p); if (m) { const q = manAt(m); E.move(`man${i}${p}`, { on: true, x: q.x, z: q.z, ry: q.ry, s: m.h / 1.7 }); } else E.move(`man${i}${p}`, { on: false }); } }
+function lightColor(l) { const c = cct(l.k), g = hsv(l.hu || 0, 1, 1), s = (l.sa || 0) / 100, m = c.map((v, i) => v * mix(1, g[i], s)), y = .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; return m.map(v => v / Math.sqrt(Math.max(y, .03))); }
+const candela = l => { const T = FX[l.t]; let c = T.cd * l.i / 100; if (T.b) c *= Math.pow((1 - Math.cos(rad(T.b / 2))) / (1 - Math.cos(rad(l.b / 2))), .6); return c; };
+function basisOf(d) { const up = Math.abs(d[1]) > .97 ? [0, 0, -1] : [0, 1, 0], X = unit(cross(d, up)); return [X, cross(X, d)]; }
+function toLight(l) {
+  const T = FX[l.t], p = [l.x, l.y, l.z], d = T.k === 2 ? [0, -1, 0] : unit(sub(target(l), p)), [X, Y] = basisOf(d), flat = l.t === 'tube' && l.hz, w = flat ? T.h : T.w, hh = flat ? T.w : T.h, b = rad((l.b || 60) / 2), c = mul(lightColor(l), candela(l));
+  return { id: l.id, t: T.k, p, d, x: X, y: Y, w, h: hh, round: T.rd, c, co: Math.cos(Math.min(1.45, b * 1.22)), ci: Math.cos(b * .72), fov: T.k === 0 ? Math.min(2.5, 2 * b * 1.26 + .06) : T.k === 2 ? 2.75 : 2.62, near: T.k === 2 ? .36 : .1, soft: T.k === 0 ? .004 : .012 + Math.max(w, hh) * .018, skip: T.k === 2 ? .3 : 0 };
+}
+const boardC = {};
+function solids() { for (const t of ['board', 'flag']) { const L = S.lights.filter(l => l.t === t); for (let i = 0; i < 3; i++) { const l = L[i]; E.move(t + i, l ? { on: true, x: l.x, y: l.y, z: l.z, ry: l.ry, rx: l.rx } : { on: false }); } } }
+const boardDir = l => { const cx = Math.cos(l.rx); return [Math.sin(l.ry) * cx, -Math.sin(l.rx), Math.cos(l.ry) * cx]; };
+function applyLights() {
+  $('lux').hidden = true;
+  const on = S.lights.filter(l => l.on), L = on.filter(l => !FX[l.t].solid).map(toLight), G = L.slice();
+  for (const l of on) if (l.t === 'board') { const d = boardDir(l), [X, Y] = basisOf(d), p = add([l.x, l.y, l.z], mul(d, .02)), b = { id: l.id, t: 1, p, d, x: X, y: Y, w: 1, h: 1.5, c: boardC[l.id] || [0, 0, 0], fov: 2.62, near: .06, soft: .035 }; L.push(b); G.push({ ...b, board: true, refl: .82, area: 1.5 }); }
+  E.lights = L.slice(0, MAXL); E.gi = G.slice(0, MAXL); E.dirty.light = true; lightWant = true; gearSync(); wake();
+}
+function applyAmb() {
+  $('lux').hidden = true;
+  const a = S.amb, cL = cct(a.cL), cR = cct(a.cR), cf = cct(a.cf), tv = cct(a.tvc), lamp = 2700 * a.fl / 100, g = E.gain, e = E.em, set = (m, v) => m.material.uniforms.uL.value.set(...v);
+  g[0] = mul(cL, a.L); g[1] = mul(cR, a.R); g[2] = mul(tv, a.tv ? 3.6 * a.tvl : 0); g[3] = mul(cf, a.cor ? 7600 : 0); for (let i = 0; i < 4; i++) g[4 + i] = mul(cf, a.rows[i] ? lamp : 0);
+  e[1] = g[2]; e[3] = g[3]; for (let i = 0; i < 4; i++) e[4 + i] = g[4 + i];
+  set(E.gOutL, mul(cL, a.L)); set(E.gOutR, mul(cR, a.R * 1.2)); set(E.gFrL, mul(cL, a.L * .36)); set(E.gFrR, mul(cR, a.R * .55)); set(E.gLawn, mul([.26, .40, .15], a.R * .9));
+  const s = solar(a.mo, a.hr), sun = E.sun; let on = a.sun && s.alt > .01;
+  if (on) { const k = s.az - rad(a.face), ch = Math.cos(s.alt), d = [Math.sin(k) * ch, Math.sin(s.alt), -Math.cos(k) * ch], left = d[0] < 0, E0 = 98000 * Math.exp(-.23 / Math.max(.05, Math.sin(s.alt))) * 1.15 * a.sk / 100 * (left ? .4 : .85); sun.d = d; sun.c = mul(cct(clamp(2000 + 4300 * Math.sqrt(Math.max(0, Math.sin(s.alt)) * 1.35), 2200, 5600)), E0); sun.soft = left ? .03 : .0075; } else sun.c = [0, 0, 0];
+  const w = cct(S.ex.wb); E.U.uWB.value.set(1 / w[0], 1 / w[1], 1 / w[2]); E.setGains(); E.dirty.sun = E.dirty.light = true; lightWant = true; wake();
+}
+function applyCam() { $('lux').hidden = true; E.dof = S.lens.dof ? { r: S.cam.f / 1000 / (2 * S.lens.T), d: S.lens.fd } : null; E.out = S.ex.fc ? 2 : 1; const w = cct(S.ex.wb); E.U.uWB.value.set(1 / w[0], 1 / w[1], 1 / w[2]); E.dirty.view = true; if (!S.ex.auto) setExp(); hud(); planDirty(); gizmoSync(); wake(); }
+function applyAll() { applyProps(); applyMen(); solids(); applyAmb(); applyLights(); applyCam(); layout(); geo(true); }
+/* 曝光：18% 灰對應的亮度 L = 12.5·N²／(t·ISO) */
+const midL = iso => 12.5 * S.lens.T ** 2 * S.ex.sh / iso * 2 ** S.ex.nd; let isoNow = 800, expT = 0;
+function setExp() { isoNow = S.ex.iso; E.exp = .18 / midL(isoNow); }
+function autoExp(n) {
+  if (!S.ex.auto && S.view === 'cam') return false; if (n % 5) return true; const v = view(), fr = S.view === 'cam' ? [fw / VW, fh / VH] : [1, 1], avg = E.measure(v, fr), k = S.view === 'cam' ? 2 ** S.ex.ev : 1.25, want = Math.log2(clamp(.18 * k / Math.max(avg * 1.05, 1e-4), .18 / midL(4), .18 / midL(S.view === 'cam' ? 12800 : 102400))), cur = Math.log2(E.exp), dlt = want - cur, iso = midL(1) * E.exp / .18; if (Math.abs(iso / isoNow - 1) > .03) { isoNow = iso; hud(); }
+  if (Math.abs(dlt) < .06) return false; E.exp = 2 ** (Math.abs(dlt) > 3 || expT < 3 ? want : cur + dlt * .55); expT++; E.dirty.view = true; isoNow = midL(1) * E.exp / .18; hud(); return true;
+}
+function startWorker() {
+  const u = URL.createObjectURL(new Blob(['(' + giWorker + ')()'], { type: 'text/javascript' })); wk = new Worker(u); wk.onerror = e => { say('反射光計算沒有啟動，畫面只有直射光'); wk = null; done(); };
+  wk.onmessage = e => { const d = e.data; if (d.t === 'step') bar(.45 + d.v * .4); else if (d.t === 'probe') { inflight = false; E.setProbes(d.data); let ch = false; for (const b of d.boards) { const o = boardC[b.id] || [0, 0, 0]; if (Math.abs(b.c[1] - o[1]) > .02 * (b.c[1] + 1)) ch = true; boardC[b.id] = b.c; const l = E.lights.find(q => q.id === b.id); if (l) l.c = b.c; } if (ch) E.dirty.light = true; expSettle = 30; done(); wake(); } };
+}
+function postGeo() { if (!wk) return; const s = samples(); wk.postMessage({ t: 'geo', quads: E.giQuads(), vol: E.vol, samples: s.filter(q => !q.ao).map(q => ({ g: q.g, p: q.p, n: q.n, w: q.w, cut: q.cut || 0 })), groups: 8, cell: small ? .7 : .6 }); lightWant = true; inflight = false; }
+function postLight() { if (!wk || inflight) return; lightWant = false; inflight = true; const L = (E.gi || []).map(l => ({ id: l.id, t: l.t, p: l.p, d: l.d, c: l.c, co: l.co, ci: l.ci, skip: l.skip, board: l.board, refl: l.refl, area: l.area })); if (E.sun.c[1] > 0) L.unshift({ sun: true, d: E.sun.d, c: E.sun.c }); wk.postMessage({ t: 'light', lights: L, gain: E.gain }); }
+const samples = () => { const t = objOf('tv'); return lightSamples(t.on === false ? null : { x: t.x, z: t.z, ry: t.ry }); };
+
+/* ===== 9. 視角 ===== */
+let VW = 2, VH = 2, fw = 1, fh = 1; const orb = { t: [3.3, .7, 4.1], r: 14.5, az: .62, el: .86 };
+const film = () => { const [, w, hh] = SENS[S.fmt.s], a = ASPS[S.fmt.a], x = Math.min(w, hh * a); return [x, x / a]; };
+function view() {
+  if (S.view === 'cam') { const c = S.cam, [, y] = film(); return { p: c.p, yaw: c.yaw, pitch: c.pitch, roll: c.roll, fov: 2 * Math.atan(y / 2 / c.f * VH / fh), asp: VW / VH }; }
+  const o = orb, ce = Math.cos(o.el), p = [o.t[0] + o.r * Math.sin(o.az) * ce, o.t[1] + o.r * Math.sin(o.el), o.t[2] + o.r * Math.cos(o.az) * ce], f = unit(sub(o.t, p)); return { p, yaw: Math.atan2(f[0], -f[2]), pitch: Math.asin(f[1]), roll: 0, fov: VW > VH ? .72 : .95, asp: VW / VH };
+}
+function layout() {
+  if (busy) return;
+  const st = $('stage'), cs = getComputedStyle(st), top = parseFloat(cs.paddingTop) || 0; VW = Math.max(2, st.clientWidth); VH = Math.max(2, st.clientHeight - top); const a = ASPS[S.fmt.a]; fw = Math.min(VW * (VW < 600 ? .975 : .95), VH * .9 * a); fh = fw / a; const f = $('frame'); f.style.cssText = `width:${fw}px;height:${fh}px;left:${(VW - fw) / 2}px;top:${top + (VH - fh) / 2}px`; f.hidden = S.view !== 'cam'; f.className = S.fmt.g ? 'g' : '';
+  refDraw(); $('gl').style.height = VH + 'px'; E.size(VW, VH, (window.devicePixelRatio || 1) * qual); planSize(); E.dirty.view = true; wake();
+}
+const LIM = p => { const cor = p[0] < -.4; return [clamp(p[0], -2.2, 11.4), clamp(p[1], .06, cor ? 2.92 : 2.7), clamp(p[2], .06, 7.86)]; };
+function moveCam(dr, du, df) { const { f, r } = E.basis || { f: [0, 0, -1], r: [1, 0, 0] }, F = unit([f[0], 0, f[2]]); S.cam.p = LIM(add(S.cam.p, add(add(mul(r, dr), [0, du, 0]), mul(F, df)))); S.shot = S.shot && curShot() ? S.shot : null; applyCam(); }
+
+/* ===== 10. 主迴圈 ===== */
+let raf = 0, lastT = 0, ema = 18, qual = 1, slow = 0, tickN = 0, expSettle = 40, started = false, busy = false; const keys = new Set();
+const wake = () => { if (!raf && E) raf = requestAnimationFrame(tick); };
+function tick(t) {
+  raf = 0; if (busy) return; const dt = Math.min(250, t - lastT); lastT = t; tickN++; if (dt < 240) ema = mix(ema, dt, .12);
+  if (keys.size && S.view === 'cam') { const k = dt / 1000 * (keys.has('shift') ? 2.6 : 1.1), v = a => keys.has(a) ? k : 0; moveCam(v('d') - v('a'), v('e') - v('q'), v('w') - v('s')); }
+  if (lmWant && (!E.S || E.swapped || E.si >= E.S.length)) { lmWant = false; E.restartLM(samples()); }
+  if (giWant && t > giWant && !drag) { giWant = 0; postGeo(); } if (lightWant) postLight();
+  const maxK = small ? 5 : 9; if (E.si < (E.S || []).length) E.K = clamp(E.K + (ema < 24 ? .25 : ema > 42 ? -.5 : 0), 1, maxK); E.K = Math.max(1, E.K);
+  if (E.n === 0 && ema > 55 && !document.hidden) { if (++slow > 45 && qual > .5) { qual *= .78; slow = 0; layout(); } } else slow = Math.max(0, slow - 1);
+  let more = false; if (expSettle > 0 || E.dirty.view || E.dirty.light) { if (E.dirty.view || E.dirty.light) expSettle = Math.max(expSettle, 12); expSettle--; if (started) autoExp(expSettle); more = true; }
+  const k0 = E.K; E.K = Math.floor(E.K); more = E.frame(view(), S.view === 'free') || more; E.K = k0; if (planD) drawPlan(); if (!started) bar(.1 + .3 * E.si / E.S.length);
+  if (more || keys.size || lmWant || giWant || lightWant) wake();
+}
+const bar = v => { $('loadB').style.width = Math.round(clamp(v, .04, 1) * 100) + '%'; };
+function done() { if (started) return; started = true; expT = 0; expSettle = 60; bar(1); setTimeout(() => { $('load').hidden = true; if (!localGet('hint')) { say(small ? '單指轉鏡頭，兩指平移，捏合前後推' : '拖曳轉鏡頭，滾輪前後推，WASD 走動、Q／E 升降', 6000); localSet('hint', '1'); } }, 120); wake(); }
+const localGet = k => { try { return localStorage.getItem(KEY + k); } catch { return null; } }, localSet = (k, v) => { try { localStorage.setItem(KEY + k, v); } catch { /* 無痕模式 */ } };
+let sayT = 0; function say(t, ms = 2600) { const m = $('msg'); m.textContent = t; m.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => m.hidden = true, ms); }
+/* ===== 11. 平面圖 ===== */
+let planD = true, PW = 2, PH = 2, unlock = false; const PV = { x: 3.12, z: 3.93, k: 30, fit: true }, planDirty = () => { planD = true; wake(); };
+const COL = { ck: '243,241,232', ye: '#f3d65f', bl: '#93cfe9', pk: '#f4a199' };
+function planSize() { const c = $('plan'), r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); if (r.width < 2) return; PW = r.width; PH = r.height; c.width = Math.round(PW * d); c.height = Math.round(PH * d); if (PV.fit) { PV.k = Math.min(PW / 11.7, (PH - 46) / 8.75); PV.x = 3.12; PV.z = 3.93 + 23 / PV.k; } planD = true; }
+const toPx = (x, z) => [PW / 2 + (x - PV.x) * PV.k, PH / 2 + (z - PV.z) * PV.k], toW = (X, Y) => [(X - PW / 2) / PV.k + PV.x, (Y - PH / 2) / PV.k + PV.z];
+const cssOf = l => { const c = lightColor(l), m = Math.max(...c); return c.map(v => Math.round(255 * Math.pow(v / m, 1 / 2.2))).join(','); };
+const hfov = () => 2 * Math.atan(film()[0] / 2 / S.cam.f);
+function drawPlan() { planD = false; const c = $('plan'), x = c.getContext('2d'), d = c.width / PW; x.setTransform(d, 0, 0, d, 0, 0); paintPlan(x, PW, PH, PV, true); }
+function paintPlan(x, w, hh, V, ui) {
+  const SL = ui && S.sel || {}, K = V.k, X = a => w / 2 + (a - V.x) * K, Z = a => hh / 2 + (a - V.z) * K, ck = a => `rgba(${COL.ck},${a})`, box = (a, b, c, d) => [X(a), Z(b), (c - a) * K, (d - b) * K], line = (...p) => { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(X(a), Z(b)) : x.moveTo(X(a), Z(b))); x.stroke(); }, fs = Math.max(12, Math.min(14, K * .42)), txt = (t, a, b, c = ck(.8), al = 'center', s = fs) => { x.font = `500 ${s}px "Barlow Semi Condensed","PingFang TC","Noto Sans TC",sans-serif`; x.fillStyle = c; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(t, a, b); };
+  x.fillStyle = '#1f3d34'; x.fillRect(0, 0, w, hh); x.lineJoin = x.lineCap = 'round';
+  x.fillStyle = ck(.05); x.fillRect(...box(CX, 0, XL, CZ)); x.fillRect(...box(XR, -3, AX, 11));
+  LAMPZ.forEach((z, r) => LAMPX.forEach(a => { const on = S.amb.rows[r]; x.strokeStyle = on ? 'rgba(243,214,95,.75)' : ck(.16); x.fillStyle = 'rgba(243,214,95,.22)'; x.lineWidth = 1; const b = box(a - .3, z - .3, a + .3, z + .3); if (on) x.fillRect(...b); x.strokeRect(...b); }));
+  /* 家具 */
+  const rot = (o, f) => { x.save(); x.translate(X(o.x), Z(o.z)); x.rotate(-o.ry); x.scale(K, K); f(); x.restore(); }, rr = (a, b, c, d) => { x.beginPath(); x.rect(a, b, c, d); x.fill(); x.stroke(); };
+  for (const g in DESKS) { const o = objOf('g' + g); if (o.on === false) continue; const sl = SL.id === 'g' + g; rot(o, () => { x.lineWidth = 1 / K; x.strokeStyle = sl ? COL.ye : ck(.34); x.fillStyle = ck(.05); DESKS[g].c.forEach(([u, v, r], i) => { if (S.men.some(m => m.seat && m.seat.g === g && m.seat.i === i)) return; x.save(); x.translate(v, u); x.rotate(-r); rr(-.19, -.19, .38, .38); x.beginPath(); x.moveTo(-.19, .17); x.lineTo(.19, .17); x.stroke(); x.restore(); }); x.strokeStyle = sl ? COL.ye : ck(.72); x.fillStyle = 'rgba(169,127,79,.5)'; DESKS[g].d.forEach(([u, v, r]) => { x.save(); x.translate(v, u); x.rotate(-r); rr(-.295, -.213, .59, .426); x.restore(); }); }); }
+  const pb = (id, f) => { const o = objOf(id); if (o.on === false) return; rot(o, () => { x.lineWidth = 1 / K; x.strokeStyle = SL.id === id ? COL.ye : ck(.6); x.fillStyle = 'rgba(169,127,79,.35)'; f(); }); };
+  pb('stage', () => { x.fillStyle = 'rgba(169,127,79,.14)'; rr(-1.5, -.82, 2.95, .92); x.fillStyle = 'rgba(169,127,79,.45)'; rr(-.3, .1, .87, .4); rr(-.99, -.58, .43, .6); }); pb('side', () => rr(-.215, -.3, .43, .6)); pb('rack', () => rr(-.22, -.14, .44, .28)); pb('tv', () => { x.fillStyle = S.amb.tv ? '#dbeaf5' : '#0c1210'; rr(-.955, -.09, 1.91, .1); });
+  /* 牆 */
+  x.fillStyle = ck(.82); x.strokeStyle = ck(.9); const wall = (a, b, c, d) => x.fillRect(...box(a, b, c, d));
+  for (const [a, b] of [[.72, .87], [1.87, 2.03], [3.42, 3.95], [6.2, 6.37], [7.3, 7.8]]) wall(XL, a, 0, b); for (const [a, b] of [[-.08, .1], [.98, 1.1], [3.42, 3.95], [6.28, 6.42], [7.37, 7.8]]) wall(W, a, XR, b);
+  wall(XL, -.1, XR, 0); wall(XL, D, XR, D + .1); wall(CX - .1, -.1, XL, 0); wall(CX - .1, CZ, XL, CZ + .1); wall(CX, 3.25, CX + .13, 3.95); wall(XL, 0, -.6, .97); wall(XL, 7.22, 0, 7.8); for (let i = -1; i < 4; i++) wall(AX - .45, -.42 + i * 4, AX, .02 + i * 4);
+  const win = (a, z0, z1) => { x.lineWidth = 1.2; x.strokeStyle = ck(.9); line([a - .05, z0], [a - .05, z1]); line([a + .05, z0], [a + .05, z1]); x.strokeStyle = 'rgba(147,207,233,.9)'; line([a, z0], [a, z1]); }; win(-.70, 2.03, 3.42); win(-.70, 3.95, 6.2); win(8.33, 1.1, 3.42); win(8.33, 3.95, 6.28); win(CX, .35, 3.25); win(CX, 3.95, 7.2);
+  x.strokeStyle = 'rgba(150,170,80,.95)'; x.lineWidth = 3; if (S.amb.curA) line([-.52, 2.05], [-.52, 3.4]); if (S.amb.curB) line([-.52, 3.97], [-.52, 6.18]);
+  x.strokeStyle = ck(.9); x.lineWidth = 2; if (S.amb.doorL) line([-.7, 7.22], [.13, 7.22]); else line([-.72, 6.4], [-.72, 7.22]); if (S.amb.doorR) line([7.47, .12], [8.33, .12]); else line([8.32, .12], [8.32, .98]); line([-.7, .97], [-.7, 1.8]); line([8.33, 6.42], [8.33, 7.37]);
+  x.strokeStyle = '#7fb39c'; x.lineWidth = Math.max(3, K * .1); line([2.0, .05], [6.08, .05]);
+  if (K > 24) { txt('黑板', X(4.6), Z(-.05) > 24 ? Z(-.05) - 13 : Z(.3), ck(.85)); x.save(); x.translate(X((CX + XL) / 2 - .35), Z(5.1)); x.rotate(-PI / 2); txt('後走廊', 0, 0, ck(.55)); x.restore(); if (X(9.6) < w) { x.save(); x.translate(X(9.7), Z(3.7)); x.rotate(PI / 2); txt('前廊', 0, 0, ck(.55)); x.restore(); } }
+  /* 燈 */
+  const cone = (px, pz, a, half, R, col, al) => { const g = x.createRadialGradient(px, pz, 2, px, pz, R); g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.moveTo(px, pz); x.arc(px, pz, R, a - half, a + half); x.closePath(); x.fill(); };
+  const sun = S.amb.sun && E.sun.c[1] > 0 && ui; if (sun) { const d = E.sun.d, L = Math.hypot(d[0], d[2]) || 1, a = [d[0] / L, d[2] / L], q = [w / 2 + a[0] * Math.min(w, hh) * .47, hh / 2 + a[1] * hh * .44]; x.strokeStyle = COL.ye; x.lineWidth = 2; x.fillStyle = COL.ye; x.beginPath(); x.arc(q[0], q[1], 6, 0, 7); x.fill(); x.beginPath(); x.moveTo(q[0] - a[0] * 10, q[1] - a[1] * 10); x.lineTo(q[0] - a[0] * 34, q[1] - a[1] * 34); x.stroke(); }
+  S.lights.forEach((l, n) => {
+    const T = FX[l.t], a = X(l.x), b = Z(l.z), sl = SL.k === 'light' && SL.id === l.id, col = T.solid ? COL.ck : cssOf(l);
+    if (T.solid) { const c = Math.cos(l.ry), s = Math.sin(l.ry), q = T.w / 2 * K; x.lineWidth = 4; x.strokeStyle = l.t === 'flag' ? '#0b0f0d' : '#fff'; if (!l.on) x.globalAlpha = .4; x.beginPath(); x.moveTo(a - c * q, b + s * q); x.lineTo(a + c * q, b - s * q); x.stroke(); x.globalAlpha = 1; x.lineWidth = 1; x.strokeStyle = ck(.9); x.stroke(); if (sl) { x.setLineDash([3, 4]); x.beginPath(); x.moveTo(a, b); x.lineTo(a + s * 44, b + c * 44); x.stroke(); x.setLineDash([]); dotAt(a + s * 44, b + c * 44, COL.ye); } }
+    else {
+      const t = target(l), an = Math.atan2(t[2] - l.z, t[0] - l.x); if (l.on) T.k === 2 ? cone(a, b, 0, PI, K * 2.6, col, .5) : cone(a, b, an, T.k === 0 ? rad(l.b / 2) : 1.0, K * (T.k === 0 ? 4.2 : 2.8), col, .55);
+      if (sl && T.k !== 2) { const q = [X(t[0]), Z(t[2])]; x.strokeStyle = COL.ye; x.lineWidth = 1.2; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(a, b); x.lineTo(...q); x.stroke(); x.setLineDash([]); x.lineWidth = 2; x.beginPath(); x.arc(q[0], q[1], 7, 0, 7); x.moveTo(q[0] - 11, q[1]); x.lineTo(q[0] + 11, q[1]); x.moveTo(q[0], q[1] - 11); x.lineTo(q[0], q[1] + 11); x.stroke(); }
+      x.save(); x.translate(a, b); x.rotate(an); x.fillStyle = l.on ? `rgb(${col})` : '#1f3d34'; x.strokeStyle = sl ? '#fff' : ck(.95); x.lineWidth = sl ? 2.4 : 1.4; x.beginPath(); if (T.k === 2) x.arc(0, 0, 9, 0, 7); else if (l.t === 'soft') { x.moveTo(-9, -4); x.lineTo(5, -11); x.lineTo(5, 11); x.lineTo(-9, 4); x.closePath(); } else if (l.t === 'panel') x.rect(-3, -10, 7, 20); else if (l.t === 'tube') l.hz ? x.rect(-3, -13, 6, 26) : x.arc(0, 0, 5, 0, 7); else { x.moveTo(-9, -5); x.lineTo(2, -5); x.lineTo(7, -9); x.lineTo(7, 9); x.lineTo(2, 5); x.lineTo(-9, 5); x.closePath(); } x.fill(); x.stroke(); x.restore();
+    }
+    txt(`${n + 1}`, a, b - 19, sl ? COL.ye : ck(.95)); if (ui && sl) txt(`高 ${l.y.toFixed(1)}`, a, b + 21, COL.ye);
+  });
+  /* 人 */
+  for (const m of S.men) { const q = manAt(m), a = X(q.x), b = Z(q.z), sl = SL.k === 'man' && SL.id === m.i, fx = -Math.sin(q.ry), fz = -Math.cos(q.ry), r = Math.max(5.5, K * .13); if (sl) { x.strokeStyle = COL.ye; x.lineWidth = 2; x.beginPath(); x.arc(a, b, r * 2.5, 0, 7); x.stroke(); } x.fillStyle = COL.pk; x.strokeStyle = '#1b2f28'; x.lineWidth = 1.3; x.save(); x.translate(a, b); x.rotate(-q.ry); x.beginPath(); x.ellipse(0, 0, r * 1.75, r * .85, 0, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.moveTo(-r * .5, -r * .8); x.lineTo(0, -r * 1.7); x.lineTo(r * .5, -r * .8); x.fill(); x.restore(); txt('ABCD'[m.i], a, b + .5, '#1b2f28', 'center', Math.max(11, r * 1.3)); if (sl && ui && !m.seat) { x.strokeStyle = COL.pk; x.setLineDash([3, 4]); x.beginPath(); x.moveTo(a, b); x.lineTo(a + fx * 42, b + fz * 42); x.stroke(); x.setLineDash([]); dotAt(a + fx * 42, b + fz * 42, COL.pk); } }
+  /* 攝影機 */
+  const cam = (c, col, live, name) => { const a = X(c.p[0]), b = Z(c.p[2]), an = c.yaw - PI / 2; if (live) { const hf = hfov() / 2; cone(a, b, an, hf, K * 6.5, '147,207,233', .42); x.strokeStyle = COL.bl; x.lineWidth = 1.4; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(an + s * hf) * K * 6, b + Math.sin(an + s * hf) * K * 6); x.stroke(); } } x.save(); x.translate(a, b); x.rotate(an); x.fillStyle = live ? COL.bl : 'rgba(31,61,52,.9)'; x.strokeStyle = live ? '#14251f' : COL.bl; x.lineWidth = 1.3; x.beginPath(); x.rect(-11, -6, 14, 12); x.moveTo(3, 0); x.lineTo(10, -6); x.lineTo(10, 6); x.closePath(); x.fill(); x.stroke(); x.restore(); if (name) txt(name, a - Math.cos(an) * 20, b - Math.sin(an) * 20, COL.bl); if (live && ui) { x.strokeStyle = COL.bl; x.setLineDash([3, 4]); x.beginPath(); x.moveTo(a + Math.cos(an) * 12, b + Math.sin(an) * 12); x.lineTo(a + Math.cos(an) * 52, b + Math.sin(an) * 52); x.stroke(); x.setLineDash([]); dotAt(a + Math.cos(an) * 52, b + Math.sin(an) * 52, COL.bl); } };
+  function dotAt(a, b, c) { x.fillStyle = c; x.strokeStyle = '#14251f'; x.lineWidth = 1.5; x.beginPath(); x.arc(a, b, 7.5, 0, 7); x.fill(); x.stroke(); }
+  if (ui) shotsAll().forEach(s => s.id !== S.shot && cam(s, COL.bl, false, s.id[0] === 's' && s.n.startsWith('勘景') ? s.n.slice(3) : s.n.slice(0, 3))); cam(S.cam, COL.bl, true);
+  if (unlock && ui && S.sel && S.sel.k === 'prop') { const o = objOf(S.sel.id), a = X(o.x), b = Z(o.z); if (o.on !== false) { const s = Math.sin(o.ry), c = Math.cos(o.ry); dotAt(a + s * 60, b + c * 60, COL.ye); } }
+}
+/* 平面圖上拖曳 */
+function planPick(X, Y) {
+  const R = small ? 27 : 17, C = [], sel = S.sel || {}, put = (a, b, o, bonus = 0, r = R) => { const d = Math.hypot(a - X, b - Y); if (d < r) C.push([d - bonus, o]); }, pt = (x, z, o, bonus, r) => put(...toPx(x, z), o, bonus, r);
+  if (sel.k === 'light') { const l = S.lights.find(q => q.id === sel.id); if (l) { const [a, b] = toPx(l.x, l.z); if (FX[l.t].solid) put(a + Math.sin(l.ry) * 44, b + Math.cos(l.ry) * 44, { k: 'spin', o: l }, 5); else if (FX[l.t].k !== 2 && l.lk == null) pt(l.tx, l.tz, { k: 'aim', o: l }, 4); } }
+  if (sel.k === 'man') { const m = S.men.find(q => q.i === sel.id); if (m && !m.seat) { const [a, b] = toPx(m.x, m.z); put(a - Math.sin(m.ry) * 42, b - Math.cos(m.ry) * 42, { k: 'turn', o: m }, 5); } }
+  if (unlock && sel.k === 'prop') { const o = objOf(sel.id), [a, b] = toPx(o.x, o.z); put(a + Math.sin(o.ry) * 60, b + Math.cos(o.ry) * 60, { k: 'propspin', id: sel.id }, 8); }
+  { const c = S.cam, [a, b] = toPx(c.p[0], c.p[2]), an = c.yaw - PI / 2; put(a + Math.cos(an) * 52, b + Math.sin(an) * 52, { k: 'pan' }, unlock ? -6 : 0); put(a, b, { k: 'cam' }, 2); }
+  for (const l of S.lights) pt(l.x, l.z, { k: 'light', o: l }, 3); for (const m of S.men) { const q = manAt(m); pt(q.x, q.z, { k: 'man', o: m }, 2); } for (const s of shotsAll()) if (s.id !== S.shot) pt(s.p[0], s.p[2], { k: 'shot', o: s }, -4, R * .8);
+  if (unlock) { const [x, z] = toW(X, Y); for (const o of E.B.objs) if (o.grp === 'desk' || o.grp === 'prop') { const q = objOf(o.id); if (q.on === false) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < (o.r || .5) * .85) C.push([9 + d * 3, { k: 'prop', id: o.id }]); } }
+  return C.length ? C.sort((p, q) => p[0] - q[0])[0][1] : null;
+}
+const planPt = new Map(); let pinch = null;
+function planEvents() {
+  const c = $('plan'), at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', e => { const [X, Y] = at(e); planPt.set(e.pointerId, [X, Y]); c.setPointerCapture(e.pointerId); if (planPt.size === 2) { drag = null; const [a, b] = [...planPt.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: PV.k, w: toW((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; return; } const p = planPick(X, Y), w = toW(X, Y); drag = p ? { ...p, w, moved: false } : { k: 'map', X, Y, x: PV.x, z: PV.z, moved: false }; if (p && p.k === 'light') drag.off = [p.o.x - w[0], p.o.z - w[1], p.o.tx - p.o.x, p.o.tz - p.o.z]; if (p && p.k === 'man') { const q = manAt(p.o); drag.off = [q.x - w[0], q.z - w[1]]; } if (p && p.k === 'cam') drag.off = [S.cam.p[0] - w[0], S.cam.p[2] - w[1]]; if (p && p.k === 'prop') { const o = objOf(p.id); drag.off = [o.x - w[0], o.z - w[1]]; select({ k: 'prop', id: p.id }, true); } });
+  c.addEventListener('pointermove', e => {
+    if (!planPt.has(e.pointerId)) return; const [X, Y] = at(e); planPt.set(e.pointerId, [X, Y]);
+    if (pinch && planPt.size === 2) { const [a, b] = [...planPt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); PV.fit = false; PV.k = clamp(pinch.k * d / pinch.d, 18, 160); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; PV.x = pinch.w[0] - (m[0] - PW / 2) / PV.k; PV.z = pinch.w[1] - (m[1] - PH / 2) / PV.k; planDirty(); return; }
+    if (!drag) return; const w = toW(X, Y); if (!drag.moved && Math.hypot((w[0] - (drag.w || w)[0]) * PV.k, (w[1] - (drag.w || w)[1]) * PV.k) < 4 && drag.k !== 'map') return; drag.moved = true; const o = drag.o, f = drag.off;
+    if (drag.k === 'map') { PV.fit = false; PV.x = drag.x - (X - drag.X) / PV.k; PV.z = drag.z - (Y - drag.Y) / PV.k; planDirty(); }
+    else if (drag.k === 'light') { o.x = clamp(w[0] + f[0], -2.8, 13); o.z = clamp(w[1] + f[1], -3, 11); if (FX[o.t].solid) { solids(); geo(false); } applyLights(); planDirty(); }
+    else if (drag.k === 'aim') { o.lk = null; [o.tx, o.tz] = w; applyLights(); planDirty(); } else if (drag.k === 'spin') { o.ry = Math.atan2(w[0] - o.x, w[1] - o.z); solids(); geo(false); applyLights(); planDirty(); }
+    else if (drag.k === 'man') { const x = w[0] + f[0], z = w[1] + f[1], n = o.pose === 'sit' ? nearChair(x, z, .42, o) : null; o.seat = n; if (!n) { o.x = clamp(x, -2.1, 11.3); o.z = clamp(z, .2, 7.6); } applyProps(); applyMen(); applyLights(); geo(false); planDirty(); }
+    else if (drag.k === 'turn') { o.ry = Math.atan2(-(w[0] - o.x), -(w[1] - o.z)); applyMen(); applyLights(); geo(false); planDirty(); }
+    else if (drag.k === 'cam') { S.cam.p = LIM([w[0] + f[0], S.cam.p[1], w[1] + f[1]]); applyCam(); } else if (drag.k === 'pan') { S.cam.yaw = Math.atan2(w[0] - S.cam.p[0], -(w[1] - S.cam.p[2])); applyCam(); }
+    else if (drag.k === 'prop' || drag.k === 'propspin') { const id = drag.id, q = objOf(id); S.mv[id] = { ...(S.mv[id] || {}), x: q.x, z: q.z, ry: q.ry }; if (drag.k === 'prop') { S.mv[id].x = clamp(w[0] + f[0], .3, 7.4); S.mv[id].z = clamp(w[1] + f[1], .3, 7.5); } else S.mv[id].ry = Math.atan2(w[0] - q.x, w[1] - q.z); applyProps(); applyMen(); applyLights(); geo(true); planDirty(); }
+  });
+  const up = e => { planPt.delete(e.pointerId); if (planPt.size < 2) pinch = null; if (!drag) return; const d = drag; drag = null; if (d.k === 'map' && !d.moved) { select(null); return; } if (!d.moved) { if (d.k === 'light') select({ k: 'light', id: d.o.id }); else if (d.k === 'man') select({ k: 'man', id: d.o.i }); else if (d.k === 'cam') { S.sel = null; tab('cam'); } else if (d.k === 'shot') goShot(d.o); planDirty(); return; } if (d.k === 'light') select({ k: 'light', id: d.o.id }, true); if (d.k === 'man') select({ k: 'man', id: d.o.i }, true); if (d.k !== 'map') { if (d.k.startsWith('prop')) giWant = performance.now() + 60; commit(); pane(); wake(); } };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', e => { e.preventDefault(); const [X, Y] = at(e), w = toW(X, Y); PV.fit = false; PV.k = clamp(PV.k * Math.exp(-e.deltaY * .0016), 18, 160); PV.x = w[0] - (X - PW / 2) / PV.k; PV.z = w[1] - (Y - PH / 2) / PV.k; planDirty(); }, { passive: false }); c.addEventListener('dblclick', () => { PV.fit = true; planSize(); planDirty(); });
+}
+
+/* ===== 12. 3D 畫面上的操作 ===== */
+let luxMode = false; const pts = new Map(); let g0 = null;
+function stageEvents() {
+  const c = $('gl'), at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const start = () => { const P = [...pts.values()]; g0 = P.length >= 2 ? { m: [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], d: Math.hypot(P[0][0] - P[1][0], P[0][1] - P[1][1]) } : { m: P[0] && [...P[0]] }; };
+  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); pts.set(e.pointerId, at(e)); start(); c.style.cursor = 'grabbing'; g0.t = performance.now(); g0.s = at(e); g0.mv = 0; g0.b = e.button; if (S.view === 'free' && pts.size === 1 && !luxMode) { const it = pick3(g0.s); if (it) g0.it = it; } });
+  c.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; const old = pts.get(e.pointerId), p = at(e); pts.set(e.pointerId, p); const P = [...pts.values()], dx = p[0] - old[0], dy = p[1] - old[1]; if (g0) g0.mv = (g0.mv || 0) + Math.abs(dx) + Math.abs(dy); if (luxMode && P.length === 1) { meter(p); return; }
+    const v = view(), px = 2 * Math.tan(v.fov / 2) / VH;
+    if (P.length >= 2) {
+      const m = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], d = Math.hypot(P[0][0] - P[1][0], P[0][1] - P[1][1]), mx = m[0] - g0.m[0], my = m[1] - g0.m[1], z = Math.log(d / Math.max(20, g0.d)); g0.m = m; g0.d = d;
+      if (S.view === 'cam') moveCam(-mx * px * 2.4, my * px * 2.4, z * 2.6); else { orb.r = clamp(orb.r * Math.exp(-z), 2.5, 30); panOrb(mx, my, px); } return;
+    }
+    if (S.view === 'cam') { if (g0.b === 2 || e.shiftKey) moveCam(-dx * px * 2.4, dy * px * 2.4, 0); else { S.cam.yaw -= dx * px * 1.05; S.cam.pitch = clamp(S.cam.pitch + dy * px * 1.05, -1.5, 1.5); applyCam(); } }
+    else if (g0.it) { const it = g0.it, w = floorAt(p, it.h); if (w && g0.mv > 5) { if (!g0.o) g0.o = [it.x - w[0], it.z - w[1]]; drag3(it, w[0] + g0.o[0], w[1] + g0.o[1]); } }
+    else if (g0.b === 2 || e.shiftKey) panOrb(dx, dy, px); else { orb.az -= dx * .0062; orb.el = clamp(orb.el + dy * .0062, .04, 1.54); E.dirty.view = true; wake(); }
+  });
+  const panOrb = (dx, dy, px) => { const { r, u } = E.basis, k = px * orb.r; orb.t = add(orb.t, add(mul(r, -dx * k), mul(u, dy * k))); orb.t = [clamp(orb.t[0], -4, 12), clamp(orb.t[1], 0, 3), clamp(orb.t[2], -2, 10)]; E.dirty.view = true; wake(); };
+  const up = e => { if (!pts.has(e.pointerId)) return; const p = at(e), was = g0; pts.delete(e.pointerId); if (pts.size) { start(); g0.mv = 99; return; } c.style.cursor = 'grab'; g0 = null; if (!was) return; const tap = was.mv < 8 && performance.now() - was.t < 450; if (luxMode) { if (tap) meter(p); return; } if (tap && S.view === 'free') { const it = pick3(p); it ? select(it.sel) : select(null); return; } if (was.it && was.mv > 5) { drag = null; commit(); pane(); return; } if (S.view === 'cam' && !tap) commit(); };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('contextmenu', e => e.preventDefault());
+  c.addEventListener('wheel', e => { e.preventDefault(); const d = clamp(e.deltaY, -120, 120); if (S.view === 'cam') { moveCam(0, 0, -d * .004); clearTimeout(wheelT); wheelT = setTimeout(commit, 400); } else { orb.r = clamp(orb.r * Math.exp(d * .0014), 2.5, 30); E.dirty.view = true; wake(); } }, { passive: false }); let wheelT = 0;
+  window.addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return; const k = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undo(e.shiftKey ? 1 : -1); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; if ('wasdqe'.includes(k) || k === 'shift') { keys.add(k); wake(); } if ((k === 'delete' || k === 'backspace') && S.sel && e.target.tagName !== 'BUTTON') removeSel(); });
+  window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (keys.delete(k) && k !== 'shift' && !keys.size) commit(); }); window.addEventListener('blur', () => keys.clear());
+}
+const ndc = p => [p[0] / VW * 2 - 1, 1 - p[1] / VH * 2];
+function floorAt(p, y) { const v = view(), [a, b] = ndc(p), d = E.ray(v, a, b), t = (y - v.p[1]) / d[1]; return t > 0 && t < 60 ? [v.p[0] + d[0] * t, v.p[2] + d[2] * t] : null; }
+function pick3(p) { const it = []; S.lights.forEach(l => it.push({ x: l.x, h: l.y, z: l.z, sel: { k: 'light', id: l.id }, o: l })); S.men.forEach(m => { const q = manAt(m); for (const y of [.5, 1, 1.4]) it.push({ x: q.x, h: y * (m.pose === 'sit' ? .72 : 1), z: q.z, sel: { k: 'man', id: m.i }, o: m }); }); it.push({ x: S.cam.p[0], h: S.cam.p[1], z: S.cam.p[2], sel: { k: 'cam' } }); let b = null, bd = small ? 34 : 24; for (const q of it) { const s = E.project([q.x, q.h, q.z]); if (!s) continue; const d = Math.hypot((s[0] + 1) / 2 * VW - p[0], (1 - s[1]) / 2 * VH - p[1]); if (d < bd) { bd = d; b = q; } } return b; }
+function drag3(it, x, z) { drag = { k: '3d' }; if (it.sel.k === 'cam') { S.cam.p = LIM([x, S.cam.p[1], z]); applyCam(); } else if (it.sel.k === 'light') { it.o.x = clamp(x, -2.8, 13); it.o.z = clamp(z, -3, 11); if (FX[it.o.t].solid) { solids(); geo(false); } applyLights(); } else { const n = it.o.pose === 'sit' ? nearChair(x, z, .42, it.o) : null; it.o.seat = n; if (!n) { it.o.x = clamp(x, -2.1, 11.3); it.o.z = clamp(z, .2, 7.6); } applyProps(); applyMen(); applyLights(); geo(false); } if (it.sel.k !== 'cam') S.sel = it.sel; planDirty(); gizmoSync(); E.dirty.view = true; }
+const stopFor = lux => Math.sqrt(Math.max(lux, .001) * .18 / PI * isoNow / S.ex.sh / 12.5 / 2 ** S.ex.nd), fmtLux = v => v >= 1000 ? (v / 1000).toFixed(v < 10000 ? 1 : 0) + 'k' : v >= 10 ? Math.round(v) : v.toFixed(1), fT = v => v < 10 ? v.toFixed(1) : Math.round(v);
+function meter(p) { const [a, b] = ndc(p), v = E.meter(view(), a, b), el = $('lux'); wake(); if (v == null) { el.hidden = true; return; } const d = E.meter(view(), a, b, 4); el.innerHTML = ''; el.append(`${fmtLux(v)} lux　T${fT(stopFor(v))}`, h('br'), `距離 ${d ? d.toFixed(1) : '–'} m`); el.style.left = clamp(p[0], 70, VW - 70) + 'px'; el.style.top = Math.max(64, p[1]) + (parseFloat(getComputedStyle($('stage')).paddingTop) || 0) + 'px'; el.hidden = false; }
+function hud() {
+  const c = S.cam, s = curShot(), same = s && Math.abs(s.p[0] - c.p[0]) + Math.abs(s.p[1] - c.p[1]) + Math.abs(s.p[2] - c.p[2]) + Math.abs(s.yaw - c.yaw) + Math.abs(s.pitch - c.pitch) + Math.abs(s.f - c.f) < .01, L = $('hudL'), R = $('hudR'); L.innerHTML = R.innerHTML = '';
+  if (S.view === 'free') { L.append('自由視角：點選燈、人或攝影機可直接拖'); return; } L.append(h('b', { text: Math.round(c.f) + 'mm' }), `　${s ? s.n + (same ? '' : '（已移動）') : '未存機位'}`, h('br'), `高 ${c.p[1].toFixed(2)} m　俯仰 ${Math.round(deg(c.pitch))}°${nearMan()}`); R.append(`T${S.lens.T}　1/${S.ex.sh}　${isoText()}`, h('br'), `${S.ex.wb}K${S.ex.nd ? '　ND' + (S.ex.nd * .3).toFixed(1) : ''}　${S.fmt.a}`);
+}
+/* 畫面中央附近的人物距離，方便抓焦距與對焦 */
+const nearMan = () => { let b = '', bd = hfov() / 2; for (const m of S.men) { const f = facePt(m), a = f[0] - S.cam.p[0], z = f[2] - S.cam.p[2]; let q = Math.atan2(a, -z) - S.cam.yaw; q = Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); if (q < bd) { bd = q; b = `　距 ${'ABCD'[m.i]} ${len(sub(f, S.cam.p)).toFixed(1)} m`; } } return b; };
+/* 太亮時直接建議加多少 ND */
+const isoText = () => { if (!S.ex.auto) return 'ISO ' + S.ex.iso; if (isoNow >= 88) return 'ISO ≈' + isoRound(isoNow); return `ISO 100＋ND${(Math.round(Math.log2(100 / isoNow)) * .3).toFixed(1)}`; };
+const isoRound = v => { const a = [50, 64, 80, 100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000, 12800, 16000, 20000, 25600, 51200, 102400]; return a.reduce((b, x) => Math.abs(Math.log(x / v)) < Math.abs(Math.log(b / v)) ? x : b); };
+
+/* ===== 13. 燈具模型與輔助線 ===== */
+const gearMap = new Map();
+function gearMat(col, glow) { return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS_GEAR, fragmentShader: FS_GEAR, side: THREE.DoubleSide, uniforms: { uCol: { value: new THREE.Vector3(...col) }, uGlow: { value: new THREE.Vector3(...(glow || [0, 0, 0])) }, uExp: E.U.uExp, uWB: E.U.uWB, uOut: E.U.uOut, uEye: E.U.uEye, uP0: E.U.uP0, uP1: E.U.uP1, uZa: E.U.uZa, uZb: E.U.uZb, uZs: E.U.uZs } }); }
+function buildGear(l) {
+  const T = THREE, G = new T.Group(), fix = new T.Group(), dk = gearMat([.035, .036, .038]), gl = gearMat([.5, .5, .5]), add1 = (g, m, f, p = fix) => { const x = new T.Mesh(g, m); f && f(x); p.add(x); return x; }; G.add(fix); fix.matrixAutoUpdate = false; const F = FX[l.t];
+  if (l.t === 'soft') { add1(new T.CylinderGeometry(.45, .07, .34, 8, 1, true), dk, x => { x.rotation.x = -PI / 2; x.position.z = .17; }); add1(new T.CylinderGeometry(.06, .06, .26, 10), dk, x => { x.rotation.x = PI / 2; x.position.z = .46; }); add1(new T.CircleGeometry(.435, 8), gl, x => { x.rotation.y = PI; x.position.z = .012; }); }
+  else if (l.t === 'cob' || l.t === 'hmi') { const k = l.t === 'hmi' ? 1.6 : 1; add1(new T.CylinderGeometry(.1 * k, .045 * k, .13 * k, 18, 1, true), dk, x => { x.rotation.x = -PI / 2; x.position.z = .065 * k; }); add1(new T.CylinderGeometry(.06 * k, .06 * k, .24 * k, 12), dk, x => { x.rotation.x = PI / 2; x.position.z = .24 * k; }); add1(new T.CircleGeometry(.07 * k, 16), gl, x => { x.rotation.y = PI; x.position.z = .06 * k; }); }
+  else if (l.t === 'panel') { add1(new T.BoxGeometry(.44, .31, .08), dk, x => x.position.z = .05); add1(new T.PlaneGeometry(.4, .27), gl, x => { x.rotation.y = PI; x.position.z = .008; }); }
+  else if (l.t === 'tube') add1(new T.CylinderGeometry(.022, .022, 1.2, 10), gl); else if (l.t === 'lantern') add1(new T.SphereGeometry(.28, 18, 12), gl);
+  const pole = add1(new T.CylinderGeometry(.012, .012, 1, 8), dk, null, G), legs = new T.Group(); for (let i = 0; i < 3; i++) { const a = i * 2 * PI / 3 + .5; add1(new T.CylinderGeometry(.009, .009, .62, 6), dk, x => { x.position.set(Math.cos(a) * .22, .2, Math.sin(a) * .22); x.rotation.set(Math.sin(a) * .78, 0, -Math.cos(a) * -.78); }, legs); } G.add(legs); return { G, fix, gl, pole, legs, t: l.t };
+}
+function gearSync() {
+  if (!E) return; const live = new Set(); for (const l of S.lights) { if (FX[l.t].solid) continue; live.add(l.id); let g = gearMap.get(l.id); if (!g || g.t !== l.t) { if (g) E.gear.remove(g.G); g = buildGear(l); gearMap.set(l.id, g); E.gear.add(g.G); } const L = toLight(l), z = mul(L.d, -1), T = FX[l.t]; let X = L.x, Y = L.y; if (l.t === 'tube' && l.hz) [X, Y] = [mul(L.y, -1), L.x]; g.fix.matrix.set(X[0], Y[0], z[0], l.x, X[1], Y[1], z[1], l.y, X[2], Y[2], z[2], l.z, 0, 0, 0, 1); g.fix.matrixWorldNeedsUpdate = true; const area = Math.max(.012, T.k === 2 ? PI * .28 ** 2 : (T.w || .1) * (T.h || .1)), up = l.y > 2.42; g.gl.uniforms.uGlow.value.set(...(l.on ? mul(L.c, 1 / area) : [0, 0, 0])); g.legs.visible = !up; g.legs.position.set(l.x, 0, l.z); const y0 = up ? H : .12; g.pole.position.set(l.x + (T.k === 2 ? 0 : z[0] * .2), (l.y + y0) / 2, l.z + (T.k === 2 ? 0 : z[2] * .2)); g.legs.position.set(g.pole.position.x, 0, g.pole.position.z); g.pole.scale.y = Math.max(.01, Math.abs(l.y - y0)); }
+  for (const [id, g] of gearMap) if (!live.has(id)) { E.gear.remove(g.G); gearMap.delete(id); } E.gear.visible = S.gear || S.view === 'free'; E.dirty.view = true; gizmoSync();
+}
+let gz = null;
+function gizmoSync() {
+  if (!E || S.view !== 'free') return; const T = THREE; if (!gz) { gz = { line: new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0x93cfe9 })), aim: new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0xf3d65f })), body: new T.Mesh(new T.BoxGeometry(.14, .14, .24), new T.MeshBasicMaterial({ color: 0x93cfe9 })), ring: new T.Mesh(new T.RingGeometry(.34, .4, 40), new T.MeshBasicMaterial({ color: 0xf3d65f, side: T.DoubleSide, depthTest: false })) }; gz.ring.rotation.x = -PI / 2; for (const k in gz) { gz[k].frustumCulled = false; E.gizmo.add(gz[k]); } }
+  const c = S.cam, [w, hh] = film(), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), f = [sy * cp, sp, -cy * cp], r = [cy, 0, sy], u = cross(r, f), R = 2.4, a = w / 2 / c.f * R, b = hh / 2 / c.f * R, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => add(c.p, add(mul(f, R), add(mul(r, i * a), mul(u, j * b))))), P = []; for (let i = 0; i < 4; i++) P.push(...c.p, ...q[i], ...q[i], ...q[(i + 1) % 4]); gz.line.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); gz.body.position.set(...c.p); gz.body.rotation.set(0, 0, 0); gz.body.rotation.order = 'YXZ'; gz.body.rotation.y = -c.yaw; gz.body.rotation.x = c.pitch;
+  const A = []; for (const l of S.lights) if (!FX[l.t].solid && FX[l.t].k !== 2) A.push(l.x, l.y, l.z, ...target(l)); gz.aim.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(A.length ? A : [0, -9, 0, 0, -9, 0]), 3)); let s = null; if (S.sel) { if (S.sel.k === 'man') { const m = S.men.find(q => q.i === S.sel.id); if (m) { const o = manAt(m); s = [o.x, o.z]; } } else if (S.sel.k === 'light') { const l = S.lights.find(q => q.id === S.sel.id); if (l) s = [l.x, l.z]; } } gz.ring.visible = !!s; if (s) gz.ring.position.set(s[0], .02, s[1]); E.dirty.view = true;
+}
+/* ===== 14. 控制面板 ===== */
+const TABS = [['cam', '機位'], ['light', '燈光'], ['amb', '現場光'], ['man', '人物'], ['file', '存檔']];
+const btn = (t, f, k = {}) => h('button', { cls: 'b ' + (k.c || ''), type: 'button', 'aria-pressed': k.on == null ? null : String(!!k.on), disabled: k.dis, id: k.id, on: { click: f } }, t, k.s ? h('small', { text: k.s }) : null);
+/* 滑桿：拖曳時即時更新，放開才寫進復原紀錄 */
+function slide(id, label, a, b, step, val, fmt, set, tr) { const out = h('output', { text: fmt(val), for: id }), i = h('input', { type: 'range', id, min: a, max: b, step, value: val, on: { input: () => { const v = +i.value; set(v); out.textContent = fmt(v); }, change: commit } }); if (tr) i.style.setProperty('--tr', tr); return h('div', { cls: 'sl' }, h('label', { for: id, text: label }), i, out); }
+const pick = (id, label, opts, val, set) => { const s = h('select', { id, on: { change: () => { set(s.value); commit(); pane(); } } }, opts.map(([v, t]) => h('option', { value: v, text: t }))); s.value = val; return h('div', { cls: 'sel' }, h('label', { for: id, text: label }), s); };
+const toggle = (id, label, val, set) => { const c = h('input', { type: 'checkbox', cls: 'sw', id, role: 'switch', checked: val, on: { change: () => { set(c.checked); commit(); pane(); } } }); return h('div', { cls: 'tg' }, h('label', { for: id, text: label }), c); };
+const KT = 'linear-gradient(90deg,#ff9b3d,#ffd9a8 28%,#fff 52%,#cfe1ff 78%,#a9c8ff)', HT = 'linear-gradient(90deg,#f44,#fd4,#4d6,#4dd,#46f,#d4f,#f44)', K2 = v => Math.round(v) + 'K', M2 = v => v.toFixed(2) + ' m', PCT = v => Math.round(v) + '%', DG = v => Math.round(v) + '°';
+function tabs() { const n = $('tabs'); n.innerHTML = ''; for (const [k, t] of TABS) n.append(h('button', { role: 'tab', type: 'button', id: 't-' + k, 'aria-selected': String(S.tab === k), text: t, on: { click: () => tab(k) } })); }
+function tab(k) { if (S.tab !== k) { S.tab = k; $('body').scrollTop = 0; } tabs(); pane(); }
+function select(s, quiet) { S.sel = s; if (s && !quiet) { if (s.k === 'light') S.tab = 'light'; if (s.k === 'man') S.tab = 'man'; if (s.k === 'cam') S.tab = 'cam'; tabs(); } pane(); planDirty(); gizmoSync(); wake(); }
+function goShot(s) { S.shot = s.id; S.cam = { p: [...s.p], yaw: s.yaw, pitch: s.pitch, roll: s.roll, f: s.f }; if (S.view !== 'cam') setView('cam'); applyCam(); expT = 0; expSettle = 40; commit(); pane(); }
+function aimAt(m) { const t = facePt(m), d = unit(sub(t, S.cam.p)); S.cam.yaw = Math.atan2(d[0], -d[2]); S.cam.pitch = Math.asin(d[1]); applyCam(); commit(); pane(); }
+const manName = m => '人物 ' + 'ABCD'[m.i];
+function pane() { const p = $('pane'), y = $('body').scrollTop, f = document.activeElement && document.activeElement.id; p.innerHTML = ''; p.append(...PANES[S.tab]().flat(9).filter(Boolean)); $('body').scrollTop = y; if (f && f.length > 2 && $(f) && p.contains($(f))) $(f).focus({ preventScroll: true }); $('bLock').setAttribute('aria-pressed', String(unlock)); }
+const PANES = {
+  cam() {
+    const c = S.cam, s = curShot(), own = s && S.shots.includes(s), set = f => v => { f(v); applyCam(); }, F = v => Math.round(12 * Math.pow(200 / 12, v)), inv = f => Math.log(f / 12) / Math.log(200 / 12);
+    return [h('div', { cls: 'row x' }, shotsAll().map(q => btn(q.n, () => goShot(q), { c: 'ca', on: q.id === S.shot, s: q.d || Math.round(q.f) + 'mm' }))),
+      h('div', { cls: 'row' }, btn('存成新機位', () => { const n = S.shots.length, q = { id: uid(), n: '機位 ' + ('ABCDEFGHJKLMNPQRSTUVWXYZ'[n] || n + 1), p: [...c.p], yaw: c.yaw, pitch: c.pitch, roll: c.roll, f: c.f }; S.shots.push(q); S.shot = q.id; commit(); applyCam(); pane(); say('已存成「' + q.n + '」'); }, { c: 'go' }), own && btn('更新', () => { Object.assign(s, { p: [...c.p], yaw: c.yaw, pitch: c.pitch, roll: c.roll, f: c.f }); commit(); applyCam(); say('「' + s.n + '」已更新'); }), own && btn('刪除', () => { S.shots = S.shots.filter(q => q !== s); S.shot = null; commit(); applyCam(); pane(); }), S.men.map(m => btn('對準' + manName(m).slice(3), () => aimAt(m), { c: 'de' }))),
+      own && h('div', { cls: 'sel' }, h('label', { for: 'sn', text: '名稱' }), (() => { const i = h('input', { type: 'text', id: 'sn', value: s.n, maxlength: 16, on: { input: () => { s.n = i.value || '機位'; planDirty(); hud(); }, change: () => { commit(); pane(); } } }); return i; })()),
+      s && s.app && h('p', { text: `勘景照的取景 App 標 ${s.app}mm，影片反推的實際視角約全片幅 ${Math.round(s.f)}mm。` }),
+      h('h2', { text: '鏡頭' }), h('div', { cls: 'row x' }, LENS.map(f => btn(String(f), () => { c.f = f; applyCam(); commit(); pane(); }, { c: 'num ca', on: Math.round(c.f) === f }))),
+      slide('f', '焦段', 0, 1, .002, inv(c.f), v => F(v) + 'mm', set(v => c.f = F(v))), slide('hy', '高度', .06, 2.7, .01, c.p[1], M2, set(v => c.p[1] = v)), slide('pt', '俯仰', -60, 60, .5, deg(c.pitch), DG, set(v => c.pitch = rad(v))), slide('rl', '水平', -20, 20, .5, deg(c.roll), DG, set(v => c.roll = rad(v))),
+      h('h2', { text: '畫幅' }), pick('ss', '感光元件', Object.entries(SENS).map(([k, v]) => [k, `${v[0]}　${v[1]}×${v[2]} mm`]), S.fmt.s, v => { S.fmt.s = v; layout(); applyCam(); }), pick('as', '比例', Object.keys(ASPS).map(k => [k, k]), S.fmt.a, v => { S.fmt.a = v; layout(); applyCam(); }), toggle('gd', '九宮格', S.fmt.g, v => { S.fmt.g = v; layout(); }),
+      h('div', { cls: 'row' }, h('label', { cls: 'b', style: 'display:grid;place-items:center' }, ref.src ? '換一張參考照' : '疊上參考照或分鏡', h('input', { type: 'file', accept: 'image/*', hidden: '', id: 'rf', on: { change: e => { const q = e.target.files[0]; if (!q) return; if (ref.src) URL.revokeObjectURL(ref.src); ref.src = URL.createObjectURL(q); refDraw(); pane(); } } })), ref.src && btn('拿掉', () => { URL.revokeObjectURL(ref.src); ref.src = ''; refDraw(); pane(); }, { c: 'de' })), ref.src ? slide('ro', '透明度', 0, 1, .02, ref.o, v => PCT(v * 100), v => { ref.o = v; refDraw(); }) : h('p', { text: '照片只留在你的裝置上。選勘景時的截圖，會自動對齊同一個機位。' }),
+      h('h2', { text: '曝光與景深' }), h('div', { cls: 'row x' }, [1.4, 2, 2.8, 4, 5.6, 8, 11].map(t => btn('T' + t, () => { S.lens.T = t; applyCam(); expSettle = 30; commit(); pane(); }, { c: 'num', on: S.lens.T === t }))),
+      toggle('ae', '自動算 ISO', S.ex.auto, v => { S.ex.auto = v; if (!v) { S.ex.iso = clamp(isoRound(isoNow), 100, 12800); } expSettle = 30; applyCam(); }), S.ex.auto ? slide('ev', '亮度補償', -3, 3, .25, S.ex.ev, v => (v > 0 ? '+' : '') + v.toFixed(1) + ' EV', set(v => { S.ex.ev = v; expSettle = 30; })) : slide('is', 'ISO', 0, 7, 1 / 3, Math.log2(S.ex.iso / 100), v => String(isoRound(100 * 2 ** v)), set(v => S.ex.iso = isoRound(100 * 2 ** v))),
+      pick('sh', '快門', [24, 48, 50, 60, 100, 120, 200].map(v => [v, '1/' + v]), S.ex.sh, v => { S.ex.sh = +v; expSettle = 30; applyCam(); }), pick('nd', 'ND', [0, 1, 2, 3, 4, 6].map(v => [v, v ? `ND${(v * .3).toFixed(1)}（減 ${v} 格）` : '不加']), S.ex.nd, v => { S.ex.nd = +v; expSettle = 30; applyCam(); }), slide('wb', '白平衡', 2500, 9000, 50, S.ex.wb, K2, set(v => S.ex.wb = v), KT),
+      toggle('df', '景深模擬（停住畫面後出現）', S.lens.dof, v => { S.lens.dof = v; applyCam(); }), S.lens.dof && slide('fd', '對焦距離', .3, 9, .05, S.lens.fd, M2, set(v => S.lens.fd = v)), S.lens.dof && h('div', { cls: 'row' }, S.men.map(m => btn('對焦' + manName(m).slice(3), () => { S.lens.fd = clamp(dot(sub(facePt(m), c.p), E.basis.f), .3, 9); applyCam(); commit(); pane(); }, { c: 'de' })))];
+  },
+  light() {
+    const sel = S.sel && S.sel.k === 'light' ? S.lights.find(l => l.id === S.sel.id) : null, n = S.lights.filter(l => l.t !== 'flag').length, set = f => v => { f(v); if (FX[sel.t].solid) { solids(); geo(false); } applyLights(); planDirty(); };
+    const row = (l, i) => h('div', { cls: 'it' + (l === sel ? ' on' : '') }, h('button', { type: 'button', on: { click: () => select(l === sel ? null : { k: 'light', id: l.id }) } }, h('span', { cls: 'dot', style: `background:${FX[l.t].solid ? (l.t === 'flag' ? '#0b0f0d' : '#fff') : 'rgb(' + cssOf(l) + ')'}` }), `${i + 1}　${FX[l.t].n}`, h('em', { text: FX[l.t].solid ? '' : `${Math.round(l.i)}%　${K2(l.k)}` })), h('input', { type: 'checkbox', cls: 'sw', role: 'switch', 'aria-label': `${FX[l.t].n} 開關`, checked: l.on, on: { change: e => { l.on = e.target.checked; solids(); if (FX[l.t].solid) geo(false); applyLights(); commit(); planDirty(); } } }));
+    const props = () => {
+      const l = sel, T = FX[l.t], t = target(l), dist = len(sub(t, [l.x, l.y, l.z])), lux = () => candela(l) / dist ** 2, info = h('p');
+      const upd = () => { const e = T.k === 2 ? candela(l) / dist ** 2 : lux(); info.textContent = `滿載約 ${fmtLux(T.cd / 9)} lux／3 公尺。照射點距離 ${len(sub(target(l), [l.x, l.y, l.z])).toFixed(1)} 公尺，正面約 ${fmtLux(candela(l) / len(sub(target(l), [l.x, l.y, l.z])) ** 2)} lux。`; }; const st = f => { const g = set(f); return v => { g(v); if (!T.solid) upd(); }; }; if (!T.solid) upd();
+      return h('div', { cls: 'box' }, h('h2', { text: `${S.lights.indexOf(l) + 1}　${T.n}・${T.d}` }),
+        !T.solid && [slide('li', '亮度', 0, 100, 1, l.i, PCT, st(v => l.i = v)), slide('lk', '色溫', 2000, 10000, 50, l.k, K2, st(v => l.k = v), KT), slide('lh', '色相', 0, 360, 1, l.hu, DG, st(v => { l.hu = v; if (!l.sa) l.sa = 60; }), HT), slide('ls', '濾色濃度', 0, 100, 1, l.sa, PCT, st(v => l.sa = v)), T.b && slide('lb', '光束角', 15, 80, 1, l.b, DG, st(v => l.b = v))],
+        slide('ly', '燈高', T.solid ? .4 : .1, 2.7, .01, l.y, M2, st(v => l.y = v)),
+        !T.solid && T.k !== 2 && [pick('la', '照向', [['', '自訂位置（在平面圖拖十字）'], ...S.men.map(m => [m.i, manName(m) + '的臉']), ['up', '天花板（反打）']], l.lk == null ? (l.ty > 2.7 ? 'up' : '') : l.lk, v => { const q = target(l); if (v === 'up') { l.lk = null; l.tx = q[0]; l.tz = q[2]; l.ty = 2.77; if (l.y > 1.7) l.y = 1.4; } else if (v === '') { l.lk = null;[l.tx, l.ty, l.tz] = q; if (l.ty > 2.7) l.ty = 1.4; } else l.lk = +v; applyLights(); planDirty(); }), l.lk == null && slide('lt', '照射高度', 0, 2.77, .01, l.ty, M2, st(v => l.ty = v)), l.t === 'tube' && toggle('lz', '橫放', !!l.hz, v => { l.hz = v; applyLights(); planDirty(); })],
+        T.solid && [slide('lr', '方向', -180, 180, 1, deg(Math.atan2(Math.sin(l.ry), Math.cos(l.ry))), DG, st(v => l.ry = rad(v))), slide('lx', '仰角', -90, 90, 1, -deg(l.rx), DG, st(v => l.rx = -rad(v)))],
+        !T.solid && info, h('div', { cls: 'row' }, btn('複製', () => { if (full(l.t)) return; const q = { ...l, id: uid(), x: clamp(l.x + .5, -2, 12), z: clamp(l.z + .3, -2, 10) }; S.lights.push(q); solids(); if (T.solid) geo(true); applyLights(); select({ k: 'light', id: q.id }); commit(); }, { c: 'de' }), btn('刪除', removeSel, { c: 'de' })));
+    };
+    return [h('h2', { text: '加燈' }), h('div', { cls: 'row' }, Object.entries(FX).map(([k, v]) => btn(v.n, () => addLight(k), { s: v.d.split('，')[0].split('＋')[0] }))), h('div', { cls: 'row' }, S.men.map(m => btn(`幫${manName(m)}打三點光`, () => threePoint(m), { c: 'go' }))),
+      S.lights.length ? h('h2', { text: `已放 ${n} 盞` }) : h('p', { text: '還沒放燈。加一盞之後，在上面的平面圖拖燈的位置，拖黃色十字改變照射點。' }), S.lights.map((l, i) => [row(l, i), l === sel && props()]), toggle('ge', '鏡頭裡看得到燈具', S.gear, v => { S.gear = v; gearSync(); wake(); })];
+  },
+  amb() {
+    const a = S.amb, set = f => v => { f(v); S.look = null; applyAmb(); expSettle = 30; planDirty(); }, sw = (f, g) => v => { f(v); applyProps(); geo(g !== 0); applyAmb(); planDirty(); }, tm = v => `${Math.floor(v)}:${String(Math.round(v % 1 * 60)).padStart(2, '0')}`, lum = v => v <= 0 ? 0 : 10 ** v, inv = v => Math.log10(Math.max(v, 1));
+    return [h('div', { cls: 'row' }, Object.entries(LOOKS).map(([k, v]) => btn(v[0], () => { Object.assign(a, JSON.parse(JSON.stringify(v[2]))); S.look = k; applyAmb(); expT = 0; expSettle = 50; commit(); pane(); planDirty(); }, { on: S.look === k }))), S.look && h('p', { text: LOOKS[S.look][1] + '。' }),
+      h('h2', { text: '日光燈（由黑板往後）' }), h('div', { cls: 'row' }, a.rows.map((r, i) => btn(`第 ${i + 1} 排`, () => { a.rows[i] = r ? 0 : 1; set(() => { })(0); commit(); pane(); }, { on: !!r })), btn('走廊燈', () => { a.cor = !a.cor; set(() => { })(0); commit(); pane(); }, { on: a.cor })), slide('fl', '亮度', 5, 130, 1, a.fl, PCT, set(v => a.fl = v)), slide('cf', '色溫', 2700, 7000, 50, a.cf, K2, set(v => a.cf = v), KT),
+      h('h2', { text: '窗光' }), slide('wl', '後走廊側', 0, 4.2, .02, inv(a.L), v => fmtLux(lum(v)) + ' nit', set(v => a.L = lum(v))), slide('wk', '色溫', 2500, 10000, 50, a.cL, K2, set(v => a.cL = v), KT), slide('wr', '中庭側', 0, 4.2, .02, inv(a.R), v => fmtLux(lum(v)) + ' nit', set(v => a.R = lum(v))), slide('wq', '色溫', 2500, 10000, 50, a.cR, K2, set(v => a.cR = v), KT),
+      toggle('ca', '拉上窗簾（靠黑板那扇）', a.curA, sw(v => a.curA = v)), toggle('cb', '拉上窗簾（靠後門那扇）', a.curB, sw(v => a.curB = v)), toggle('dl', '後走廊門打開', a.doorL, sw(v => a.doorL = v)), toggle('dr', '前門打開', a.doorR, sw(v => a.doorR = v)),
+      h('h2', { text: '太陽' }), toggle('su', '直射陽光', a.sun, v => { set(() => a.sun = v)(0); }), a.sun && [slide('hr', '時間', 6, 18, .1, a.hr, tm, set(v => a.hr = v)), slide('mo', '月份', 1, 12, 1, a.mo, v => v + ' 月', set(v => a.mo = v)), slide('sk', '強度', 5, 100, 1, a.sk, PCT, set(v => a.sk = v)), slide('fa', '黑板朝向', 0, 359, 1, a.face, compass, set(v => a.face = v)), h('p', { text: '用台北的太陽軌跡。黑板朝向目前是估計值：到現場面對黑板，用手機指南針看度數填進來，陽光角度才會準。後走廊窗是霧玻璃，陽光會變柔、變弱。' })],
+      h('h2', { text: '觸控電視' }), toggle('tv', '打開（白畫面）', a.tv, v => { set(() => a.tv = v)(0); }), a.tv && [slide('tl', '亮度', 5, 100, 1, a.tvl, PCT, set(v => a.tvl = v)), slide('tc', '色溫', 2700, 10000, 50, a.tvc, K2, set(v => a.tvc = v), KT)]];
+  },
+  man() {
+    const sel = S.sel && S.sel.k === 'man' ? S.men.find(m => m.i === S.sel.id) : null, set = f => v => { f(v); applyMen(); applyLights(); geo(false); planDirty(); };
+    const props = m => h('div', { cls: 'box' }, h('div', { cls: 'row' }, btn('站', () => { const q = manAt(m); Object.assign(m, { pose: 'stand', x: q.x, z: q.z, ry: q.ry, seat: null }); applyProps(); set(() => { })(0); commit(); pane(); }, { c: 'pe', on: m.pose === 'stand' }), btn('坐', () => { const n = nearChair(m.x, m.z, 1.6, m); m.pose = 'sit'; m.seat = n; applyProps(); set(() => { })(0); commit(); pane(); }, { c: 'pe', on: m.pose === 'sit' }), m.pose === 'sit' && btn('換最近的椅子', () => { const q = manAt(m), old = m.seat; m.seat = { g: '-', i: 0 }; const n = nearChair(q.x, q.z, 9, { }); m.seat = n || old; applyProps(); set(() => { })(0); commit(); pane(); }, { c: 'de' }), btn('刪除', removeSel, { c: 'de' })), slide('mh', '身高', 1.4, 1.95, .01, m.h, v => Math.round(v * 100) + ' cm', set(v => m.h = v)), !m.seat && slide('mr', '面向', -180, 180, 1, deg(Math.atan2(Math.sin(m.ry), Math.cos(m.ry))), DG, set(v => m.ry = rad(v))), h('p', { text: m.pose === 'sit' ? '在平面圖上拖到椅子旁邊，會自動坐上去。' : '在平面圖拖曳移動，拖粉紅圓點改變面向。' }));
+    return [h('div', { cls: 'row' }, [0, 1, 2, 3].map(i => { const m = S.men.find(q => q.i === i); return btn('人物 ' + 'ABCD'[i], () => { if (!m) { const f = E.basis && S.view === 'cam' ? E.basis.f : [0, 0, -1]; const q = { i, pose: 'stand', x: clamp(S.cam.p[0] + f[0] * 2.4, .4, 7.2), z: clamp(S.cam.p[2] + f[2] * 2.4, .6, 7.3), ry: S.cam.yaw * -1 + PI, h: 1.7, seat: null }; S.men.push(q); applyMen(); geo(false); commit(); } select({ k: 'man', id: i }); }, { c: 'pe', on: sel && sel.i === i, s: m ? (m.pose === 'sit' ? '坐著' : '站著') : '加入' }); })), sel ? props(sel) : h('p', { text: '替身有五官起伏，可以看主光角度和眼窩陰影。點上面的人物或平面圖上的粉紅點來調整。' }),
+      h('h2', { text: '桌椅與道具' }), h('p', { text: '打開平面圖右下角的「搬桌椅」就能拖曳；關掉開關等於搬出教室。' }), E.B.objs.filter(o => o.grp === 'desk' || o.grp === 'prop').map(o => toggle('pp' + o.id, o.n, objOf(o.id).on !== false, v => { S.mv[o.id] = { ...(S.mv[o.id] || {}), on: v }; if (!v) S.men.forEach(m => { if (m.seat && 'g' + m.seat.g === o.id) { const q = manAt(m); Object.assign(m, { seat: null, x: q.x, z: q.z, ry: q.ry }); } }); applyProps(); applyMen(); geo(true); planDirty(); })), h('div', { cls: 'row' }, btn('桌椅全部歸位', () => { S.mv = {}; applyProps(); applyMen(); applyLights(); geo(true); commit(); pane(); planDirty(); }, { c: 'de' }))];
+  },
+  file() {
+    const nm = h('input', { type: 'text', id: 'fn', maxlength: 24, placeholder: '例如：第 3 場 白天' });
+    return [h('h2', { text: '把目前的機位、燈光、人物存起來' }), h('div', { cls: 'row', style: 'flex-wrap:nowrap' }, nm, btn('存檔', async () => { const n = nm.value.trim() || '未命名 ' + new Date().toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }); nm.value = ''; await saveSet(n); }, { c: 'go' })), h('p', { id: 'setp', text: saveNote() }),
+      h('div', { id: 'setl' }, setRows()),
+      h('h2', { text: '用代碼搬到別的裝置' }), h('div', { cls: 'row' }, btn('複製代碼', async () => { const t = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); try { await navigator.clipboard.writeText(t); say('代碼已複製'); } catch { const i = $('fc2'); i.value = t; i.select(); say('請手動複製下面這串'); } }), btn('貼上並載入', () => { try { restore(decodeURIComponent(escape(atob($('fc2').value.trim())))); commit(); say('已載入'); } catch { say('代碼不完整，請重新複製一次'); } })), h('input', { type: 'text', id: 'fc2', 'aria-label': '代碼', placeholder: '把代碼貼在這裡' }),
+      h('h2', { text: '其他' }), h('div', { cls: 'row' }, btn('全部重設', () => { S = { ...fresh(), tab: 'file' }; applyAll(); commit(); pane(); expT = 0; expSettle = 50; }, { c: 'de' }), h('claude-share')), h('p', { text: '場景尺寸由勘景影片量測，教室約 7.6×7.7 公尺、天花板高 2.8 公尺，誤差約 ±3%。燈具亮度參考同級產品公開規格，實際以測光表為準。' })];
+  },
+};
+const compass = v => ['北', '東北', '東', '東南', '南', '西南', '西', '西北'][Math.round(v / 45) % 8] + ' ' + Math.round(v) + '°';
+function full(t) { const n = S.lights.filter(l => l.t !== 'flag').length, k = S.lights.filter(l => l.t === t).length; if (FX[t].solid && k >= 3) { say(FX[t].n + '最多 3 片'); return true; } if (t !== 'flag' && n >= MAXL) { say('最多同時放 8 盞，先刪掉一盞'); return true; } return false; }
+const inRoom = (x, z) => [clamp(x, .35, 7.3), clamp(z, .4, 7.4)];
+/* 自動找位置：在理想角度附近試幾個點，避開桌椅，也盡量不入鏡 */
+const onDesk = (x, z) => { for (const g in DESKS) { const o = objOf('g' + g); if (o.on === false) continue; const c = Math.cos(o.ry), s = Math.sin(o.ry), a = x - o.x, b = z - o.z, v = c * a - s * b, u = s * a + c * b; if (DESKS[g].d.some(q => Math.abs(q[0] - u) < .5 && Math.abs(q[1] - v) < .46)) return true; } const t = objOf('stage'); return t.on !== false && Math.hypot(x - t.x, z - .9) < .9; };
+const inShot = (x, z, y) => { const c = S.cam, a = x - c.p[0], b = z - c.p[2], d = Math.hypot(a, b); if (d < .3) return true; let q = Math.atan2(a, -b) - c.yaw; q = Math.atan2(Math.sin(q), Math.cos(q)); return Math.abs(q) < hfov() / 2 + .06; };
+function spot(f, ang, r, y, avoid = 1) { let b = null, bc = 1e9; for (let i = -5; i <= 5; i++) for (let j = -2; j <= 4; j++) { const A = ang + i * .13, R = r + j * .3, x = f[0] + Math.sin(A) * R, z = f[2] + Math.cos(A) * R; if (x < .3 || x > 7.35 || z < .35 || z > 7.45) continue; const c = Math.abs(i) * .22 + Math.abs(j) * .3 + (onDesk(x, z) ? 4 : 0) + (inShot(x, z, y) ? 2.6 * avoid : 0) + (S.men.some(m => { const q = manAt(m); return Math.hypot(q.x - x, q.z - z) < .55; }) ? 6 : 0) + (S.lights.some(l => Math.hypot(l.x - x, l.z - z) < .85) ? 3 : 0); if (c < bc) { bc = c; b = { x, z }; } } if (b) return b; const [x, z] = inRoom(f[0] + Math.sin(ang) * r, f[2] + Math.cos(ang) * r); return { x, z }; }
+function addLight(t, k = {}) { if (full(t)) return null; const T = FX[t], m = S.men[0], f = m ? facePt(m) : [3.8, 1.4, 3.9], c = S.cam.p, a = Math.atan2(c[0] - f[0], c[2] - f[2]) + .75, { x, z } = k.q ? k : spot(f, a, 1.9, T.y); const l = { id: uid(), t, on: true, x, y: T.y, z, i: t === 'hmi' ? 40 : t === 'cob' ? 15 : 60, k: 5600, hu: 0, sa: 0, b: T.b || 60, tx: f[0], ty: f[1], tz: f[2], lk: m ? m.i : null, ry: Math.atan2(f[0] - x, f[2] - z), rx: 0, ...k }; if (T.solid) l.lk = null; S.lights.push(l); solids(); if (T.solid) geo(true); applyLights(); if (!k.q) { select({ k: 'light', id: l.id }); commit(); } return l; }
+/* 三點光：主光放在人物臉朝的那一側 45°，補光在另一側，背光在人物後上方 */
+function threePoint(m) { const f = facePt(m), c = S.cam.p, a = Math.atan2(c[0] - f[0], c[2] - f[2]), q = manAt(m), fa = Math.atan2(-Math.sin(q.ry), -Math.cos(q.ry)), rel = Math.atan2(Math.sin(fa - a), Math.cos(fa - a)), side = rel >= 0 ? 1 : -1; S.lights = S.lights.filter(l => !l.tp); const mk = (t, o, r, k, av) => addLight(t, { ...spot(f, a + o, r, k.y, av), lk: m.i, tp: 1, q: 1, ...k }); const key = mk('soft', side * .8, 1.9, { y: Math.min(2.4, f[1] + .75), i: 70 }); mk('panel', -side * .75, 2.3, { y: f[1] + .2, i: 7 }); mk('cob', PI - side * .5, 2.1, { y: 2.55, i: 6, b: 40 }, .4); if (key) select({ k: 'light', id: key.id }); commit(); say('主光、補光、背光已放好，可以在平面圖上再調'); }
+function removeSel() { const s = S.sel; if (!s) return; if (s.k === 'light') { const l = S.lights.find(q => q.id === s.id); S.lights = S.lights.filter(q => q !== l); S.sel = null; solids(); if (l && FX[l.t].solid) geo(true); applyLights(); } else if (s.k === 'man') { S.men = S.men.filter(m => m.i !== s.id); for (const l of S.lights) if (l.lk === s.id) { l.lk = null; } S.sel = null; applyProps(); applyMen(); applyLights(); geo(false); } else return; commit(); pane(); planDirty(); }
+
+/* 參考照：寬度對齊畫幅、上下置中 */
+const ref = { src: '', o: .5 };
+function refDraw() { const i = $('ref'); i.hidden = !ref.src || S.view !== 'cam'; if (!ref.src) { i.removeAttribute('src'); return; } if (i.src !== ref.src) i.src = ref.src; const top = parseFloat(getComputedStyle($('stage')).paddingTop) || 0; i.style.cssText = `width:${fw}px;left:${(VW - fw) / 2}px;top:${top + VH / 2}px;opacity:${ref.o}`; }
+
+/* ===== 15. 復原、存檔、鏡位卡 ===== */
+const hist = []; let hp = -1, db = null, cloud = [], delId = null;
+function commit() { const s = JSON.stringify(S); if (hist[hp] === s) return; hist.length = hp + 1; hist.push(s); if (hist.length > 60) hist.shift(); hp = hist.length - 1; localSet('state', s); try { window.claude && claude.hot && claude.hot.snapshot(() => ({ s })); } catch { /* 不支援就略過 */ } undoBtns(); }
+function undoBtns() { $('bUndo').disabled = hp <= 0; $('bRedo').disabled = hp >= hist.length - 1; }
+function restore(s) { const o = JSON.parse(s), f = fresh(); if (!o || o.v !== 1 || !o.cam) throw Error('bad'); S = { ...f, ...o, amb: { ...f.amb, ...o.amb }, fmt: { ...f.fmt, ...o.fmt }, lens: { ...f.lens, ...o.lens }, ex: { ...f.ex, ...o.ex } }; S.lights = (S.lights || []).filter(l => FX[l.t]); if (E) { applyAll(); setView(S.view); tabs(); pane(); expSettle = 40; } }
+function undo(d) { const n = hp + d; if (n < 0 || n >= hist.length) return; hp = n; const t = S.tab; restore(hist[hp]); S.tab = t; tabs(); pane(); undoBtns(); localSet('state', hist[hp]); }
+function localSets() { try { return JSON.parse(localGet('sets') || '[]'); } catch { return []; } }
+const saveNote = () => db ? '存在這個頁面的雲端：手機、電腦，還有你分享的人打開都看得到。' : '目前存在這個瀏覽器裡；要換裝置，用下面的代碼搬過去。';
+const setRows = () => { const A = [...cloud, ...localSets().map(s => ({ ...s, loc: true }))].sort((a, b) => (b.at || 0) - (a.at || 0)); return A.length ? A.map(s => h('div', { cls: 'it' }, h('button', { type: 'button', on: { click: () => { try { restore(s.data); commit(); say('已載入「' + s.name + '」'); } catch { say('這個存檔讀不出來'); } } } }, String(s.name), h('em', { text: (s.loc && db ? '這台裝置　' : '') + (s.at ? new Date(s.at).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' }) : '') })), btn(delId === s.id ? '確定刪除' : '刪除', () => { if (delId === s.id) { delId = null; delSet(s); } else delId = s.id; drawSets(); }, { c: 'de' }))) : [h('p', { text: '還沒有存檔。' })]; };
+function drawSets() { const l = $('setl'), p = $('setp'); if (l) l.replaceChildren(...setRows()); if (p) p.textContent = saveNote(); }
+async function initDb() { try { if (!window.claude || !claude.use) return; const d = await claude.use('db'); if (!d) return; db = d; db.collection('setups').onSnapshot(q => { cloud = q.docs.map(x => ({ id: x.id, ...x.data() })); drawSets(); }, () => { db = null; cloud = []; drawSets(); }); drawSets(); } catch { db = null; } }
+async function saveSet(name) { const o = { name, at: Date.now(), data: JSON.stringify({ ...S, sel: null }) }, id = uid() + uid(); if (db) try { await db.doc('setups/' + id).set(o); say('已存檔「' + name + '」'); return; } catch { /* 沒有編輯權限或沒網路：改存在這台裝置 */ } localSet('sets', JSON.stringify([{ id, ...o }, ...localSets()].slice(0, 40))); say(db ? '雲端存不進去，已先存在這台裝置' : '已存檔「' + name + '」', db ? 4500 : 2600); drawSets(); }
+async function delSet(s) { if (s.loc) { localSet('sets', JSON.stringify(localSets().filter(q => q !== s.id))); return; } try { await db.doc('setups/' + s.id).delete(); } catch { say('刪除沒成功，可能是沒有編輯權限或網路不穩', 4000); } }
+/* 鏡位卡：上面是鏡頭畫面，下面是平面圖與燈光表 */
+async function makeCard(prog = () => { }) {
+  busy = true; const ow0 = [E.N, E.K, E.cut, E.out, E.small]; try {
+  if (S.ex.auto) for (let i = expT = 0; i < 3; i++) autoExp(0);
+  const a = ASPS[S.fmt.a], tall = a < 1, W0 = small ? 1280 : 1920, w = tall ? Math.round(W0 * .56) : W0, hh = Math.round(w / a), [, fy] = film(), c = S.cam, v = { p: c.p, yaw: c.yaw, pitch: c.pitch, roll: c.roll, fov: 2 * Math.atan(fy / 2 / c.f), asp: a }; const ow = E.w, oh = E.h, cut = E.cut; E.cut = 99; E.w = 0; const cap = E.small; E.small = false; E.size(w, hh, 1); E.small = cap; E.gear.visible = S.gear; const out = E.out; E.dirty.view = true; const N = E.N, K = E.K; E.n = 0; E.N = small ? 32 : 56; E.K = small ? 6 : 12; const t0 = performance.now();
+  for (let i = 0; i < 400 && E.n < E.N; i++) { if (performance.now() - t0 > 20000 && E.n >= 11) E.N = E.n + 1; E.frame(v, false); if (E.n < E.N && i % 2) { prog(E.n / E.N); await new Promise(r => setTimeout(r, 0)); } }
+  if (E.n < E.N) { E.N = E.n + 1; E.frame(v, false); }
+  const P = Math.round(w * (tall ? .64 : .30)), k = w / (tall ? 1075 : 1920), cv = document.createElement('canvas'); cv.width = w; cv.height = hh + P; const x = cv.getContext('2d'); x.drawImage(E.grab(), 0, 0, w, hh); E.N = N; E.K = K; E.cut = cut; E.w = 0; busy = false; layout();
+  /* 平面圖用手機大小的線條與字放大畫，縮圖也看得清楚 */
+  const pw = Math.round(w * (tall ? .50 : .40)), q = k * (tall ? 1.45 : 2); x.save(); x.translate(0, hh); x.beginPath(); x.rect(0, 0, pw, P); x.clip(); x.scale(q, q); paintPlan(x, pw / q, P / q, { x: 3.12, z: 3.93, k: Math.min(pw / 11.7, P / 8.6) / q }, false); x.restore(); x.fillStyle = '#17302a'; x.fillRect(pw, hh, w - pw, P); x.fillStyle = '#a97f4f'; x.fillRect(0, hh - 3 * k, w, 6 * k);
+  const s = curShot(), am = S.amb, on = am.rows.map((r, i) => r ? i + 1 : 0).filter(Boolean), L = pw + (tall ? 26 : 36) * k, rw = w - L - 18 * k; let y = hh + 24 * k; x.textBaseline = 'top'; x.textAlign = 'left';
+  const T = (t, X, Y, z, b, col = '#f3f1e8', mw = rw) => { x.fillStyle = col; x.font = `${b ? 600 : 400} ${z * k}px "Barlow Semi Condensed","PingFang TC","Noto Sans TC",sans-serif`; x.fillText(t, X, Y, mw); }, put = (t, z, b, col) => { T(t, L, y, z, b, col); y += z * 1.4 * k; };
+  put(`${s ? s.n : '未存機位'}　${Math.round(c.f)}mm`, tall ? 54 : 66, 1);
+  const A = [`${SENS[S.fmt.s][0]}　${S.fmt.a}`, `機高 ${c.p[1].toFixed(2)} m　俯仰 ${Math.round(deg(c.pitch))}°`], B = [`T${S.lens.T}　1/${S.ex.sh}　${isoText()}`, `${S.ex.wb}K${S.ex.nd ? '　ND' + (S.ex.nd * .3).toFixed(1) : ''}`], M = [S.look ? LOOKS[S.look][0] : `窗光 ${fmtLux(am.L)}／${fmtLux(am.R)} nit`, on.length ? `日光燈第 ${on.join('、')} 排 ${Math.round(am.cf)}K` : '日光燈關', am.sun ? '有直射陽光' : ''].filter(Boolean);
+  (tall ? [...A, ...B] : [A.join('　'), B.join('　')]).forEach(t => put(t, tall ? 34 : 40, 0)); (tall ? M : [M.join('　')]).forEach(t => put(t, tall ? 31 : 36, 0, '#b3c6bc')); y += 8 * k;
+  const J = S.lights.filter(l => l.on), col = tall ? 1 : 2, cw = rw / col, lh = Math.min((tall ? 44 : 50) * k, (hh + P - 12 * k - y) / Math.max(1, Math.ceil(J.length / col))), fz = Math.min(tall ? 31 : 36, lh / k / 1.28); J.forEach((l, i) => { const F = FX[l.t]; T(`${S.lights.indexOf(l) + 1} ${F.n}${F.solid ? '' : ` ${Math.round(l.i)}% ${Math.round(l.k)}K`} 高${l.y.toFixed(1)}`, L + (i % col) * cw, y + Math.floor(i / col) * lh, fz, 0, F.solid ? '#f3f1e8' : '#f3d65f', cw - 12 * k); }); E.out = out; return cv;
+  } finally { [E.N, E.K, E.cut, E.out, E.small] = ow0; if (busy) { busy = false; E.w = 0; layout(); } wake(); }
+}
+async function card() {
+  if (busy) return; const box = $('card'), pg = h('p', { text: '正在算圖…', style: 'margin:auto;font-size:17px' }); box.innerHTML = ''; box.append(pg); box.hidden = false; await new Promise(r => setTimeout(r, 60));
+  let cv; try { cv = await makeCard(f => { pg.textContent = `正在算圖… ${Math.round(f * 100)}%`; }); } catch (e) { box.hidden = true; say('存圖失敗，請再試一次'); return; }
+  const s = curShot(), name = `鏡位-${(s ? s.n : '未命名').replace(/[^\p{L}\p{N} _-]/gu, '')}-${Math.round(S.cam.f)}mm.jpg`, b = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92)), url = b ? URL.createObjectURL(b) : cv.toDataURL('image/jpeg', .9), row = h('div'), note = h('span', { text: '長按或按右鍵可以儲存圖片', 'aria-live': 'polite', style: 'flex-basis:100%;text-align:center;color:#b3c6bc;font-size:15px' });
+  box.innerHTML = ''; box.append(h('img', { src: url, alt: '鏡位卡：鏡頭畫面、平面圖與燈光表' }), row); row.append(note, btn('關閉', () => { box.hidden = true; box.innerHTML = ''; URL.revokeObjectURL(url); }));
+  let dl = null; try { dl = b && window.claude && claude.use ? await claude.use('downloads') : null; } catch { dl = null; } if (box.hidden) return;
+  if (!dl) { note.textContent = ''; note.after(btn('下載 JPG', () => { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); note.textContent = '已開始下載'; }, { c: 'go' })); return; }
+  note.textContent = '';
+  note.after(btn('存檔', () => { dl.save({ filename: name, data: b }).then(() => { note.textContent = '已存檔'; }, e => { note.textContent = { declined: '', rate_limited: '存檔視窗還開著，處理完再試一次', host_unavailable: '這個 App 不能直接存檔，請長按圖片，或用瀏覽器打開這個頁面' }[e && e.code] ?? '沒有存成，可以長按圖片儲存'; }); }, { c: 'go' }));
+}
+
+/* ===== 16. 啟動 ===== */
+function setView(v) { S.view = v; refDraw(); $('vCam').setAttribute('aria-pressed', String(v === 'cam')); $('vFree').setAttribute('aria-pressed', String(v === 'free')); $('lux').hidden = true; E.cut = v === 'free' ? 2.35 : 99; E.gear.visible = S.gear || v === 'free'; layout(); hud(); if (v === 'free') gizmoSync(); if (v === 'cam' && !S.ex.auto) setExp(); expT = 0; expSettle = 40; E.dirty.view = true; wake(); }
+function planFold(c) { $('planbox').classList.toggle('c', c); $('bPlan').textContent = c ? '打開平面圖' : '收起'; $('bPlan').setAttribute('aria-expanded', String(!c)); localSet('fold', c ? '1' : '0'); planSize(); planDirty(); }
+function legend() { const f = $('fc'); f.hidden = !S.ex.fc; if (!f.children.length) for (const [t, c] of [['死黑', '#7a44b0'], ['暗部', '#5b95e8'], ['18% 灰', '#5cc06a'], ['膚色 +1', '#f7a3b0'], ['快爆', '#f8e04a'], ['爆掉', '#ef4f40']]) f.append(h('span', { text: t, style: 'background:' + c })); }
+function boot(d) {
+  try { const s = d && d.s || localGet('state'); if (s) restore(s); } catch { S = fresh(); }
+  try { E = new Engine($('gl'), buildSet(), small); } catch (e) { $('loadT').textContent = /webgl/i.test(e.message) ? '這個瀏覽器沒有開啟 WebGL2，請更新瀏覽器或換一台裝置。' : '3D 場景載入失敗：' + e.message; $('loadB').parentNode.hidden = true; return; }
+  $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); $('load').hidden = false; $('loadT').textContent = '手機把 3D 畫面暫停了，請重新整理頁面。設定都還在。'; }); tabs(); pane(); planEvents(); stageEvents();
+  $('vCam').onclick = () => { setView('cam'); commit(); }; $('vFree').onclick = () => { setView('free'); commit(); }; $('bCard').onclick = card; $('bFc').onclick = () => { S.ex.fc = !S.ex.fc; $('bFc').setAttribute('aria-pressed', String(S.ex.fc)); legend(); applyCam(); }; $('bLux').onclick = () => { luxMode = !luxMode; $('bLux').setAttribute('aria-pressed', String(luxMode)); $('lux').hidden = true; if (luxMode) say('點畫面任一處，看照度和建議光圈'); }; $('bLock').onclick = () => { unlock = !unlock; if (!unlock && S.sel && S.sel.k === 'prop') S.sel = null; $('bLock').setAttribute('aria-pressed', String(unlock)); planDirty(); if (unlock) say('現在可以在平面圖上拖桌椅'); }; $('bPlan').onclick = () => planFold(!$('planbox').classList.contains('c')); if (localGet('fold') === '1') planFold(true); $('bUndo').onclick = () => undo(-1); $('bRedo').onclick = () => undo(1);
+  $('bFc').setAttribute('aria-pressed', String(S.ex.fc)); legend(); applyAll(); setView(S.view); startWorker(); postGeo(); lmWant = false; giWant = 0; E.restartLM(samples()); commit(); undoBtns(); const ro = new ResizeObserver(() => layout()); ro.observe($('stage')); ro.observe($('planbox')); document.addEventListener('visibilitychange', () => { lastT = performance.now(); wake(); }); setTimeout(done, 15000); wake(); initDb(); if (document.fonts) document.fonts.ready.then(planDirty);
+}
+if (window.claude && claude.hot && claude.hot.ready) claude.hot.ready(boot); else boot(window.claude && claude.hot && claude.hot.data);
+}
+</script>
+</body>
+</html>

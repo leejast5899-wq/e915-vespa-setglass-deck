@@ -46,6 +46,13 @@
       "every": [10, 18],
       "gain": [0.28, 0.48]
     },
+    "setprevis": {
+      "amb": "amb-room",
+      "ambGain": 1.0,
+      "pool": ["sfx-shutter", "sfx-ping"],
+      "every": [11, 19],
+      "gain": [0.28, 0.46]
+    },
     "craft": {
       "amb": "amb-room",
       "ambGain": 0.95
@@ -62,6 +69,7 @@
     "vespastage:1": "sfx-rev",
     "setcall:1": "sfx-clap",
     "setgear:1": "sfx-ping",
+    "setprevis:1": "sfx-shutter",
     "craft:1": "sfx-ping"
   }
 }

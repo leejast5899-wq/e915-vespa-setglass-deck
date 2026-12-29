@@ -5,7 +5,7 @@
   "og": {
     "url": "https://leejast5899-wq.github.io/e915-vespa-setglass-deck/",
     "image": "og.jpg",
-    "description": "115-1 文化大傳 E915 專題成果：Vespa Pride 3D 酷兒改裝工坊 × SetGlass 華岡片場助手，單檔離線 3D 互動簡報。",
+    "description": "115-1 文化大傳 E915 專題成果：Vespa Pride 3D 酷兒改裝工坊 × SetGlass 華岡片場助手（含 3D 教室打光預演），單檔離線 3D 互動簡報。",
     "site": "街頭與片場｜E915 成果展"
   },
   "card": {
@@ -55,6 +55,7 @@
       "vespastage": "climax",
       "setcall": "tension",
       "setgear": "tension",
+      "setprevis": "tension",
       "craft": "daily",
       "finale": "climax"
     },

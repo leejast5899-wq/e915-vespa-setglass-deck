@@ -30,15 +30,15 @@ export const finale = {
 
     const ov = st.ov, T = (str, o) => ov.add(ctx.text(str, { shadow: 0, valign: 'middle', order: 5, ...o }));
     const X = 150;
-    const kick = T('終幕　·　七個章節，兩座互動工坊', { x: X + 86, y: 242, size: 20, weight: 400, color: AMBER, tracking: 0.45 });
+    const kick = T('終幕　·　八個章節，兩座互動工坊', { x: X + 86, y: 242, size: 20, weight: 400, color: AMBER, tracking: 0.45 });
     const kickRule = ov.add(new ctx.Panel({ x: X, y: 242, w: 64, h: 1, color: AMBER, order: 5 }));
     const title = T('街頭與片場', { x: X - 6, y: 356, size: 122, weight: 900, font: 'serif', color: PAPERC, tracking: 0.06 });
     const sub = T('VESPA PRIDE 3D × SETGLASS 華岡片場助手', { x: X, y: 468, size: 24, weight: 600, font: 'serif', color: VIOLET, tracking: 0.08 });
     const credit = T('115-1 傳播研究專題（E915｜李明愷老師）', { x: X, y: 530, size: 18, weight: 400, color: DIM, tracking: 0.16 });
 
-    // Seven story chapters mapped dynamically in one balanced column on the right
+    // Eight story chapters mapped dynamically in one balanced column on the right
     const archiveItems = SCRIPT.filter((q) => q.slide);
-    const LX = 1060, L0 = 228, LG = 84;
+    const LX = 1060, L0 = 196, LG = 74;
     const lessons = archiveItems.map((q, i) => ({
       no: T(String(i + 1).padStart(2, '0'), { x: LX, y: L0 + i * LG, size: 20, weight: 500, font: 'mono', color: i < 4 ? AMBER : CYAN, tracking: 0.08 }),
       t: T(q.title, { x: LX + 56, y: L0 + i * LG, size: 30, weight: 600, font: 'serif', color: PAPERC, tracking: 0.04 }),

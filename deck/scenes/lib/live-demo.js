@@ -5,7 +5,15 @@
 //  - Procedural Web Audio Studio Foley (Vespa engine rev, clapperboard clap, CNC click, paint mist, glass check, LUT switch)
 //  - Offline ISO/IEC 18004 QR Code SVG Generator for Finale live play cards
 
-export const LIVE_SCENES = new Set(['vespashape', 'vespacustom', 'vespastage', 'setcall', 'setgear']);
+export const LIVE_SCENES = new Set(['vespashape', 'vespacustom', 'vespastage', 'setcall', 'setgear', 'setprevis']);
+
+export const PREVIS_FOCALS = [18, 35, 50, 85];
+export const PREVIS_PRESETS_META = [
+  { id: 'scout', label: '勘景柔光', sub: '5600K 窗光' },
+  { id: 'threepoint', label: '標準三點', sub: 'Key / Fill / Rim' },
+  { id: 'dusk', label: '黃昏窗光', sub: '3200K 夕陽' },
+  { id: 'night', label: '夜戲冷藍', sub: 'WB 3800K' },
+];
 
 export const VARIANT_META = [
   { id: 'sprint', label: 'Sprint 150', sub: '六角頭燈・運動窄身' },
@@ -146,6 +154,13 @@ export const LIVE = {
     gear: GEAR_INIT.map((x) => ({ ...x })),
     lut: 'dusk',
     panelDirty: true,
+  },
+  setprevis: {
+    manual: false,
+    focal: 35,
+    preset: 'threepoint',
+    falseColor: false,
+    dirty: true,
   },
 };
 
@@ -859,6 +874,7 @@ function mountLiveUI(deck) {
   const SETGLASS_URL = apps.setglass || 'https://leejast5899-wq.github.io/e915-vespa-setglass-deck/setglass/';
   const localAppSrc = (which) => {
     const isFile = typeof location !== 'undefined' && location.protocol === 'file:';
+    if (which === 'previs') return isFile ? `${SETGLASS_URL}?tab=previs` : './setglass/?tab=previs';
     if (isFile) return which === 'vespa' ? VESPA_URL : SETGLASS_URL;
     return which === 'vespa' ? './vespa/' : './setglass/';
   };
@@ -1122,6 +1138,58 @@ function mountLiveUI(deck) {
           <button class="ld-btn cta" data-act="rev">${SF.flame} 拉轉試車</button>
           <button class="ld-btn" data-act="random">${SF.dice} 隨機神車</button>
         </div>`;
+    } else if (curScene === 'setprevis') {
+      const pv = LIVE.setprevis;
+      const prMeta = PREVIS_PRESETS_META.find((p) => p.id === pv.preset) || PREVIS_PRESETS_META[1];
+      headHtml = `
+        <div class="ld-head">
+          <div class="ld-app-id">
+            <div class="ld-ring" style="background:rgba(31,61,52,0.85);border-radius:10px;border:1px solid rgba(243,214,95,0.45);display:grid;place-items:center">
+              <em style="position:static;font-size:11px;color:#f3d65f">204</em>
+            </div>
+            <div class="ld-app-titles">
+              <b>3D 打光與機位預演</b>
+              <span>7.64×7.725m 實景測繪 · SetGlass 第五分頁</span>
+            </div>
+          </div>
+          <div class="ld-hbtns">
+            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="previs" title="在簡報內開啟 204 教室 3D 打光預演實機">${SF.expand} 實機 App</button>
+            <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">${SF.reset}</button>
+            <button class="ld-iconbtn" data-act="toggle" title="收合面板">收合</button>
+          </div>
+        </div>`;
+
+      bodyHtml = `
+        <div class="ld-sec">
+          <div class="ld-lbl"><span>全片幅焦段（視錐即時連動）</span><strong style="color:#93cfe9">${pv.focal}mm</strong></div>
+          <div class="ld-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+            ${PREVIS_FOCALS.map((f) => `<button class="ld-tab${pv.focal === f ? ' on' : ''}" style="padding:7px 4px;font-family:JetBrainsMono,monospace" data-act="pfocal" data-val="${f}">${f}mm</button>`).join('')}
+          </div>
+        </div>
+        <div class="ld-sec">
+          <div class="ld-lbl"><span>燈光情境預設</span><strong style="color:#f3d65f">${prMeta.label}</strong></div>
+          <div class="ld-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
+            ${PREVIS_PRESETS_META.map((p) => `
+              <button class="ld-row${pv.preset === p.id ? ' on' : ''}" style="padding:8px 10px" data-act="ppreset" data-val="${p.id}">
+                <span class="l"><span class="meta"><span class="t">${p.label}</span><span class="sub">${p.sub}</span></span></span>
+              </button>`).join('')}
+          </div>
+        </div>
+        <div class="ld-sec">
+          <button class="ld-row${pv.falseColor ? ' on' : ''}" style="width:100%" data-act="pfc">
+            <span class="l"><span class="ld-chk${pv.falseColor ? ' on' : ''}">${pv.falseColor ? SF.check : ''}</span><span class="t">假色曝光對比掃描（False Color）</span></span>
+          </button>
+          <div class="ld-note">※ 支援 WebGL2 光能傳遞、最多 8 盞燈、單點測光與下載 JPG 鏡位卡</div>
+        </div>
+        <div class="ld-sec">
+          <button class="ld-btn cta" style="width:100%" data-act="openApp" data-val="previs">${SF.expand} 開啟 3D 預演實機</button>
+        </div>`;
+
+      camBarHtml = `
+        <div class="ld-cam-bar">
+          <span>視角</span>
+          ${SETGLASS_CAM_PRESETS.map((p) => `<button class="ld-cam-btn${activeCam === p.id ? ' on' : ''}" data-act="cam" data-val="${p.id}">${p.label}</button>`).join('')}
+        </div>`;
     } else {
       const shots = LIVE.setcall.shots;
       const pct = calcShotProgress(shots);
@@ -1340,6 +1408,33 @@ function mountLiveUI(deck) {
         renderPanel();
         return;
       }
+      if (act === 'pfocal') {
+        LIVE.setprevis.manual = true;
+        LIVE.setprevis.focal = +val;
+        LIVE.setprevis.dirty = true;
+        playFoley('mech');
+        renderPanel();
+        showToast(`焦段切換：${val}mm`);
+        return;
+      }
+      if (act === 'ppreset') {
+        LIVE.setprevis.manual = true;
+        LIVE.setprevis.preset = val;
+        LIVE.setprevis.dirty = true;
+        playFoley('lut');
+        renderPanel();
+        showToast(`燈光：${(PREVIS_PRESETS_META.find((p) => p.id === val) || {}).label || val}`);
+        return;
+      }
+      if (act === 'pfc') {
+        LIVE.setprevis.manual = true;
+        LIVE.setprevis.falseColor = !LIVE.setprevis.falseColor;
+        LIVE.setprevis.dirty = true;
+        playFoley('lut');
+        renderPanel();
+        showToast(LIVE.setprevis.falseColor ? '假色曝光已開啟' : '假色曝光已關閉');
+        return;
+      }
     }
     renderPanel();
   });
@@ -1377,14 +1472,15 @@ function openAppModal(ui, deck, initialApp, localAppSrc, vespaUrl, setglassUrl) 
   playFoley('mech');
   const existing = ui.querySelector('.ld-app-modal');
   if (existing) existing.remove();
-  let cur = initialApp === 'setglass' ? 'setglass' : 'vespa';
+  let cur = (initialApp === 'setglass' || initialApp === 'previs') ? initialApp : 'vespa';
   const wasHeld = Boolean(deck.held);
   if (deck.auto && !wasHeld) deck.hold(true);
 
   const m = document.createElement('div');
   m.className = 'ld-app-modal';
   const renderModal = () => {
-    const extHref = cur === 'vespa' ? vespaUrl : setglassUrl;
+    const extHref = cur === 'vespa' ? vespaUrl : (cur === 'previs' ? `${setglassUrl}?tab=previs` : setglassUrl);
+    const frameTitle = cur === 'vespa' ? 'Vespa Pride 3D' : (cur === 'previs' ? '204 教室 3D 打光與機位預演' : 'SetGlass 華岡片場助手');
     m.innerHTML = `
       <div class="ld-app-win">
         <div class="ld-app-bar">
@@ -1392,7 +1488,8 @@ function openAppModal(ui, deck, initialApp, localAppSrc, vespaUrl, setglassUrl) 
             <div class="ld-traffic"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i></div>
             <div class="ld-app-switch">
               <button type="button" class="${cur === 'vespa' ? 'on' : ''}" data-sw="vespa">Vespa Pride 3D</button>
-              <button type="button" class="${cur === 'setglass' ? 'on' : ''}" data-sw="setglass">SetGlass 華岡片場助手</button>
+              <button type="button" class="${cur === 'setglass' ? 'on' : ''}" data-sw="setglass">SetGlass 片場助手</button>
+              <button type="button" class="${cur === 'previs' ? 'on' : ''}" data-sw="previs">3D 打光預演</button>
             </div>
           </div>
           <div class="ld-app-right">
@@ -1400,7 +1497,7 @@ function openAppModal(ui, deck, initialApp, localAppSrc, vespaUrl, setglassUrl) 
             <button type="button" class="close" data-close="1">✕ 返回簡報（ESC）</button>
           </div>
         </div>
-        <iframe class="ld-app-frame" src="${localAppSrc(cur)}" title="${cur === 'vespa' ? 'Vespa Pride 3D' : 'SetGlass 華岡片場助手'}" allow="fullscreen"></iframe>
+        <iframe class="ld-app-frame" src="${localAppSrc(cur)}" title="${frameTitle}" allow="fullscreen"></iframe>
       </div>`;
   };
   renderModal();
