@@ -336,8 +336,8 @@ export const setprevis = {
     const st = stage(ctx, {
       sky: null, fov: 30, near: 0.05, far: 200,
       look: {
-        tone: 'agx', exposure: 1.05, bloom: 0.52, threshold: 0.88, knee: 0.55, radius: 0.88,
-        contrast: 1.06, saturation: 1.04, vignette: 0.25, grain: 0.02, ca: 0.0012, halation: 0.36,
+        tone: 'agx', exposure: 1.05, bloom: 0.34, threshold: 1.12, knee: 0.28, radius: 0.72,
+        contrast: 1.08, saturation: 1.05, vignette: 0.24, grain: 0.006, ca: 0, halation: 0.18,
         lift: [0.004, 0.012, 0.010], gain: [1.03, 1.01, 0.96], warm: 0.08,
       },
     });

@@ -18,7 +18,7 @@ export const spark = {
   create(ctx) {
     const st = stage(ctx, {
       sky: null, fov: 28, near: 0.05, far: 200,
-      look: { tone: 'agx', exposure: 1.06, bloom: 0.56, threshold: 0.88, knee: 0.55, radius: 0.90, contrast: 1.05, saturation: 1.04, vignette: 0.26, grain: 0.02, ca: 0.0012, halation: 0.36, lift: [0.0, 0.008, 0.018], gain: [1.03, 1.01, 0.98], warm: 0.06 },
+      look: { tone: 'agx', exposure: 1.06, bloom: 0.36, threshold: 1.12, knee: 0.28, radius: 0.72, contrast: 1.07, saturation: 1.05, vignette: 0.24, grain: 0.006, ca: 0, halation: 0.18, lift: [0.0, 0.008, 0.018], gain: [1.03, 1.01, 0.98], warm: 0.06 },
     });
     const { scene, cam } = st;
     scene.add(cam);

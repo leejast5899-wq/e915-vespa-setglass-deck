@@ -322,7 +322,7 @@ function drawPlate(g, w, h, text = 'PRIDE-946') {
 }
 
 function makePlateTex(text = 'PRIDE-946') {
-  return cachedTex(`plate:${text}`, () => canvasTex(256, 128, (g, w, h) => drawPlate(g, w, h, text), { srgb: true }));
+  return cachedTex(`plate:${text}`, () => canvasTex(512, 256, (g, w, h) => { g.save(); g.scale(2, 2); drawPlate(g, w / 2, h / 2, text); g.restore(); }, { srgb: true }));
 }
 
 function makePrideFlagTex() {
@@ -668,7 +668,7 @@ function makeVespaFromGLB({
     if (!refs.plateMat) return;
     const clean = String(curPlateText || 'PRIDE-946').trim().slice(0, 10).toUpperCase() || 'PRIDE-946';
     if (!customPlateTex) {
-      customPlateTex = canvasTex(256, 128, (g, w, h) => drawPlate(g, w, h, clean), { srgb: true });
+      customPlateTex = canvasTex(512, 256, (g, w, h) => { g.save(); g.scale(2, 2); drawPlate(g, w / 2, h / 2, clean); g.restore(); }, { srgb: true });
       customPlateTex.flipY = false;
     } else {
       const cv = customPlateTex.image;
@@ -1537,7 +1537,7 @@ export function paperVespa(_W, opts = {}) {
       if (clean === curPlateText) return;
       curPlateText = clean;
       if (!customPlateTex) {
-        customPlateTex = canvasTex(256, 128, (g, w, h) => drawPlate(g, w, h, clean), { srgb: true });
+        customPlateTex = canvasTex(512, 256, (g, w, h) => { g.save(); g.scale(2, 2); drawPlate(g, w / 2, h / 2, clean); g.restore(); }, { srgb: true });
         plateFaceMat.map = customPlateTex;
         plateFaceMat.needsUpdate = true;
       } else {
@@ -1724,7 +1724,7 @@ export function vespaConfiguratorHUD({
       const node = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 12), nodeMat);
       node.position.set(...from);
       const pw = 0.68, ph = 0.175;
-      const tex = canvasTex(384, 104, (g, w, h) => drawBadge(g, w, h, title, sub, accent), { srgb: true });
+      const tex = canvasTex(768, 208, (g, w, h) => { g.save(); g.scale(2, 2); drawBadge(g, w / 2, h / 2, title, sub, accent); g.restore(); }, { srgb: true });
       const cx = to[0] + (to[0] >= bend[0] ? pw / 2 + 0.02 : -pw / 2 - 0.02);
       const badge = new THREE.Mesh(
         new THREE.PlaneGeometry(pw, ph),
@@ -1740,7 +1740,10 @@ export function vespaConfiguratorHUD({
         lastKey = nk;
         const cv = tex.image;
         if (cv) {
-          drawBadge(cv.getContext('2d'), cv.width, cv.height, nt, ns, na);
+          const ctx2 = cv.getContext('2d');
+          ctx2.save(); ctx2.setTransform(2, 0, 0, 2, 0, 0);
+          drawBadge(ctx2, 384, 104, nt, ns, na);
+          ctx2.restore();
           tex.needsUpdate = true;
         }
         nodeMat.color.set(na);
@@ -1901,7 +1904,8 @@ export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
   slateG.position.set(0.45, 0, 0.36);
   slateG.rotation.y = -0.35;
   slateG.scale.setScalar(0.74);
-  const slateTex = cachedTex('slate_face', () => canvasTex(384, 300, (g, w, h) => {
+  const slateTex = cachedTex('slate_face', () => canvasTex(768, 600, (g, w, h) => {
+    g.save(); g.scale(2, 2); w /= 2; h /= 2;
     g.fillStyle = '#14161c'; g.fillRect(0, 0, w, h);
     g.strokeStyle = 'rgba(224,230,238,0.78)'; g.lineWidth = 4;
     g.strokeRect(10, 10, w - 20, h - 20);
@@ -1914,6 +1918,7 @@ export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
     g.font = font(800, 36, 'mono'); g.fillText('SETGLASS', 28, 72);
     g.font = font(600, 30, 'mono'); g.fillText('S1-01', 30, 168); g.fillText('35mm', 216, 168);
     g.fillStyle = '#8ec8dc'; g.fillText('夜雨 · TAKE 2', 30, 260);
+    g.restore();
   }, { srgb: true }));
   const acrylicSide = makeAluminumMat('#1f222a', { roughness: 0.20, metalness: 0.55 });
   const acrylicFace = new THREE.MeshStandardMaterial({ map: slateTex, roughness: 0.12, metalness: 0.15, envMapIntensity: 1.85 });
@@ -2193,14 +2198,14 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
   };
 
   const low = isLowTier();
-  const pScale = low ? 0.5 : 1;
+  const pScale = low ? 1 : 1.5;
   const tex = canvasTex(Math.round(1024 * pScale), Math.round(640 * pScale), (g) => {
     g.save();
     g.scale(pScale, pScale);
     drawPanel(g, 1024, 640);
     g.restore();
   }, { srgb: true });
-  tex.anisotropy = low ? 2 : 4;
+  tex.anisotropy = low ? 4 : 8;
   const redraw = () => {
     const cv = tex.image;
     if (!cv) return;
@@ -2600,11 +2605,13 @@ export function paperGearCrate(_W, { accent = PAL.cyan, label = 'GEAR' } = {}) {
     cells.push(cg);
   }
 
-  const badgeTex = canvasTex(320, 88, (g, w, h) => {
+  const badgeTex = canvasTex(640, 176, (g, w, h) => {
+    g.save(); g.scale(2, 2); w /= 2; h /= 2;
     g.fillStyle = '#10121a'; g.fillRect(0, 0, w, h);
     g.strokeStyle = accent; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8);
     g.fillStyle = '#f2f6fc'; g.font = font(700, 30, 'mono'); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(label, w / 2, h / 2);
+    g.restore();
   }, { srgb: true });
   const badge = new THREE.Mesh(
     new THREE.PlaneGeometry(0.52, 0.14),
@@ -2765,7 +2772,8 @@ export function makeEnergyPillar({
   topRing.rotation.x = Math.PI / 2;
   topRing.position.y = 0.08 + h;
 
-  const pTex = canvasTex(320, 112, (g, cw, ch) => {
+  const pTex = canvasTex(640, 224, (g, cw, ch) => {
+    g.save(); g.scale(2, 2); cw /= 2; ch /= 2;
     g.clearRect(0, 0, cw, ch);
     g.fillStyle = 'rgba(10, 18, 32, 0.90)';
     rrect(g, 4, 4, cw - 8, ch - 8, 20); g.fill();
@@ -2773,6 +2781,7 @@ export function makeEnergyPillar({
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = '#d8e8f8'; g.font = font(700, 24, 'mono'); g.fillText(title, cw / 2, 38);
     g.fillStyle = '#ffffff'; g.font = font(800, 32, 'sans'); g.fillText(value, cw / 2, 78);
+    g.restore();
   }, { srgb: true });
   const plaque = new THREE.Mesh(
     new THREE.PlaneGeometry(0.68, 0.25),

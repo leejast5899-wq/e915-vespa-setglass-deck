@@ -15,15 +15,23 @@ export function createGfx(canvas, { headless = false, qs = null } = {}) {
   const rendererName = dbgExt ? String(gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || '') : '';
   const isSoftwareGPU = /swiftshader|llvmpipe|software|basic render|microsoft basic|warp/i.test(rendererName);
   const forcedQ = qs && typeof qs.get === 'function' ? (qs.get('quality') || '').toLowerCase() : '';
+  const hasHd = Boolean(qs && typeof qs.has === 'function' && qs.has('hd'));
+  const hasPc = Boolean(qs && typeof qs.has === 'function' && qs.has('pc'));
   let gpuTier = 'mid';
   if (forcedQ === 'low' || forcedQ === 'mid' || forcedQ === 'high') {
     gpuTier = forcedQ;
+  } else if (hasHd) {
+    gpuTier = 'high';
+  } else if (hasPc) {
+    gpuTier = 'mid';
   } else if (isMobile || isSoftwareGPU) {
     gpuTier = 'low';
-  } else if (/intel|uhd|hd graphics|iris|mali|adreno|powervr|apple gpu|radeon\(tm\) graphics|vega [0-9]/i.test(rendererName)) {
-    gpuTier = 'low';
-  } else if (/rtx|gtx 1[6-9]|gtx 2|rx [6-9]|radeon pro|apple m[1-9]|arc a/i.test(rendererName)) {
+  } else if (/apple gpu|apple m[1-9]|rtx|gtx 1[6-9]|gtx 2|rx [6-9]|radeon pro|arc a/i.test(rendererName)) {
     gpuTier = 'high';
+  } else if (/intel|uhd|hd graphics|iris|radeon\(tm\) graphics|vega [0-9]/i.test(rendererName)) {
+    gpuTier = 'mid';
+  } else if (/mali|adreno|powervr/i.test(rendererName)) {
+    gpuTier = 'low';
   } else if ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
              (typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4)) {
     gpuTier = 'low';
@@ -168,7 +176,7 @@ export function createGfx(canvas, { headless = false, qs = null } = {}) {
     void main(){ vec3 c=vec3(0); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ float w=(x==0?2.:1.)*(y==0?2.:1.); c+=w*texture(tA,vUv+vec2(x,y)*uPx).rgb; } o=vec4(texture(tB,vUv).rgb+c/16.*uR,1.); }`,
     { tA: null, tB: null, uPx: new THREE.Vector2(), uR: 1 });
   const grade = g.pass(COLOR + HASH + `
-    uniform sampler2D tA,tB; uniform vec2 uSS; uniform float uExp,uBloom,uTone,uCon,uSat,uVig,uGrain,uCA,uHal,uFade,uWarm,uSplit; uniform vec3 uLift,uGain,uFadeC;
+    uniform sampler2D tA,tB; uniform vec2 uSS,uTexel; uniform float uExp,uBloom,uTone,uCon,uSat,uVig,uGrain,uCA,uHal,uFade,uWarm,uSplit,uSharp; uniform vec3 uLift,uGain,uFadeC;
     vec3 agx(vec3 v){ const mat3 M=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
       v=M*v; v=clamp(log2(max(v,1e-10)),-12.47393,4.026069); v=(v+12.47393)/(4.026069+12.47393);
       vec3 x2=v*v,x4=x2*x2; v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232;
@@ -177,7 +185,22 @@ export function createGfx(canvas, { headless = false, qs = null } = {}) {
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
     void main(){ vec2 d=vUv-.5; vec3 c;
       if(uCA>0.){ vec2 k=d*dot(d,d)*uCA; c=vec3(texture(tA,(vUv-k)*uSS).r,texture(tA,vUv*uSS).g,texture(tA,(vUv+k)*uSS).b); } else c=texture(tA,vUv*uSS).rgb;
-      c=max(c,0.); vec3 b=texture(tB,vUv).rgb; c+=b*uBloom*vec3(1.+uHal*.35,1.,1.-uHal*.35); c*=uExp;
+      c=max(c,0.);
+      if(uSharp>0.){
+        vec2 uv0=vUv*uSS, hi=uSS-uTexel*.5;
+        vec3 n=max(texture(tA,clamp(uv0+vec2(0.,uTexel.y),vec2(0.),hi)).rgb,0.);
+        vec3 s=max(texture(tA,clamp(uv0-vec2(0.,uTexel.y),vec2(0.),hi)).rgb,0.);
+        vec3 e=max(texture(tA,clamp(uv0+vec2(uTexel.x,0.),vec2(0.),hi)).rgb,0.);
+        vec3 w=max(texture(tA,clamp(uv0-vec2(uTexel.x,0.),vec2(0.),hi)).rgb,0.);
+        vec3 cT=c/(1.+c), nT=n/(1.+n), sT=s/(1.+s), eT=e/(1.+e), wT=w/(1.+w);
+        vec3 avgT=(nT+sT+eT+wT)*.25;
+        vec3 mn=min(cT,min(min(nT,sT),min(eT,wT))), mx=max(cT,max(max(nT,sT),max(eT,wT)));
+        float lMin=min(mn.r,min(mn.g,mn.b)), lMax=max(mx.r,max(mx.g,mx.b));
+        float amp=sqrt(clamp(min(lMin,1.-lMax)/max(lMax,1e-4),0.,1.));
+        vec3 detail=clamp(cT-avgT,vec3(-.18),vec3(.18));
+        c=max(c+detail*(amp*uSharp*1.35)*(1.+c*.5),0.);
+      }
+      vec3 b=texture(tB,vUv).rgb; c+=b*uBloom*vec3(1.+uHal*.35,1.,1.-uHal*.35); c*=uExp;
       c*=mix(vec3(1.),vec3(1.06,1.,.92),uWarm);
       if(uTone>1.5) c=aces(c); else if(uTone>.5) c=agx(c); else c=clamp(c,0.,1.);
       c=toSrgb(c); c=(c-.5)*uCon+.5; c=mix(vec3(luma(c)),c,uSat); c=c*uGain+uLift*(1.-c);
@@ -192,7 +215,7 @@ export function createGfx(canvas, { headless = false, qs = null } = {}) {
       c*=1.-uVig*smoothstep(.25,1.05,length(d*vec2(uRes.x/uRes.y,1.)*1.1)); c=mix(c,uFadeC,uFade);
       if(uGrain>0.){ float n=hash13(vec3(gl_FragCoord.xy,fract(uTime*7.3)*97.)); c+=(n-.5)*uGrain*(1.-abs(luma(c)-.5)); }
       o=vec4(clamp(c,0.,1.),1.); }`,
-    { tA: null, tB: null, uSS: new THREE.Vector2(1, 1), uExp: 1, uBloom: 0, uTone: 1, uCon: 1, uSat: 1, uVig: 0, uGrain: 0, uCA: 0, uHal: 0, uFade: 0, uWarm: 0, uSplit: -1, uLift: new THREE.Vector3(), uGain: new THREE.Vector3(1, 1, 1), uFadeC: new THREE.Vector3() });
+    { tA: null, tB: null, uSS: new THREE.Vector2(1, 1), uTexel: new THREE.Vector2(1 / 1920, 1 / 1080), uExp: 1, uBloom: 0, uTone: 1, uCon: 1, uSat: 1, uVig: 0, uGrain: 0, uCA: 0, uHal: 0, uFade: 0, uWarm: 0, uSplit: -1, uSharp: 0.72, uLift: new THREE.Vector3(), uGain: new THREE.Vector3(1, 1, 1), uFadeC: new THREE.Vector3() });
   const black = up[LV - 1];
 
   // look: { exposure, bloom, threshold, knee, radius, tone:'agx'|'aces'|'none', contrast, saturation, vignette, grain, ca, halation, lift, gain, fade, fadeColor, warm, split, time }
@@ -211,6 +234,8 @@ export function createGfx(canvas, { headless = false, qs = null } = {}) {
     G.tA.value = src.texture; if (src._vs) G.uSS.value.set(...src._vs); else G.uSS.value.set(1, 1); G.tB.value = bloom > 0 && !skipBloom ? up[0].texture : black.texture; G.uExp.value = exposure; G.uBloom.value = bloom / LV * 1.05;
     G.uTone.value = tone === 'aces' ? 2 : tone === 'agx' ? 1 : 0; G.uCon.value = contrast; G.uSat.value = saturation; G.uVig.value = vignette; G.uGrain.value = g.still || lowPost ? 0 : grain;
     G.uCA.value = lowPost ? 0 : ca; G.uHal.value = halation; G.uLift.value.set(...lift); G.uGain.value.set(...gain); G.uFade.value = fade; G.uFadeC.value.set(...fadeColor); G.uWarm.value = warm; G.uSplit.value = split; G.uTime.value = time;
+    G.uTexel.value.set(1 / Math.max(1, src.width), 1 / Math.max(1, src.height));
+    G.uSharp.value = g.lite ? 0 : (L.sharp ?? (isMobile ? 0.48 : 0.72));
     grade.render(dst);
   };
   const pres = g.pass(HASH + `uniform sampler2D tA; uniform float uBlack; void main(){ vec3 c=texture(tA,vUv).rgb*(1.-uBlack); float n=hash13(vec3(gl_FragCoord.xy,fract(uTime)*61.))+hash13(vec3(gl_FragCoord.xy,fract(uTime)*61.+7.))-1.; o=vec4(c+n/255.,1.); }`, { tA: null, uBlack: 0 });

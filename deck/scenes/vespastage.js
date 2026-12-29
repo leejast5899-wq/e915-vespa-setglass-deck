@@ -209,7 +209,7 @@ export const vespastage = {
   create(ctx) {
     const st = stage(ctx, {
       sky: null, fov: 38, near: 0.05, far: 200,
-      look: { tone: 'agx', exposure: 1.06, bloom: 0.66, threshold: 0.85, knee: 0.55, radius: 0.94, contrast: 1.08, saturation: 1.04, vignette: 0.26, grain: 0.02, ca: 0.0016, halation: 0.50, lift: [0.004, 0.014, 0.028], gain: [1.04, 1.0, 1.05] },
+      look: { tone: 'agx', exposure: 1.06, bloom: 0.42, threshold: 1.12, knee: 0.28, radius: 0.72, contrast: 1.09, saturation: 1.05, vignette: 0.24, grain: 0.006, ca: 0, halation: 0.24, lift: [0.004, 0.014, 0.028], gain: [1.04, 1.0, 1.05] },
     });
     const { scene, cam } = st; scene.add(cam);
 

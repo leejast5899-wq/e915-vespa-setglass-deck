@@ -57,6 +57,11 @@ self.addEventListener('activate', (event) => {
           .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       ))
+      .then(async () => {
+        if (self.registration && self.registration.navigationPreload) {
+          await self.registration.navigationPreload.enable().catch(() => {});
+        }
+      })
       .then(() => self.clients.claim())
   );
 });
@@ -76,11 +81,13 @@ function offlineResponse() {
 }
 
 // The single page of this app, whatever its query string (?action=random) says.
-async function serveShell(request) {
+async function serveShell(request, preloadResponse) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(SHELL_URL);
   if (cached) return cached;
   try {
+    const preloaded = preloadResponse ? await preloadResponse : null;
+    if (preloaded) return preloaded;
     return await fetch(request);
   } catch {
     return offlineResponse();
@@ -120,7 +127,7 @@ self.addEventListener('fetch', (event) => {
   if (path === 'sw.js') return; // update checks must always reach the network
 
   if (request.mode === 'navigate' && (path === '' || path === 'index.html')) {
-    event.respondWith(serveShell(request));
+    event.respondWith(serveShell(request, event.preloadResponse));
   } else if (path.startsWith('assets/')) {
     event.respondWith(cacheFirst(request));
   } else {

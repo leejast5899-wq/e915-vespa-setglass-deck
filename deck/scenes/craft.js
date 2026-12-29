@@ -101,7 +101,7 @@ export const craft = {
   create(ctx) {
     const st = stage(ctx, {
       sky: null, fov: 29, near: 0.05, far: 240,
-      look: { tone: 'agx', exposure: 1.06, bloom: 0.58, threshold: 0.88, knee: 0.55, radius: 0.92, contrast: 1.05, saturation: 1.04, vignette: 0.26, grain: 0.02, ca: 0.0012, halation: 0.44, lift: [0.012, 0.008, 0.024], gain: [1.07, 1.01, 0.95], warm: 0.16 },
+      look: { tone: 'agx', exposure: 1.06, bloom: 0.36, threshold: 1.12, knee: 0.28, radius: 0.72, contrast: 1.07, saturation: 1.05, vignette: 0.24, grain: 0.006, ca: 0, halation: 0.20, lift: [0.012, 0.008, 0.024], gain: [1.07, 1.01, 0.95], warm: 0.16 },
     });
     const { scene, cam } = st; scene.add(cam);
 
@@ -160,7 +160,8 @@ export const craft = {
       ['03 價目邊界', '零件參考示意價', '不含車價・工資・驗車', '#5cd8ee', 2.68, -2.15, -0.26],
     ];
     const pillars = statDefs.map(([k, big, sub, acc, x, z, ry]) => {
-      const tex = canvasTex(360, 160, (g, w, h) => {
+      const tex = canvasTex(720, 320, (g, w, h) => {
+        g.save(); g.scale(2, 2); w /= 2; h /= 2;
         g.clearRect(0, 0, w, h);
         g.fillStyle = 'rgba(12, 18, 34, 0.88)';
         rrect(g, 6, 6, w - 12, h - 12, 24); g.fill();
@@ -169,6 +170,7 @@ export const craft = {
         g.fillStyle = acc; g.font = font(700, 22, 'mono'); g.fillText(k, w / 2, 42);
         g.fillStyle = '#ffffff'; g.font = font(800, 34, 'sans'); g.fillText(big, w / 2, 86);
         g.fillStyle = '#c8d8ec'; g.font = font(500, 22, 'sans'); g.fillText(sub, w / 2, 128);
+        g.restore();
       }, { srgb: true });
       const card = new THREE.Mesh(
         new THREE.PlaneGeometry(1.72, 0.76),

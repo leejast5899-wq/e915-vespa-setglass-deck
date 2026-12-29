@@ -106,7 +106,7 @@ export const setcall = {
   create(ctx) {
     const st = stage(ctx, {
       sky: null, fov: 30, near: 0.05, far: 200,
-      look: { tone: 'agx', exposure: 1.06, bloom: 0.54, threshold: 0.88, knee: 0.55, radius: 0.90, contrast: 1.07, saturation: 1.02, vignette: 0.26, grain: 0.02, ca: 0.0014, halation: 0.40, lift: [0.004, 0.016, 0.028], gain: [0.95, 1.02, 1.07] },
+      look: { tone: 'agx', exposure: 1.06, bloom: 0.34, threshold: 1.12, knee: 0.28, radius: 0.72, contrast: 1.09, saturation: 1.04, vignette: 0.24, grain: 0.006, ca: 0, halation: 0.18, lift: [0.004, 0.016, 0.028], gain: [0.95, 1.02, 1.07] },
     });
     const { scene, cam } = st; scene.add(cam);
 
@@ -175,7 +175,8 @@ export const setcall = {
       ['吳品萱', 'DIT', false],
     ];
     const crewCards = CREW.map(([name, role, arrived], i) => {
-      const tex = canvasTex(220, 96, (g, w, h) => {
+      const tex = canvasTex(440, 192, (g, w, h) => {
+        g.save(); g.scale(2, 2); w /= 2; h /= 2;
         g.clearRect(0, 0, w, h);
         g.fillStyle = arrived ? 'rgba(14, 34, 46, 0.90)' : 'rgba(42, 30, 16, 0.90)';
         rrect(g, 4, 4, w - 8, h - 8, 20); g.fill();
@@ -184,6 +185,7 @@ export const setcall = {
         g.beginPath(); g.arc(28, h / 2, 8, 0, Math.PI * 2); g.fill();
         g.fillStyle = '#fff'; g.font = font(700, 26, 'sans'); g.textBaseline = 'middle'; g.fillText(name, 48, 36);
         g.fillStyle = arrived ? '#9ee6ff' : '#ffd28a'; g.font = font(500, 19, 'sans'); g.fillText(arrived ? `${role} · 已到` : `${role} · 未報到`, 48, 68);
+        g.restore();
       }, { srgb: true });
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(0.66, 0.29),

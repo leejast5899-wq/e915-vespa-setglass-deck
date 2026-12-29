@@ -31,7 +31,7 @@ function makeRepeatTex(cv, rx = 1, ry = 1, srgb = false) {
   const t = new THREE.CanvasTexture(cv);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
-  t.anisotropy = isLowTier() ? 2 : 4;
+  t.anisotropy = isLowTier() ? 4 : 8;
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.needsUpdate = true;
   return t;
@@ -46,7 +46,7 @@ function loadEmbeddedRepeatTex(key, rx = 9, ry = 9, srgb = false) {
   const tex = new THREE.Texture(img);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(rx, ry);
-  tex.anisotropy = isLowTier() ? 2 : 4;
+  tex.anisotropy = isLowTier() ? 4 : 8;
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   img.onload = () => {
     tex.needsUpdate = true;

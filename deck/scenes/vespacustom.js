@@ -16,7 +16,7 @@ export const vespacustom = {
   create(ctx) {
     const st = stage(ctx, {
       sky: null, fov: 28, near: 0.05, far: 200,
-      look: { tone: 'agx', exposure: 1.07, bloom: 0.62, threshold: 0.86, knee: 0.55, radius: 0.92, contrast: 1.05, saturation: 1.08, vignette: 0.26, grain: 0.02, ca: 0.0015, halation: 0.48, lift: [0.016, 0.004, 0.026], gain: [1.02, 1.0, 1.06] },
+      look: { tone: 'agx', exposure: 1.07, bloom: 0.40, threshold: 1.12, knee: 0.28, radius: 0.72, contrast: 1.07, saturation: 1.08, vignette: 0.24, grain: 0.006, ca: 0, halation: 0.22, lift: [0.016, 0.004, 0.026], gain: [1.02, 1.0, 1.06] },
     });
     const { scene, cam } = st; scene.add(cam);
 

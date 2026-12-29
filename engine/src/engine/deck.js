@@ -222,17 +222,35 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
     const l = Math.floor((vw - w) / 2), t = Math.floor((vh - h) / 2);
     for (const el of [canvas, document.getElementById('ui')]) if (el) Object.assign(el.style, { width: w + 'px', height: h + 'px', left: l + 'px', top: t + 'px', transform: 'none' });
   }
+  let mode = 'auto';
+  const MODE_KEY = 'deck.mode.v1';
+  if (!headless && !qs.has('prof') && !qs.has('fixq')) {
+    if (qs.has('hd')) mode = 'hd';
+    else if (qs.has('smooth')) mode = 'smooth';
+    else {
+      try {
+        const m = localStorage.getItem(MODE_KEY);
+        if (m === 'auto' || m === 'hd' || m === 'smooth') mode = m;
+      } catch { /* private mode */ }
+    }
+  }
   function resize() {
     snapBox();
     const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight;
     const coarse = matchMedia('(pointer:coarse)').matches || gfx.isMobile;
-    const maxDpr = coarse ? 2 : (gfx.isLowEnd ? 1.25 : gfx.gpuTier === 'mid' ? 1.5 : 2);
+    const maxDpr = coarse ? 2 : (gfx.isLowEnd ? 1.5 : 2);
     let dpr = Math.min(devicePixelRatio || 1, maxDpr);
     if (qs.get('px')) dpr = +qs.get('px');
-    // Pixel budget scaled by hardware tier: phones 720p, ordinary/iGPU PCs 900p, mid desktop 1080p, high dGPU/Apple Silicon 1440p
-    const maxPixels = coarse ? (1280 * 720) : (gfx.isLowEnd ? (1600 * 900) : gfx.gpuTier === 'mid' ? (1920 * 1080) : (2560 * 1440));
+    // Pixel budget scaled by hardware tier & presenter quality mode
+    const maxPixels = coarse
+      ? (1280 * 720)
+      : mode === 'hd'
+        ? (gfx.gpuTier === 'high' ? (2880 * 1620) : (2560 * 1440))
+        : mode === 'smooth'
+          ? (1920 * 1080)
+          : (gfx.gpuTier === 'high' ? (2560 * 1440) : (1920 * 1080));
     let W = cw * dpr, H = ch * dpr; const k = Math.min(1, Math.sqrt(maxPixels / (W * H))); W = Math.round(W * k); H = Math.round(H * k);
-    const key = W + 'x' + H + '@' + Q; if (key === lastSize) return; lastSize = key;   // nothing changed: don't reallocate targets or re-raster text
+    const key = W + 'x' + H + '@' + Q + ':' + mode; if (key === lastSize) return; lastSize = key;   // nothing changed: don't reallocate targets or re-raster text
     view.resize(W, H); gfx.resize(Math.max(2, Math.round(W * Q)), Math.max(2, Math.round(H * Q)), W, H); ppu = view.scale * Q; view.ppu = ppu; gfx.q = Q; type.refresh();
     for (const r of R) if (r.ready && r.inst.resize) r.inst.resize();
   }
@@ -243,24 +261,42 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   // …except on the very weakest GPUs: the last three levels also lower the overall resolution (one-time re-raster)
   const LEVELS = [[1, 1], [0.86, 1], [0.74, 1], [0.64, 1], [0.55, 1], [0.48, 1], [0.42, 1], [0.42, 0.86], [0.4, 0.74], [0.4, 0.62]];
   let lv = 0, ema = 16, acc = 0, good = 0; const drops = LEVELS.map(() => 0);
-  const px = (i) => (LEVELS[i][0] * LEVELS[i][1]) ** 2;                      // relative pixel cost of a level
+  const px = (i) => (LEVELS[i][0] * LEVELS[i][1]) ** 2;                      // relative pixel cost of level
   // remember the level this device settled on, so the next visit starts there instead of re-learning from full quality
-  const LVKEY = 'deck.lv4.' + (scenes[0] && scenes[0].id) + '.' + innerWidth + 'x' + innerHeight;
+  const LVKEY = 'deck.lv5.' + (scenes[0] && scenes[0].id) + '.' + innerWidth + 'x' + innerHeight;
   const remember = () => { try { localStorage.setItem(LVKEY, String(lv)); } catch { /* private mode */ } };
   if (!qs.get('lv') && !qs.has('fixq') && !headless) {
-    let restored = false;
-    try { const v = +localStorage.getItem(LVKEY); if (v > 0 && v < LEVELS.length) { lv = v; Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; gfx.perfLv = lv; restored = true; } } catch { /* none */ }
-    if (!restored && (gfx.isMobile || gfx.isLowEnd)) { lv = 1; Q = LEVELS[1][1]; gfx.q3 = LEVELS[1][0]; gfx.perfLv = 1; }
+    if (mode === 'hd') {
+      lv = 0; Q = 1; gfx.q3 = 1; gfx.perfLv = 0;
+    } else if (mode === 'smooth') {
+      lv = 1; Q = LEVELS[1][1]; gfx.q3 = LEVELS[1][0]; gfx.perfLv = 1;
+    } else {
+      let restored = false;
+      try { const v = +localStorage.getItem(LVKEY); if (v > 0 && v < LEVELS.length) { lv = v; Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; gfx.perfLv = lv; restored = true; } } catch { /* none */ }
+      if (!restored && gfx.isMobile) { lv = 1; Q = LEVELS[1][1]; gfx.q3 = LEVELS[1][0]; gfx.perfLv = 1; }
+    }
   }
   if (qs.get('lv')) { lv = Math.min(LEVELS.length - 1, +qs.get('lv') || 0); Q = LEVELS[lv][1]; gfx.q3 = LEVELS[lv][0]; gfx.perfLv = lv; }   // ?lv=N: start at a level (tests)
+  deck.getMode = () => mode;
+  deck.setMode = (next) => {
+    if (next !== 'auto' && next !== 'hd' && next !== 'smooth') return mode;
+    mode = next;
+    try { localStorage.setItem(MODE_KEY, mode); } catch { /* private mode */ }
+    if (mode === 'hd') { lv = 0; Q = 1; gfx.perfLv = 0; gfx.setQ3(1); }
+    else if (mode === 'smooth') { lv = 1; Q = LEVELS[1][1]; gfx.perfLv = 1; gfx.setQ3(LEVELS[1][0]); }
+    else { lv = 0; Q = 1; gfx.perfLv = 0; gfx.setQ3(1); }
+    lastSize = '';
+    resize();
+    return mode;
+  };
   // a transition draws two scenes per frame: if the measured cost says that won't fit, render both a little smaller for the
   // transition's 1–2 s (3D buffers only — text is untouched), then go back
   function trScale(on) {
-    if (!TQ || qs.has('fixq')) return; const base = LEVELS[lv][0];
+    if (!TQ || qs.has('fixq') || mode === 'hd') return; const base = LEVELS[lv][0];
     ev('trScale', on); if (!on) { gfx.setQ3(base); gfx.lite = false; return; }
     const want = 2 * cEma; if (!(want > 10) || readsWait(cEma, lastPeriod)) return;   // a timer that reads the display wait is not a cost
-    gfx.setQ3(Math.max(0.3, +(base * Math.sqrt(10 / want)).toFixed(2)));
-    gfx.lite = want > 18;                                                    // still heavy: drop bloom for the cut
+    gfx.setQ3(Math.max(0.72, +(base * Math.sqrt(11 / want)).toFixed(2)));
+    gfx.lite = want > 10;                                                    // still heavy: drop bloom for the cut
   }
   const ev = (k, v) => { if (window.__prof) (window.__prof.ev = window.__prof.ev || []).push([Math.round(performance.now()), k, v]); };
   function setLevel(i) { ev('level', i); lv = i; gfx.perfLv = i; stableN = 0; const [q3, q] = LEVELS[i]; if (q !== Q) { Q = q; gfx.q3 = q3; resize(); } else gfx.setQ3(q3); }
@@ -269,7 +305,7 @@ export async function createDeck({ canvas, scenes, transitions, audio, qs = new 
   // measurably light and nothing drops. The display period is measured, so 30/60/120 Hz and Remote Desktop all work.
   const ivs = [];
   function adapt(ms) {
-    if (headless || document.hidden || ms > 250 || tr || qs.has('fixq') || warming || performance.now() - sceneT0 < 1200) { ivs.length = 0; return; }
+    if (headless || document.hidden || ms > 250 || tr || qs.has('fixq') || mode === 'hd' || warming || performance.now() - sceneT0 < 1200) { ivs.length = 0; return; }
     ivs.push(ms); if (ivs.length < 40) return;
     const period = Math.max(4, percentile(ivs, 0.25)); lastPeriod = period; const jank = ivs.filter((x) => x > period * 1.5).length / ivs.length;
     const cost = TQ ? (meter.ready() ? meter.value() : null) : null; cEma = cost ?? 0; ivs.length = 0;

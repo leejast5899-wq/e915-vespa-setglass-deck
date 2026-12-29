@@ -1,6 +1,6 @@
 {
-  "buildId": "049820a0754d",
-  "sourceHash": "6e41b8901279ed40",
+  "buildId": "a3107e85d3d3",
+  "sourceHash": "457797b49ac8419d",
   "bundle": "assets/app.1493c3d0f2.js",
   "three": "r181",
   "esbuild": "0.25.12",
@@ -20,8 +20,8 @@
       "gzip": 226183
     },
     "sw.js": {
-      "bytes": 4782,
-      "gzip": 1849
+      "bytes": 5124,
+      "gzip": 1946
     }
   }
 }

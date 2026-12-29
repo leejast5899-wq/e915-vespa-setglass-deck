@@ -115,6 +115,7 @@ export function installUI(deck, scenes) {
         ['全部場景總覽', 'O'],
         ['講者備註列', 'N'],
         ['雙螢幕備註視窗', 'P'],
+        ['切換畫質模式', '工具列 HD 鈕'],
         ['全螢幕切換', 'F'],
         ['自動播放 / 暫停', 'A / K'],
         ['聲音開關 / 黑屏', 'M / .'],
@@ -180,12 +181,14 @@ export function installUI(deck, scenes) {
     slide: '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.8"/><path d="M5 7h6M5 9.8h4"/></svg>',
     notes: '<svg viewBox="0 0 16 16"><path d="M3 2.5h10v11H3z"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3"/></svg>',
     over: '<svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="5" height="4.5" rx="1"/><rect x="9" y="2.5" width="5" height="4.5" rx="1"/><rect x="2" y="9" width="5" height="4.5" rx="1"/><rect x="9" y="9" width="5" height="4.5" rx="1"/></svg>',
+    qual: '<svg viewBox="0 0 16 16"><path d="M8 2l1.8 3.9L14 6.5l-3 3 .7 4.2L8 11.7 4.3 13.7 5 9.5l-3-3 4.2-.6z"/></svg>',
     fs: '<svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>',
   };
   const deskBar = el('desk-bar', `
     <button type="button" class="desk-btn" data-cmd="slide" title="跳至本幕重點頁 (S)">${IC.slide}<span>重點</span><kbd>S</kbd></button>
     <button type="button" class="desk-btn" data-cmd="notes" title="講者備註列 (N)">${IC.notes}<span>備註</span><kbd>N</kbd></button>
     <button type="button" class="desk-btn" data-cmd="over" title="全部場景總覽 (O)">${IC.over}<span>總覽</span><kbd>O</kbd></button>
+    <button type="button" class="desk-btn" data-cmd="qual" title="切換畫質模式（自動高清 / 鎖定HD / 流暢）">${IC.qual}<span>高清</span></button>
     <button type="button" class="desk-btn" data-cmd="fs" title="全螢幕切換 (F)">${IC.fs}<span>全螢幕</span><kbd>F</kbd></button>
     <button type="button" class="desk-btn ico" data-cmd="help" title="快捷鍵總覽 (H / ?)" aria-label="快捷鍵總覽">?</button>`);
   deskBar.setAttribute('aria-label', '電腦簡報工具列');
@@ -199,7 +202,14 @@ export function installUI(deck, scenes) {
     if (cmd === 'slide') toSlide();
     else if (cmd === 'notes') toggleNotes();
     else if (cmd === 'over') toggleGrid();
-    else if (cmd === 'fs') {
+    else if (cmd === 'qual' && deck.getMode && deck.setMode) {
+      const order = ['auto', 'hd', 'smooth'];
+      const next = order[(order.indexOf(deck.getMode()) + 1) % order.length];
+      deck.setMode(next);
+      syncDeskBar();
+      const lbl = next === 'hd' ? '鎖定 HD' : next === 'smooth' ? '流暢優先' : '自動高清';
+      toast(`畫質：${lbl}（${deck.gfx.W}×${deck.gfx.H}）`);
+    } else if (cmd === 'fs') {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => {});
     } else if (cmd === 'help') toggleHelp();
@@ -210,12 +220,18 @@ export function installUI(deck, scenes) {
     const bSlide = deskBar.querySelector('[data-cmd="slide"]');
     const bNotes = deskBar.querySelector('[data-cmd="notes"]');
     const bOver = deskBar.querySelector('[data-cmd="over"]');
+    const bQual = deskBar.querySelector('[data-cmd="qual"]');
     const bFs = deskBar.querySelector('[data-cmd="fs"]');
     const bHelp = deskBar.querySelector('[data-cmd="help"]');
     bSlide.classList.toggle('dis', sb < 0 || i.beat === sb);
     bSlide.classList.toggle('on', sb >= 0 && i.beat === sb);
     bNotes.classList.toggle('on', !!notes);
     bOver.classList.toggle('on', !!grid);
+    if (bQual && deck.getMode) {
+      const m = deck.getMode();
+      bQual.classList.toggle('on', m === 'hd');
+      bQual.querySelector('span').textContent = m === 'hd' ? '鎖定HD' : m === 'smooth' ? '流暢' : '高清';
+    }
     bFs.classList.toggle('on', fs);
     bFs.querySelector('span').textContent = fs ? '退出' : '全螢幕';
     bHelp.classList.toggle('on', !!help);

@@ -20,7 +20,8 @@ const VARIANT_LABELS = [
 ];
 
 function makeVariantPlaqueTex(no, name, sub, active) {
-  return canvasTex(256, 384, (g, w, h) => {
+  return canvasTex(512, 768, (g, w, h) => {
+    g.save(); g.scale(2, 2); w /= 2; h /= 2;
     g.clearRect(0, 0, w, h);
     const bg = g.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, active ? 'rgba(66, 46, 98, 0.92)' : 'rgba(20, 22, 32, 0.80)');
@@ -48,6 +49,7 @@ function makeVariantPlaqueTex(no, name, sub, active) {
     g.beginPath();
     g.arc(w - 44, 68, 8, 0, Math.PI * 2);
     g.fill();
+    g.restore();
   }, { srgb: true });
 }
 
@@ -56,7 +58,7 @@ export const vespashape = {
   create(ctx) {
     const st = stage(ctx, {
       sky: null, fov: 28, near: 0.05, far: 200,
-      look: { tone: 'agx', exposure: 1.09, bloom: 0.58, threshold: 0.88, knee: 0.55, radius: 0.92, contrast: 1.05, saturation: 1.04, vignette: 0.26, grain: 0.02, ca: 0.0012, halation: 0.42, lift: [0.006, 0.006, 0.018], gain: [1.06, 1.0, 0.92], warm: 0.20 },
+      look: { tone: 'agx', exposure: 1.09, bloom: 0.36, threshold: 1.12, knee: 0.28, radius: 0.72, contrast: 1.07, saturation: 1.05, vignette: 0.24, grain: 0.006, ca: 0, halation: 0.20, lift: [0.006, 0.006, 0.018], gain: [1.06, 1.0, 0.92], warm: 0.20 },
     });
     const { scene, cam } = st; scene.add(cam);
 
