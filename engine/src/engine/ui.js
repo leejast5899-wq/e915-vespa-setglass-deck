@@ -78,7 +78,7 @@ export function installUI(deck, scenes) {
   const toggleGrid = () => {
     if (grid) { grid.remove(); grid = null; syncDeskBar(); return; }
     grid = el('over');
-    const head = el('over-head', `<div><h2>全部場景總覽（共 ${scenes.length} 幕）</h2><p>點擊卡片或按數字鍵 <kbd>1</kbd>–<kbd>9</kbd> 跳轉 · <kbd>ESC</kbd> 關閉</p></div><button type="button" class="over-close" aria-label="關閉總覽">✕ 關閉</button>`);
+    const head = el('over-head', `<div><h2>全部場景總覽（共 ${scenes.length} 幕）</h2><p>點擊卡片或按數字鍵 <kbd>1</kbd>–<kbd>${scenes.length}</kbd> 跳轉 · <kbd>ESC</kbd> 關閉</p></div><button type="button" class="over-close" aria-label="關閉總覽">✕ 關閉</button>`);
     head.querySelector('.over-close').onclick = (e) => { e.stopPropagation(); toggleGrid(); };
     grid.append(head);
     const wrap = el('over-grid');
@@ -106,15 +106,15 @@ export function installUI(deck, scenes) {
         ['下一步', '→ · Space · Enter · 滾輪↓'],
         ['上一步', '← · Backspace · 滾輪↑'],
         ['跳上 / 下一幕', 'Shift + ← →  ·  [ ]'],
-        ['跳到第 N 幕', '1 – 9'],
+        ['跳到第 N 幕', `1 – ${scenes.length}`],
         ['本幕重點頁', 'S'],
         ['封面 / 終幕', 'Home / End'],
       ]],
       ['講者工具', [
         ['目錄抽屜', 'T · ☰'],
         ['全部場景總覽', 'O'],
-        ['講者備註列', 'N'],
-        ['雙螢幕備註視窗', 'P'],
+        ['口說提詞列', 'N'],
+        ['雙螢幕提詞視窗', 'P'],
         ['切換畫質模式', '工具列 HD 鈕'],
         ['全螢幕切換', 'F'],
         ['自動播放 / 暫停', 'A / K'],
@@ -186,7 +186,7 @@ export function installUI(deck, scenes) {
   };
   const deskBar = el('desk-bar', `
     <button type="button" class="desk-btn" data-cmd="slide" title="跳至本幕重點頁 (S)">${IC.slide}<span>重點</span><kbd>S</kbd></button>
-    <button type="button" class="desk-btn" data-cmd="notes" title="講者備註列 (N)">${IC.notes}<span>備註</span><kbd>N</kbd></button>
+    <button type="button" class="desk-btn" data-cmd="notes" title="口說提詞列 (N)">${IC.notes}<span>提詞</span><kbd>N</kbd></button>
     <button type="button" class="desk-btn" data-cmd="over" title="全部場景總覽 (O)">${IC.over}<span>總覽</span><kbd>O</kbd></button>
     <button type="button" class="desk-btn" data-cmd="qual" title="切換畫質模式（自動高清 / 鎖定HD / 流暢）">${IC.qual}<span>高清</span></button>
     <button type="button" class="desk-btn" data-cmd="fs" title="全螢幕切換 (F)">${IC.fs}<span>全螢幕</span><kbd>F</kbd></button>
@@ -261,7 +261,7 @@ export function installUI(deck, scenes) {
     const card = (window.__DECK && window.__DECK.card) || {};
     const opening = deck.showTitle ? `<li class="open-row"><button data-title="1" class="sc"><em>00</em><span><b>${tr('Opening', '오프닝')}</b><small>${tr('Title card', '타이틀')}　${esc(card.title || document.title.split('：')[0])}</small></span></button></li>` : '';
     toc.innerHTML = `<div class="bk"></div><aside><header><p>${tr('Outline', '목차')}</p><h2>${document.title.split('：')[0]}</h2></header><ol>${opening}${rows}</ol>
-<footer class="keys"><span><kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> 跳整幕</span><span><kbd>1</kbd>–<kbd>9</kbd> 第 N 幕</span><span><kbd>S</kbd> 重點頁</span><span><kbd>C</kbd> 收合面板</span><span><kbd>F</kbd> 全螢幕</span><span><kbd>T</kbd> 目錄</span></footer><footer class="taps"><span><b>${tr('Tap', '탭')}</b> ${tr('next step', '다음')}</span><span><b>${tr('Swipe', '스와이프')} ← →</b> ${tr('previous / next step', '이전 / 다음')}</span><span><b>☰</b> ${tr('this list', '목차')}</span></footer></aside>`;
+<footer class="keys"><span><kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> 跳整幕</span><span><kbd>1</kbd>–<kbd>${scenes.length}</kbd> 第 N 幕</span><span><kbd>S</kbd> 重點頁</span><span><kbd>C</kbd> 收合面板</span><span><kbd>F</kbd> 全螢幕</span><span><kbd>T</kbd> 目錄</span></footer><footer class="taps"><span><b>${tr('Tap', '탭')}</b> ${tr('next step', '다음')}</span><span><b>${tr('Swipe', '스와이프')} ← →</b> ${tr('previous / next step', '이전 / 다음')}</span><span><b>☰</b> ${tr('this list', '목차')}</span></footer></aside>`;
     toc.addEventListener('pointerdown', (e) => e.stopPropagation());
     toc.addEventListener('click', (e) => {
       e.stopPropagation(); deck.audio.unlock();

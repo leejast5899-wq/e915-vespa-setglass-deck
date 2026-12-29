@@ -30,15 +30,15 @@ export const finale = {
 
     const ov = st.ov, T = (str, o) => ov.add(ctx.text(str, { shadow: 0, valign: 'middle', order: 5, ...o }));
     const X = 150;
-    const kick = T('終幕　·　八個章節，兩座互動工坊', { x: X + 86, y: 242, size: 20, weight: 400, color: AMBER, tracking: 0.45 });
+    const kick = T('結尾總覽　·　六段故事，兩款作品', { x: X + 86, y: 242, size: 20, weight: 400, color: AMBER, tracking: 0.45 });
     const kickRule = ov.add(new ctx.Panel({ x: X, y: 242, w: 64, h: 1, color: AMBER, order: 5 }));
     const title = T('街頭與片場', { x: X - 6, y: 356, size: 122, weight: 900, font: 'serif', color: PAPERC, tracking: 0.06 });
-    const sub = T('VESPA PRIDE 3D × SETGLASS 華岡片場助手', { x: X, y: 468, size: 24, weight: 600, font: 'serif', color: VIOLET, tracking: 0.08 });
+    const sub = T('線上改偉士牌 × 204 教室線上排燈光', { x: X, y: 468, size: 26, weight: 600, font: 'serif', color: VIOLET, tracking: 0.06 });
     const credit = T('115-1 傳播研究專題（E915｜李明愷老師）', { x: X, y: 530, size: 18, weight: 400, color: DIM, tracking: 0.16 });
 
-    // Eight story chapters mapped dynamically in one balanced column on the right
+    // Six story chapters mapped dynamically in one balanced column on the right
     const archiveItems = SCRIPT.filter((q) => q.slide);
-    const LX = 1060, L0 = 196, LG = 74;
+    const LX = 1060, L0 = 248, LG = 92;
     const lessons = archiveItems.map((q, i) => ({
       no: T(String(i + 1).padStart(2, '0'), { x: LX, y: L0 + i * LG, size: 20, weight: 500, font: 'mono', color: i < 4 ? AMBER : CYAN, tracking: 0.08 }),
       t: T(q.title, { x: LX + 56, y: L0 + i * LG, size: 30, weight: 600, font: 'serif', color: PAPERC, tracking: 0.04 }),
@@ -49,9 +49,9 @@ export const finale = {
 
     // b1: closing team credit
     const rule = ov.add(new ctx.Panel({ x: X, y: 678, w: 580, h: 1, color: AMBER, color2: 'rgba(0,0,0,0)', gradAngle: 0, order: 5 }));
-    const close = T('大傳 3B 第 11 組 · 實機互動成果展', { x: X, y: 730, size: 26, weight: 500, font: 'serif', color: '#e9e0cc', tracking: 0.1 });
+    const close = T('大傳 3B 第 11 組 · 現場掃碼就能親手試玩', { x: X, y: 730, size: 26, weight: 500, font: 'serif', color: '#e9e0cc', tracking: 0.08 });
     const site = T('感謝聆聽', { x: X - 4, y: 824, size: 74, weight: 700, font: 'serif', color: AMBER, tracking: 0.08 });
-    const siteSub = T('李丞凱 · 孔祥暐 · 徐子薇 · 潘培哲　｜　T 目錄 · O 總覽 · H 快捷鍵 · 點 QR 放大試玩', { x: X, y: 896, size: 18, weight: 400, color: DIM, tracking: 0.14 });
+    const siteSub = T('李丞凱 · 孔祥暐 · 徐子薇 · 潘培哲　｜　點右下 QR 可放大讓全班掃碼', { x: X, y: 896, size: 19, weight: 400, color: DIM, tracking: 0.1 });
 
     ensureLiveUI();
     const sh = shell(ctx, st, 'finale', { scrimStrength: 0 });

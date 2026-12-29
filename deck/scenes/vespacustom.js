@@ -156,10 +156,10 @@ export const vespacustom = {
         const b2Rev = s.k(2, 0.6, 1.8, E.out2) * (1 - s.k(2, 3.6, 5.0, E.in2));
         hud.setCallouts({
           caliperTitle: `${calMeta.label} 對四卡鉗`,
-          caliperSub: 'CNC 陽極 · 金芯浮動碟',
+          caliperSub: '前輪煞車升級 · 剎車更穩',
           caliperAccent: calMeta.hex,
           exhaustTitle: exhMeta.label,
-          exhaustSub: activeExhId === 'carbon' ? '斜紋碳纖 · 競技尾段' : '藍紫金熱染 · 輕量管',
+          exhaustSub: activeExhId === 'carbon' ? '碳纖排氣管 · 低沉聲浪' : '彩色燒鈦管 · 高亢聲浪',
           exhaustAccent: activeExhId === 'carbon' ? '#a6b4c8' : '#7cd8ff',
         });
 

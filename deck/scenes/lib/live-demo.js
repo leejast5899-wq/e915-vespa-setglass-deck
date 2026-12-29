@@ -5,14 +5,15 @@
 //  - Procedural Web Audio Studio Foley (Vespa engine rev, clapperboard clap, CNC click, paint mist, glass check, LUT switch)
 //  - Offline ISO/IEC 18004 QR Code SVG Generator for Finale live play cards
 
-export const LIVE_SCENES = new Set(['vespashape', 'vespacustom', 'vespastage', 'setcall', 'setgear', 'setprevis']);
+export const LIVE_SCENES = new Set(['vespashape', 'vespacustom', 'vespastage', 'setprevis']);
 
 export const PREVIS_FOCALS = [18, 35, 50, 85];
+const PREVIS_FOCAL_LABELS = { 18: '廣角', 35: '中景', 50: '近景', 85: '特寫' };
 export const PREVIS_PRESETS_META = [
-  { id: 'scout', label: '勘景柔光', sub: '5600K 窗光' },
-  { id: 'threepoint', label: '標準三點', sub: 'Key / Fill / Rim' },
-  { id: 'dusk', label: '黃昏窗光', sub: '3200K 夕陽' },
-  { id: 'night', label: '夜戲冷藍', sub: 'WB 3800K' },
+  { id: 'scout', label: '勘景柔光', sub: '開窗＋日光燈' },
+  { id: 'threepoint', label: '標準三點', sub: '主燈＋補光＋輪廓' },
+  { id: 'dusk', label: '黃昏窗光', sub: '夕陽暖橘光線' },
+  { id: 'night', label: '夜戲冷藍', sub: '夜晚冷藍氣氛' },
 ];
 
 export const VARIANT_META = [
@@ -622,7 +623,7 @@ const SF = {
 };
 
 const CSS = `
-.ld-wrap{--u:calc(var(--s,1)*1px);position:absolute;right:calc(30*var(--u));top:50%;transform:translateY(-50%);z-index:26;width:calc(384*var(--u));min-width:312px;max-width:34vw;color:#f4f6fb;font:500 max(12px,calc(14*var(--u)))/1.35 "NotoSansTC",system-ui,sans-serif;transition:opacity .32s ease,transform .35s cubic-bezier(.2,.75,.2,1);pointer-events:auto;user-select:none}
+.ld-wrap{--u:calc(var(--s,1)*1px);position:absolute;right:calc(30*var(--u));top:50%;transform:translateY(-50%);z-index:26;width:calc(372*var(--u));min-width:308px;max-width:33vw;color:#f4f6fb;font:500 max(12px,calc(14*var(--u)))/1.35 "NotoSansTC",system-ui,sans-serif;transition:opacity .32s ease,transform .35s cubic-bezier(.2,.75,.2,1);pointer-events:auto;user-select:none}
 #ui .ld-wrap.off{opacity:0;pointer-events:none;visibility:hidden;transform:translateY(-50%) translateX(calc(24*var(--u)))}
 .ld-wrap.collapsed{top:auto;bottom:calc(118*var(--u));transform:none;width:auto;min-width:0}
 .ld-card{position:relative;overflow:hidden;border-radius:calc(22*var(--u));padding:calc(14*var(--u)) calc(15*var(--u)) calc(13*var(--u));backdrop-filter:blur(24px) saturate(175%);-webkit-backdrop-filter:blur(24px) saturate(175%);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(0,0,0,.52);transition:background .3s,border-color .3s}
@@ -652,7 +653,7 @@ const CSS = `
 .theme-setglass .ld-tab.on{background:rgba(92,216,238,.28);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 2px 10px rgba(92,216,238,.22)}
 .ld-sec{margin-top:calc(9*var(--u))}
 .ld-sec:first-of-type{margin-top:0}
-.ld-lbl{display:flex;justify-content:space-between;align-items:center;font-size:max(10.5px,calc(11.5*var(--u)));letter-spacing:.06em;color:rgba(228,236,250,.86);margin-bottom:calc(5*var(--u))}
+.ld-lbl{display:flex;justify-content:space-between;align-items:center;font-size:max(10.5px,calc(11.5*var(--u)));letter-spacing:.06em;color:rgba(240,246,255,.92);margin-bottom:calc(5*var(--u))}
 .ld-lbl strong{color:#ffd696;font-family:"JetBrainsMono",monospace;font-weight:700}
 .theme-setglass .ld-lbl strong{color:#8ceeff}
 .ld-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(6*var(--u))}
@@ -881,9 +882,10 @@ function mountLiveUI(deck) {
   const apps = (window.__DECK && window.__DECK.apps) || {};
   const VESPA_URL = apps.vespa || 'https://leejast5899-wq.github.io/e915-vespa-setglass-deck/vespa/';
   const SETGLASS_URL = apps.setglass || 'https://leejast5899-wq.github.io/e915-vespa-setglass-deck/setglass/';
+  const PREVIS_URL = `${SETGLASS_URL}?tab=previs`;
   const localAppSrc = (which) => {
     const isFile = typeof location !== 'undefined' && location.protocol === 'file:';
-    if (which === 'previs') return isFile ? `${SETGLASS_URL}?tab=previs` : './setglass/?tab=previs';
+    if (which === 'previs') return isFile ? PREVIS_URL : './setglass/?tab=previs';
     if (isFile) return which === 'vespa' ? VESPA_URL : SETGLASS_URL;
     return which === 'vespa' ? './vespa/' : './setglass/';
   };
@@ -895,8 +897,8 @@ function mountLiveUI(deck) {
       <div class="ld-qr-meta"><em>APP 01 · 掃碼試玩</em><b>Vespa Pride 3D</b><small>點 QR 放大全螢幕</small><button class="ld-qr-play" type="button" data-open-app="vespa">${SF.play} 簡報內直接試玩</button></div>
     </div>
     <div class="ld-qr-card" data-open-qr="1" title="點擊放大全螢幕 QR 供台下掃描">
-      <div class="ld-qr-box">${qrSvg(SETGLASS_URL)}</div>
-      <div class="ld-qr-meta"><em>APP 02 · 掃碼試玩</em><b>SetGlass 片場助手</b><small>點 QR 放大全螢幕</small><div class="ld-qr-btns"><button class="ld-qr-play" type="button" data-open-app="setglass">${SF.play} 開啟 SetGlass</button><button class="ld-qr-play sec" type="button" data-open-app="previs">3D 預演</button></div></div>
+      <div class="ld-qr-box">${qrSvg(PREVIS_URL)}</div>
+      <div class="ld-qr-meta"><em>APP 02 · 掃碼試玩</em><b>204 教室 3D 打光預演</b><small>點 QR 放大全螢幕</small><div class="ld-qr-btns"><button class="ld-qr-play" type="button" data-open-app="previs">${SF.play} 開啟 3D 預演</button><button class="ld-qr-play sec" type="button" data-open-app="setglass">SetGlass</button></div></div>
     </div>`;
   for (const ev of ['pointerdown', 'pointerup', 'click']) qrDock.addEventListener(ev, stop);
   qrDock.addEventListener('click', (e) => {
@@ -906,7 +908,7 @@ function mountLiveUI(deck) {
       openAppModal(ui, deck, playBtn.dataset.openApp, localAppSrc, VESPA_URL, SETGLASS_URL);
       return;
     }
-    openQrModal(ui, VESPA_URL, SETGLASS_URL);
+    openQrModal(ui, VESPA_URL, PREVIS_URL);
   });
   ui.append(qrDock);
 
@@ -1062,7 +1064,7 @@ function mountLiveUI(deck) {
             </div>
           </div>
           <div class="ld-hbtns">
-            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="vespa" title="在簡報內開啟完整版 Vespa App">${SF.expand} 實機 App</button>
+            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="vespa" title="在簡報內開啟完整版 Vespa 線上改車">${SF.expand} 打開完整實機</button>
             <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">${SF.reset}</button>
             <button class="ld-iconbtn" data-act="toggle" title="收合面板 (C)" aria-label="收合面板">${SF.collapse}</button>
           </div>
@@ -1070,15 +1072,15 @@ function mountLiveUI(deck) {
 
       tabsHtml = `
         <div class="ld-tabs">
-          <button class="ld-tab${vespaTab === 'model' ? ' on' : ''}" data-act="vtab" data-val="model">01 車型塗裝</button>
-          <button class="ld-tab${vespaTab === 'chassis' ? ' on' : ''}" data-act="vtab" data-val="chassis">02 底盤改裝</button>
-          <button class="ld-tab${vespaTab === 'stage' ? ' on' : ''}" data-act="vtab" data-val="stage">03 展台規格</button>
+          <button class="ld-tab${vespaTab === 'model' ? ' on' : ''}" data-act="vtab" data-val="model">01 挑車換色</button>
+          <button class="ld-tab${vespaTab === 'chassis' ? ' on' : ''}" data-act="vtab" data-val="chassis">02 換零件</button>
+          <button class="ld-tab${vespaTab === 'stage' ? ' on' : ''}" data-act="vtab" data-val="stage">03 場景車牌</button>
         </div>`;
 
       if (vespaTab === 'model') {
         bodyHtml = `
           <div class="ld-sec">
-            <div class="ld-lbl"><span>五大經典車型</span><strong>${vMeta.label}</strong></div>
+            <div class="ld-lbl"><span>選擇車型</span><strong>${vMeta.label}</strong></div>
             <div class="ld-grid">${VARIANT_META.map((m, i) => `
               <button class="ld-btn card${i === 4 ? ' span2' : ''}${activeVariant === m.id ? ' on' : ''}" data-act="variant" data-val="${m.id}">
                 <b>${m.label}</b><small>${m.sub}</small>
@@ -1086,7 +1088,7 @@ function mountLiveUI(deck) {
             </div>
           </div>
           <div class="ld-sec">
-            <div class="ld-lbl"><span>六款驕傲烤漆（免費配色）</span><strong>${pMeta.label}</strong></div>
+            <div class="ld-lbl"><span>選擇車身顏色（免費）</span><strong>${pMeta.label}</strong></div>
             <div class="ld-swatches">${PAINT_META.map((p) => `<div class="ld-sw-item"><button class="ld-sw${activePaint === p.id ? ' on' : ''}" style="background:${p.grad}" title="${p.label}" aria-label="${p.label}" data-act="paint" data-val="${p.id}"></button><small>${p.short}</small></div>`).join('')}</div>
           </div>
           <div class="ld-sec">
@@ -1099,25 +1101,25 @@ function mountLiveUI(deck) {
       } else if (vespaTab === 'chassis') {
         bodyHtml = `
           <div class="ld-sec">
-            <div class="ld-lbl"><span>前輪卡鉗</span><strong>${(CALIPER_META.find((c) => c.id === activeCal) || CALIPER_META[0]).label}</strong></div>
+            <div class="ld-lbl"><span>前煞車（卡鉗）</span><strong>${(CALIPER_META.find((c) => c.id === activeCal) || CALIPER_META[0]).label}</strong></div>
             <div class="ld-grid c3">${CALIPER_META.map((c) => `<button class="ld-btn${activeCal === c.id ? ' on' : ''}" data-act="caliper" data-val="${c.id}"><i class="ld-cchip" style="background:${c.hex}"></i>${c.label.replace('Brembo ', '')}</button>`).join('')}</div>
           </div>
           <div class="ld-sec">
-            <div class="ld-lbl"><span>後避震器</span><strong>${(SHOCK_META.find((s) => s.id === activeShk) || SHOCK_META[0]).label}</strong></div>
+            <div class="ld-lbl"><span>後避震</span><strong>${(SHOCK_META.find((s) => s.id === activeShk) || SHOCK_META[0]).label}</strong></div>
             <div class="ld-grid c3">${SHOCK_META.map((s) => `<button class="ld-btn${activeShk === s.id ? ' on' : ''}" data-act="shock" data-val="${s.id}"><i class="ld-cchip" style="background:${s.hex}"></i>${s.label.replace('Öhlins ', '')}</button>`).join('')}</div>
           </div>
           <div class="ld-sec">
-            <div class="ld-lbl"><span>性能排氣管</span><strong>${(EXHAUST_META.find((e) => e.id === activeExh) || EXHAUST_META[0]).label}</strong></div>
+            <div class="ld-lbl"><span>排氣管（換聲浪）</span><strong>${(EXHAUST_META.find((e) => e.id === activeExh) || EXHAUST_META[0]).label}</strong></div>
             <div class="ld-grid">${EXHAUST_META.map((e) => `<button class="ld-btn${activeExh === e.id ? ' on' : ''}" data-act="exhaust" data-val="${e.id}">${e.label}</button>`).join('')}</div>
           </div>
           <div class="ld-spec-mini">
-            <div class="ld-spec-total"><span>改裝示意（含底盤套件 $17,900）</span><b>NT$ ${budget.total.toLocaleString()}</b></div>
-            <div class="ld-note">※ 參考示意零件價，不含車價、工資與法規驗車</div>
+            <div class="ld-spec-total"><span>參考總額（含基礎套件 $17,900）</span><b>NT$ ${budget.total.toLocaleString()}</b></div>
+            <div class="ld-note">※ 僅供零件價格參考，不含車價、工資與驗車</div>
           </div>`;
       } else {
         bodyHtml = `
           <div class="ld-sec">
-            <div class="ld-lbl"><span>台北四大展台</span><strong>${(STAGE_META.find((g) => g.id === activeStage) || STAGE_META[0]).label}</strong></div>
+            <div class="ld-lbl"><span>切換背景場景</span><strong>${(STAGE_META.find((g) => g.id === activeStage) || STAGE_META[0]).label}</strong></div>
             <div class="ld-grid">${STAGE_META.map((g) => `
               <button class="ld-btn card${activeStage === g.id ? ' on' : ''}" data-act="stage" data-val="${g.id}">
                 <b>${g.label}</b><small>${g.sub.split(' × ')[0]}</small>
@@ -1125,15 +1127,15 @@ function mountLiveUI(deck) {
             </div>
           </div>
           <div class="ld-sec">
-            <div class="ld-lbl"><span>客製車牌（即時更新 3D）</span><strong>${v.plateText}</strong></div>
+            <div class="ld-lbl"><span>輸入專屬車牌（3D 立刻改）</span><strong>${v.plateText}</strong></div>
             <div class="ld-plate-row">
-              <input class="ld-plate-input" type="text" maxlength="10" value="${v.plateText}" placeholder="PRIDE-946" aria-label="客製車牌" />
+              <input class="ld-plate-input" type="text" maxlength="10" value="${v.plateText}" placeholder="PRIDE-946" aria-label="專屬車牌" />
             </div>
           </div>
           <div class="ld-spec-mini">
             ${budget.items.map(([k, pr]) => `<div class="ld-spec-line"><span>${k}</span><b>$${pr.toLocaleString()}</b></div>`).join('')}
-            <div class="ld-spec-total"><span>改裝示意總額</span><b>NT$ ${budget.total.toLocaleString()}</b></div>
-            <div class="ld-note">※ 參考示意零件價，不含車價、工資與法規驗車</div>
+            <div class="ld-spec-total"><span>參考零件總額</span><b>NT$ ${budget.total.toLocaleString()}</b></div>
+            <div class="ld-note">※ 僅供零件價格參考，不含車價、工資與驗車</div>
           </div>`;
       }
 
@@ -1145,8 +1147,8 @@ function mountLiveUI(deck) {
 
       actionsHtml = `
         <div class="ld-actions">
-          <button class="ld-btn cta" data-act="rev">${SF.flame} 拉轉試車</button>
-          <button class="ld-btn" data-act="random">${SF.dice} 隨機神車</button>
+          <button class="ld-btn cta" data-act="rev">${SF.flame} 催油門試聽</button>
+          <button class="ld-btn" data-act="random">${SF.dice} 隨機幫我配</button>
         </div>`;
     } else if (curScene === 'setprevis') {
       const pv = LIVE.setprevis;
@@ -1158,12 +1160,12 @@ function mountLiveUI(deck) {
               <em style="position:static;font-size:11px;color:#f3d65f">204</em>
             </div>
             <div class="ld-app-titles">
-              <b>204 教室預演</b>
-              <span>7.6×7.7m · 第五分頁</span>
+              <b>204 教室排燈</b>
+              <span>點按鈕看 3D 即時變化</span>
             </div>
           </div>
           <div class="ld-hbtns">
-            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="previs" title="在簡報內開啟 204 教室 3D 打光預演實機">${SF.expand} 實機 App</button>
+            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="previs" title="打開 204 教室 3D 排燈實機操作">${SF.expand} 打開實機</button>
             <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">${SF.reset}</button>
             <button class="ld-iconbtn" data-act="toggle" title="收合面板 (C)" aria-label="收合面板">${SF.collapse}</button>
           </div>
@@ -1171,13 +1173,13 @@ function mountLiveUI(deck) {
 
       bodyHtml = `
         <div class="ld-sec">
-          <div class="ld-lbl"><span>全片幅焦段（視錐即時連動）</span><strong style="color:#93cfe9">${pv.focal}mm</strong></div>
+          <div class="ld-lbl"><span>鏡頭遠近（藍框即時變化）</span><strong style="color:#93cfe9">${pv.focal}mm ${PREVIS_FOCAL_LABELS[pv.focal] || ''}</strong></div>
           <div class="ld-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
-            ${PREVIS_FOCALS.map((f) => `<button class="ld-tab${pv.focal === f ? ' on' : ''}" style="padding:7px 4px;font-family:JetBrainsMono,monospace" data-act="pfocal" data-val="${f}">${f}mm</button>`).join('')}
+            ${PREVIS_FOCALS.map((f) => `<button class="ld-tab${pv.focal === f ? ' on' : ''}" style="padding:7px 2px;line-height:1.2" data-act="pfocal" data-val="${f}"><b style="display:block;font-family:JetBrainsMono,monospace;font-size:11.5px">${f}mm</b><small style="font-size:10px;opacity:.88">${PREVIS_FOCAL_LABELS[f] || ''}</small></button>`).join('')}
           </div>
         </div>
         <div class="ld-sec">
-          <div class="ld-lbl"><span>燈光情境預設</span><strong style="color:#f3d65f">${prMeta.label}</strong></div>
+          <div class="ld-lbl"><span>切換光線氣氛</span><strong style="color:#f3d65f">${prMeta.label}</strong></div>
           <div class="ld-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
             ${PREVIS_PRESETS_META.map((p) => `
               <button class="ld-row${pv.preset === p.id ? ' on' : ''}" style="padding:8px 10px" data-act="ppreset" data-val="${p.id}">
@@ -1187,12 +1189,12 @@ function mountLiveUI(deck) {
         </div>
         <div class="ld-sec">
           <button class="ld-row${pv.falseColor ? ' on' : ''}" style="width:100%" data-act="pfc">
-            <span class="l"><span class="ld-chk${pv.falseColor ? ' on' : ''}">${pv.falseColor ? SF.check : ''}</span><span class="t">假色曝光對比掃描（False Color）</span></span>
+            <span class="l"><span class="ld-chk${pv.falseColor ? ' on' : ''}">${pv.falseColor ? SF.check : ''}</span><span class="t">亮暗分色檢查（看過亮或太暗）</span></span>
           </button>
-          <div class="ld-note">※ 支援 WebGL2 光能傳遞、最多 8 盞燈、單點測光與下載 JPG 鏡位卡</div>
+          <div class="ld-note">※ 可擺 8 盞燈、即時看反光，也能一鍵存成鏡位圖</div>
         </div>
         <div class="ld-sec">
-          <button class="ld-btn cta" style="width:100%" data-act="openApp" data-val="previs">${SF.expand} 開啟 3D 預演實機</button>
+          <button class="ld-btn cta" style="width:100%" data-act="openApp" data-val="previs">${SF.expand} 打開 204 教室實機操作</button>
         </div>`;
 
       camBarHtml = `
@@ -1305,7 +1307,7 @@ function mountLiveUI(deck) {
         ${bodyHtml}
         ${camBarHtml}
         ${actionsHtml}
-        <div class="ld-foot"><span>${SF.cursor} ${isTouch ? '拖曳轉 3D・雙指縮放' : 'C 收合面板 · 拖曳轉 3D · 滾輪翻頁'}</span><span>離線預演</span></div>
+        <div class="ld-foot"><span>${SF.cursor} ${isTouch ? '拖曳轉 3D・雙指縮放' : '按 C 收合面板 · 拖曳旋轉 · 滾輪翻頁'}</span><span>離線預演</span></div>
       </div>`;
   }
 
@@ -1557,7 +1559,7 @@ function openAppModal(ui, deck, initialApp, localAppSrc, vespaUrl, setglassUrl) 
   ui.append(m);
 }
 
-function openQrModal(ui, vespaUrl, setglassUrl) {
+function openQrModal(ui, vespaUrl, previsUrl) {
   playFoley('mech');
   const m = document.createElement('div');
   m.className = 'ld-qr-modal';
@@ -1570,9 +1572,9 @@ function openQrModal(ui, vespaUrl, setglassUrl) {
         <span>${vespaUrl}</span>
       </div>
       <div class="ld-qr-big">
-        <div class="pic">${qrSvg(setglassUrl)}</div>
-        <b>SetGlass 華岡片場助手</b>
-        <span>${setglassUrl}</span>
+        <div class="pic">${qrSvg(previsUrl)}</div>
+        <b>204 教室 3D 打光與機位預演</b>
+        <span>${previsUrl}</span>
       </div>
     </div>`;
   const stop = (e) => e.stopPropagation();

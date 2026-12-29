@@ -32,22 +32,22 @@ const PREVIS_PRESETS = {
   scout: {
     label: '勘景柔光', key: '#fff2d8', fill: '#cfe8ff', back: '#f3d65f',
     keyI: 2.2, fillI: 1.5, backI: 1.2, winCol: '#cde6f2', winI: 0.9, fluoI: 0.85,
-    fog: '#0f1c19', amb: '#cde2dc', tempLabel: '5600K 窗光 + 日光燈',
+    fog: '#0f1c19', amb: '#cde2dc', tempLabel: '自然窗光＋教室日光燈',
   },
   threepoint: {
     label: '標準三點', key: '#ffdfa0', fill: '#9fd8f0', back: '#ffe59c',
     keyI: 3.5, fillI: 1.1, backI: 2.8, winCol: '#6d9cb0', winI: 0.42, fluoI: 0.22,
-    fog: '#101b18', amb: '#b8d0c8', tempLabel: 'Key 4300K / Rim 5600K',
+    fog: '#101b18', amb: '#b8d0c8', tempLabel: '標準主燈＋補光＋背景光',
   },
   dusk: {
     label: '黃昏窗光', key: '#ffae60', fill: '#648ec4', back: '#ffd08a',
     keyI: 3.9, fillI: 0.9, backI: 2.4, winCol: '#ff9e52', winI: 1.45, fluoI: 0.14,
-    fog: '#1b1818', amb: '#c8b4a0', tempLabel: '3200K 夕陽 + 4600K WB',
+    fog: '#1b1818', amb: '#c8b4a0', tempLabel: '夕陽暖橘窗光氛圍',
   },
   night: {
     label: '夜戲冷藍', key: '#7ad4f8', fill: '#2c5884', back: '#ffb870',
     keyI: 3.4, fillI: 0.75, backI: 2.7, winCol: '#2e6a9c', winI: 0.58, fluoI: 0.08,
-    fog: '#0b1420', amb: '#7ca2c0', tempLabel: '3800K WB + 1/2 CTB',
+    fog: '#0b1420', amb: '#7ca2c0', tempLabel: '夜晚冷藍電影氣氛',
   },
 };
 
@@ -107,9 +107,9 @@ function makeFloorplanTex() {
 
     // Floorplan chalk corner ticks
     c.fillStyle = 'rgba(243,214,95,0.88)';
-    c.font = font(600, 22, 'mono');
+    c.font = font(600, 22, 'sans');
     c.textAlign = 'right';
-    c.fillText('ROOM 204 · 1:1 MEASURED', W - 66, H - 68);
+    c.fillText('204 教室 · 1:1 實景比例', W - 66, H - 68);
   });
 }
 
@@ -125,14 +125,14 @@ function makeBlueprintCardTex() {
     c.fillRect(10, H - 28, W - 20, 18);
 
     c.fillStyle = '#f3d65f';
-    c.font = font(700, 24, 'mono');
-    c.fillText('PREVIS · CHALK FLOORPLAN', 44, 62);
+    c.font = font(700, 24, 'sans');
+    c.fillText('204 教室 · 平面擺設圖', 44, 62);
     c.fillStyle = '#f3f1e8';
     c.font = font(700, 44, 'sans');
-    c.fillText('204 教室實景測繪圖', 44, 118);
+    c.fillText('204 教室實景平面圖', 44, 118);
     c.fillStyle = '#b3c6bc';
-    c.font = font(500, 22, 'mono');
-    c.fillText('7.64 × 7.725 × 2.775 m  |  WebGL2 GI', 44, 158);
+    c.font = font(500, 22, 'sans');
+    c.fillText('按真實教室比例製作 · 拖曳即更新畫面', 44, 158);
 
     // Mini chalk room plot
     const px = 76, py = 200, pw = W - 152, ph = 520;
@@ -179,9 +179,9 @@ function makeBlueprintCardTex() {
 
     // Lights (yellow) + dashed throw lines
     const lights = [
-      [px + 0.22 * pw, py + 0.36 * ph, 'Key'],
-      [px + 0.78 * pw, py + 0.74 * ph, 'Fill'],
-      [px + 0.72 * pw, py + 0.22 * ph, 'Rim'],
+      [px + 0.22 * pw, py + 0.36 * ph, '主燈'],
+      [px + 0.78 * pw, py + 0.74 * ph, '補光'],
+      [px + 0.72 * pw, py + 0.22 * ph, '背光'],
     ];
     lights.forEach(([lx, ly, lbl]) => {
       c.setLineDash([8, 7]);
@@ -192,7 +192,7 @@ function makeBlueprintCardTex() {
       c.fillStyle = '#f3d65f';
       c.beginPath(); c.arc(lx, ly, 12, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#f3f1e8';
-      c.font = font(600, 18, 'mono');
+      c.font = font(600, 19, 'sans');
       c.fillText(lbl, lx + 16, ly + 6);
     });
 
@@ -208,14 +208,14 @@ function makeBlueprintCardTex() {
 
     // Legend row
     const ly0 = 768;
-    const legs = [['#f3d65f', '燈具 (最多 8 盞)'], ['#93cfe9', '攝影機位 / 視錐'], ['#f4a199', '演員站位']];
+    const legs = [['#f3d65f', '燈具（最多 8 盞）'], ['#93cfe9', '攝影機與取景框'], ['#f4a199', '演員站位']];
     legs.forEach(([col, txt], i) => {
-      const lx = 58 + i * 228;
+      const lx = 52 + i * 234;
       c.fillStyle = col;
       c.beginPath(); c.arc(lx, ly0, 10, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#f3f1e8';
-      c.font = font(600, 22, 'sans');
-      c.fillText(txt, lx + 20, ly0 + 8);
+      c.font = font(600, 21, 'sans');
+      c.fillText(txt, lx + 18, ly0 + 7);
     });
 
     // Footer tags
@@ -223,10 +223,10 @@ function makeBlueprintCardTex() {
     rrect(c, 44, 818, W - 88, 92, 16); c.fill();
     c.fillStyle = '#f3d65f';
     c.font = font(700, 22, 'sans');
-    c.fillText('支援：Web Worker 光能傳遞 · 假色曝光 · 單點測光', 70, 858);
+    c.fillText('支援：即時反光模擬 · 亮暗檢查 · 單點測光', 70, 858);
     c.fillStyle = '#b3c6bc';
     c.font = font(500, 20, 'sans');
-    c.fillText('本機自動存檔 · 復原/重做 · 輸出 1080p 鏡位卡 JPG', 70, 892);
+    c.fillText('自動存檔 · 隨時復原 · 一鍵存成高畫質鏡位圖', 70, 892);
   });
 }
 
@@ -240,11 +240,11 @@ function drawShotCardCanvas(ctx, W, H, focal, presetId, fcOn) {
 
   // Header
   ctx.fillStyle = fcOn ? '#ff6a3d' : '#f3d65f';
-  ctx.font = font(700, 22, 'mono');
-  ctx.fillText(fcOn ? 'SHOT CARD · FALSE COLOR PREVIEW' : 'SETGLASS · 鏡位卡 JPG 輸出預覽', 36, 52);
+  ctx.font = font(700, 22, 'sans');
+  ctx.fillText(fcOn ? '亮暗檢查模式（用顏色看過亮或太暗）' : '現場鏡位圖預覽（一鍵存圖傳給劇組）', 36, 52);
   ctx.fillStyle = '#f3f1e8';
   ctx.font = font(700, 38, 'sans');
-  ctx.fillText(`S1-01｜${pr.label}`, 36, 102);
+  ctx.fillText(`204 教室｜${pr.label}`, 36, 102);
 
   // Mock viewport thumbnail (top half)
   const vx = 36, vy = 128, vw = W - 72, vh = 320;
@@ -282,19 +282,20 @@ function drawShotCardCanvas(ctx, W, H, focal, presetId, fcOn) {
 
   // Mini focal badge inside viewport
   ctx.fillStyle = 'rgba(13,18,16,0.78)';
-  rrect(ctx, vx + 16, vy + 16, 178, 44, 10); ctx.fill();
+  rrect(ctx, vx + 16, vy + 16, 166, 44, 10); ctx.fill();
   ctx.fillStyle = '#93cfe9';
-  ctx.font = font(700, 22, 'mono');
-  ctx.fillText(`${focal}mm · T2.8`, vx + 30, vy + 46);
+  ctx.font = font(700, 22, 'sans');
+  ctx.fillText(`${focal}mm 鏡頭`, vx + 30, vy + 46);
 
   // Spec grid
+  const shotType = focal <= 24 ? '廣角全景' : focal <= 40 ? '標準中景' : focal <= 60 ? '人物近景' : '臉部特寫';
   ctx.fillStyle = '#f3f1e8';
-  ctx.font = font(600, 26, 'mono');
-  ctx.fillText(`LENS   ${focal}mm Full-Frame (16:9)`, 36, 504);
-  ctx.fillText(`COLOR  ${pr.tempLabel}`, 36, 548);
+  ctx.font = font(600, 25, 'sans');
+  ctx.fillText(`鏡頭遠近   ${focal}mm（${shotType}）`, 36, 504);
+  ctx.fillText(`光線氛圍   ${pr.tempLabel}`, 36, 548);
   ctx.fillStyle = '#b3c6bc';
   ctx.font = font(500, 22, 'sans');
-  ctx.fillText('1 Softbox Key (70%)  ·  2 Panel Fill (7%)  ·  3 COB Rim (6%)', 36, 598);
+  ctx.fillText('燈光安排   主燈照亮主角 · 側光柔化陰影 · 背光勾輪廓', 36, 598);
 
   // Exposure bar at bottom
   ctx.fillStyle = '#17302a';
@@ -305,8 +306,8 @@ function drawShotCardCanvas(ctx, W, H, focal, presetId, fcOn) {
     ctx.fillRect(58 + i * 116, 648, 104, 16);
   });
   ctx.fillStyle = '#f3f1e8';
-  ctx.font = font(500, 19, 'mono');
-  ctx.fillText('IRE -2   42   70   85   100+   (假色曝光參考)', 58, 688);
+  ctx.font = font(500, 19, 'sans');
+  ctx.fillText('太暗        剛好        偏亮        過亮   （顏色一眼看懂亮暗）', 58, 688);
 }
 
 function makeFrustumGeo(focal = 35, depth = 1.65) {

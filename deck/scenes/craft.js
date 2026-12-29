@@ -132,9 +132,9 @@ export const craft = {
     vespa.group.rotation.y = 0.48;
     scene.add(vespa.group);
 
-    const hud = vespaConfiguratorHUD({ orbPos: [-1.62, 2.26, -0.58], orbSpread: 0.24, callouts: false });
+    const hud = vespaConfiguratorHUD({ orbPos: [-1.74, 2.34, -0.58], orbSpread: 0.24, callouts: false });
     hud.pillG.rotation.y = 0.16;
-    hud.pillG.scale.setScalar(0.62);
+    hud.pillG.scale.setScalar(0.60);
     scene.add(hud.group);
 
     const camRig = paperCinemaRig(W, { scale: 1.1, showAudioTray: true });
@@ -142,22 +142,22 @@ export const craft = {
     camRig.group.rotation.y = -0.5;
     scene.add(camRig.group);
 
-    const callCard = setGlassPanel(W, { kind: 'callsheet', w: 1.54, h: 0.96 });
-    callCard.group.position.set(1.78, 1.66, -0.58);
-    callCard.group.rotation.y = -0.18;
+    const previsCard = setGlassPanel(W, { kind: 'previs', w: 1.54, h: 0.96 });
+    previsCard.group.position.set(1.78, 1.72, -0.58);
+    previsCard.group.rotation.y = -0.18;
     const specCard = setGlassPanel(W, { kind: 'spec', w: 1.54, h: 0.96 });
-    specCard.group.position.set(-1.62, 1.60, -0.58);
+    specCard.group.position.set(-1.74, 1.72, -0.58);
     specCard.group.rotation.y = 0.18;
-    scene.add(callCard.group, specCard.group);
+    scene.add(previsCard.group, specCard.group);
 
     const bridgeGlow = sprite('#e2c8a4', 2.6, 0.22); bridgeGlow.mesh.position.set(0, 1.25, -0.35);
     scene.add(bridgeGlow.mesh);
 
     // 3 Holographic Data & Honest-Limitation Pillars rising behind the dual turntable at dawn
     const statDefs = [
-      ['01 工程實測', '60 fps / 168 KB', 'GLB 12.9 → 1.85 MB', '#3df28e', -2.60, -2.15, 0.26],
-      ['02 研究限制', '單機 localStorage', '尚缺大樣本外景問卷', '#ffb868', 0.02, -3.25, 0.0],
-      ['03 價目邊界', '零件參考示意價', '不含車價・工資・驗車', '#5cd8ee', 2.60, -2.15, -0.26],
+      ['01 順暢輕量', '全程順跑不卡頓', '3D 模型瘦身 85% 秒開', '#3df28e', -2.60, -2.15, 0.26],
+      ['02 目前限制', '暫存於個人裝置', '尚缺大量同學試用問卷', '#ffb868', 0.02, -3.25, 0.0],
+      ['03 價格說明', '零件參考示意價', '不含車價・工資・驗車', '#5cd8ee', 2.60, -2.15, -0.26],
     ];
     const pillars = statDefs.map(([k, big, sub, acc, x, z, ry]) => {
       const tex = canvasTex(720, 320, (g, w, h) => {
@@ -231,8 +231,8 @@ export const craft = {
         vespa.flutterFlag(s.t, 0.9);
         hud.setActive('chameleon', s.t);
         camRig.group.position.x = 0.92 - k * 0.1;
-        callCard.group.position.y = 1.66 + Math.sin(s.t * 1.1) * 0.025;
-        specCard.group.position.y = 1.60 + Math.cos(s.t * 1.1) * 0.025;
+        previsCard.group.position.y = 1.72 + Math.sin(s.t * 1.1) * 0.025;
+        specCard.group.position.y = 1.72 + Math.cos(s.t * 1.1) * 0.025;
         bridgeGlow.U.uI.value = 0.16 + 0.22 * k;
         mist.update(s.t);
         sunL.update(s.t);

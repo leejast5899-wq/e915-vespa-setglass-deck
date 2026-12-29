@@ -1758,14 +1758,14 @@ export function vespaConfiguratorHUD({
         caliperAnchor,
         [caliperAnchor[0] - 0.16, caliperAnchor[1] + 0.24, caliperAnchor[2] + 0.14],
         [caliperAnchor[0] - 0.30, caliperAnchor[1] + 0.24, caliperAnchor[2] + 0.14],
-        { title: 'Brembo 紅對四卡鉗', sub: 'CNC 陽極 · 浮動碟', accent: '#f26a6a' }
+        { title: 'Brembo 紅對四卡鉗', sub: '前輪煞車升級 · 剎車更穩', accent: '#f26a6a' }
       ),
       makeCallout(
         'exhaust',
         exhaustAnchor,
         [exhaustAnchor[0] + 0.16, exhaustAnchor[1] + 0.22, exhaustAnchor[2] + 0.12],
         [exhaustAnchor[0] + 0.28, exhaustAnchor[1] + 0.22, exhaustAnchor[2] + 0.12],
-        { title: '手工燒鈦排氣管', sub: '藍紫金熱染 · 輕量管', accent: '#7cd8ff' }
+        { title: '手工燒鈦排氣管', sub: '彩色燒鈦管 · 高亢聲浪', accent: '#7cd8ff' }
       )
     );
   }
@@ -2014,7 +2014,7 @@ export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
 // Crystal specular bevels, optical refraction, glowing circular completion ring, emerald dots & ambient-tinted LUT rims
 export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}) {
   const G = new THREE.Group();
-  const accentCol = kind === 'lut' ? '#ffb868' : kind === 'spec' ? '#a674ff' : '#7ae8ff';
+  const accentCol = kind === 'lut' ? '#ffb868' : kind === 'spec' ? '#a674ff' : kind === 'previs' ? '#f3d65f' : '#7ae8ff';
 
   const drawPanel = (g, cw, ch) => {
     g.clearRect(0, 0, cw, ch);
@@ -2176,6 +2176,38 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
         g.fillStyle = '#f8f6f0'; g.font = font(700, 30, 'mono'); g.fillText(l.name, 270, y + 34);
         g.fillStyle = active ? '#8ceeff' : '#bad0e6'; g.font = font(500, 26, 'sans'); g.fillText(l.sub, 270, y + 76);
       });
+    } else if (kind === 'previs') {
+      g.fillText('204 教室 · 3D 打光預演', 68, 60);
+      g.fillStyle = '#f8f6f0'; g.font = font(800, 42, 'serif');
+      g.fillText('文化大仁館 204 教室實景', 42, 134);
+      g.fillStyle = '#f3d65f'; g.font = font(600, 22, 'sans');
+      g.fillText('1:1 丈量空間 · 網頁直接開啟 · 沒網路也能用', 42, 178);
+
+      const bx = cw - 118, by = 114, br = 54;
+      g.fillStyle = 'rgba(31, 61, 52, 0.88)';
+      g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#f3d65f'; g.lineWidth = 6;
+      g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#f3d65f'; g.font = font(800, 32, 'mono'); g.textAlign = 'center';
+      g.fillText('204', bx, by + 2);
+      g.textAlign = 'left';
+
+      const rows = [
+        ['鏡頭遠近', '廣角到特寫，藍框即時看取景範圍', '鏡頭', '#93cfe9'],
+        ['自由排燈', '最多放 8 盞燈，還能開關窗光與日光燈', '8 盞燈', '#f3d65f'],
+        ['亮暗檢查', '自動模擬教室反光，標出過亮與太暗處', '測光', '#3df28e'],
+        ['存分鏡圖', '一鍵存成高畫質鏡位圖，傳給劇組照拍', '存圖', '#ffad5e'],
+      ];
+      rows.forEach(([k, desc, tag, col], i) => {
+        const y = 248 + i * 86;
+        g.fillStyle = i === 0 ? 'rgba(147, 207, 233, 0.14)' : 'rgba(255,255,255,0.06)';
+        rrect(g, 42, y - 30, cw - 84, 70, 18); g.fill();
+        g.fillStyle = col;
+        g.beginPath(); g.arc(74, y + 5, 9, 0, Math.PI * 2); g.fill();
+        g.fillStyle = col; g.font = font(700, 26, 'sans'); g.fillText(k, 102, y + 6);
+        g.fillStyle = '#f2eee6'; g.font = font(500, 25, 'sans'); g.fillText(desc, 238, y + 6);
+        g.fillStyle = col; g.font = font(700, 21, 'sans'); g.textAlign = 'right'; g.fillText(tag, cw - 72, y + 6); g.textAlign = 'left';
+      });
     } else {
       const budget = calcVespaBudget();
       const plate = (LIVE.vespa.plateText || LIVE.vespastage.plateText || 'PRIDE-946').trim() || 'PRIDE-946';
@@ -2184,7 +2216,7 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
       g.fillText(`${plate} 客製改裝預算`, 42, 136);
       budget.items.forEach(([k, val], i) => {
         const y = 222 + i * 68;
-        const shortK = k.replace('外觀底盤套件（碟/框/鏡/桿/風鏡）', '底盤套件（碟/框/鏡/桿/風鏡）');
+        const shortK = k.replace('外觀底盤套件（碟/框/鏡/桿/風鏡）', '外觀基礎套件（輪框/後照鏡/風鏡）');
         g.fillStyle = '#f2eee6'; g.font = font(500, 26, 'sans'); g.fillText(shortK, 48, y);
         g.fillStyle = '#ffc068'; g.font = font(700, 27, 'mono'); g.fillText(`NT$ ${val.toLocaleString()}`, cw - 252, y);
       });
@@ -2659,8 +2691,8 @@ export function makePosterCard3D(_W, { w = 1.18, h = 1.48 } = {}) {
     g.stroke();
 
     g.fillStyle = '#9aa8c4';
-    g.font = font(700, 20, 'mono');
-    g.fillText('VESPA PRIDE 3D · 4:5 SPECIFICATION', 52, 88);
+    g.font = font(700, 20, 'sans');
+    g.fillText('VESPA PRIDE 3D · 專屬規格海報', 52, 88);
     g.fillStyle = '#ffffff';
     g.font = font(900, 56, 'sans');
     g.fillText(variant.label, 52, 152);
@@ -2696,20 +2728,20 @@ export function makePosterCard3D(_W, { w = 1.18, h = 1.48 } = {}) {
     g.fillText(plate, cw / 2, 434);
     g.textAlign = 'left';
 
-    // 4 live spec cells synced with active build
+    // 4 live spec cells synced with active build (plain Traditional Chinese)
     const specs = [
-      ['BRAKES', `${cal.label} / 浮動碟`],
-      ['SUSPENSION', `${shk.label}後避震`],
-      ['EXHAUST', exh.label],
-      ['COCKPIT', '黑化鍛造框 / 燻黑短鏡'],
+      ['前煞車', `${cal.label}（升級碟盤）`],
+      ['後避震', `${shk.label}`],
+      ['排氣管', exh.label],
+      ['外觀套件', '黑化輪框 / 燻黑風鏡'],
     ];
     specs.forEach(([k, v], i) => {
       const col = i % 2, row = Math.floor(i / 2);
       const sx = 52 + col * 340, sy = 626 + row * 102;
       g.fillStyle = 'rgba(255,255,255,0.06)';
       rrect(g, sx, sy, 322, 84, 18); g.fill();
-      g.fillStyle = '#8fa4c8'; g.font = font(700, 18, 'mono'); g.fillText(k, sx + 22, sy + 28);
-      g.fillStyle = '#f8f9fc'; g.font = font(700, 23, 'sans'); g.fillText(v, sx + 22, sy + 62);
+      g.fillStyle = '#8fa4c8'; g.font = font(700, 18, 'sans'); g.fillText(k, sx + 22, sy + 28);
+      g.fillStyle = '#f8f9fc'; g.font = font(700, 22, 'sans'); g.fillText(v, sx + 22, sy + 62);
     });
 
     g.fillStyle = 'rgba(130, 180, 255, 0.16)';
@@ -2720,8 +2752,8 @@ export function makePosterCard3D(_W, { w = 1.18, h = 1.48 } = {}) {
     g.fillStyle = '#9aa8c4'; g.font = font(500, 18, 'sans'); g.fillText('參考示意零件總計', cw - 52, 852);
     g.fillStyle = '#5cd8ee'; g.font = font(900, 40, 'mono'); g.fillText(`NT$ ${budget.total.toLocaleString()}`, cw - 52, 892);
     g.textAlign = 'center';
-    g.fillStyle = 'rgba(200, 212, 232, 0.6)'; g.font = font(500, 18, 'sans');
-    g.fillText('Designed by 大傳 3B B3233508 徐子薇  ·  URL Hash 可直接分享', cw / 2, 932);
+    g.fillStyle = 'rgba(200, 212, 232, 0.68)'; g.font = font(500, 18, 'sans');
+    g.fillText('大傳 3B 徐子薇設計  ·  複製網址即可分享整台車', cw / 2, 932);
     g.textAlign = 'left';
   };
 

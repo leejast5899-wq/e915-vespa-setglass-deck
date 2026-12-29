@@ -51,17 +51,44 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
   P({ x: 0, y: PIC.y, w: 1920, h: 8, color: BLUE, color2: AMBER, gradAngle: 0, order: 1 });   // dual-workshop top band (SetGlass cyan -> Vespa amber)
   P({ x: X, y: 1080 - PIC.y - 86, w: 1920 - 2 * X, h: 1, color: '#1e3252', order: 1 });           // footer rule
   const WORDS = slideWords();
-  const kick = sov.add(ctx.text(`${WORDS.lesson.replace('{n}', num)}　${S.title}`, { x: X, y: 178, size: 26, weight: 500, color: '#f6bc6e', tracking: 0.2, valign: 'middle', order: 2, shadow: 0 }));
-  const title = sov.add(ctx.text(sl.title, { x: X, y: 222, size: 78, weight: 900, font: 'serif', color: INK, tracking: 0.02, valign: 'top', maxWidth: 1620, leading: 1.15, order: 2, shadow: 0 }));
-  const big = sov.add(ctx.text(num, { x: 1920 - X + 10, y: 560, size: 400, weight: 900, color: '#132440', tracking: -0.04, align: 'right', valign: 'middle', order: 1, shadow: 0 }));
-  const rule = P({ x: X, y: 352, w: 120, h: 7, color: BLUE, color2: AMBER, gradAngle: 0, order: 2 });
-  const n = sl.points.length, gap = n > 3 ? 104 : 124, y0 = 438;
-  const pts = sl.points.map((t, i) => ({
-    bg: P({ x: X - 20, y: y0 + i * gap - 38, w: 1460, h: 76, r: 12, color: '#182f57', order: 1 }),
-    dot: P({ x: X + 6, y: y0 + i * gap - 9, w: 18, h: 18, r: 4, color: BLUE, order: 2 }),
-    t: sov.add(ctx.text(t, { x: X + 52, y: y0 + i * gap, size: 46, weight: 600, color: '#f4f7fc', tracking: 0.01, valign: 'middle', maxWidth: 1380, order: 2, shadow: 0 })),
-  }));
-  const foot = sov.add(ctx.text(WORDS.footer, { x: X, y: 1080 - PIC.y - 46, size: 22, weight: 400, color: '#7c7270', tracking: 0.12, valign: 'middle', order: 2, shadow: 0 }));
+  const kick = sov.add(ctx.text(`${WORDS.lesson.replace('{n}', num)}　${S.title}`, { x: X, y: 170, size: 25, weight: 600, color: '#f6bc6e', tracking: 0.16, valign: 'middle', order: 2, shadow: 0 }));
+  const title = sov.add(ctx.text(sl.title, { x: X, y: 212, size: 70, weight: 900, font: 'serif', color: INK, tracking: 0.02, valign: 'top', maxWidth: 1460, leading: 1.15, order: 2, shadow: 0 }));
+  const coreSub = S.core ? sov.add(ctx.text(S.core, { x: X, y: 312, size: 28, weight: 500, color: '#9adfff', tracking: 0.02, valign: 'top', maxWidth: 1460, leading: 1.25, order: 2, shadow: 0 })) : null;
+  const big = sov.add(ctx.text(num, { x: 1920 - X, y: 222, size: 180, weight: 900, color: '#172d54', tracking: -0.04, align: 'right', valign: 'middle', order: 1, shadow: 0 }));
+  const rule = P({ x: X, y: 372, w: 120, h: 6, color: BLUE, color2: AMBER, gradAngle: 0, order: 2 });
+  const n = sl.points.length;
+  const useBento = n === 4;
+  const pts = sl.points.map((t, i) => {
+    const m = /^([^：:]+)[：:]\s*(.+)$/.exec(t);
+    const tag = m ? m[1].trim() : `重點 ${i + 1}`;
+    const desc = m ? m[2].trim() : t;
+    const isWarn = /限制|提醒|邊界|痛點/.test(tag);
+    const accent = isWarn ? AMBER : (i % 2 === 0 ? BLUE : '#5eead4');
+    const pillBg = isWarn ? '#3a2b1d' : '#12365c';
+    const tagCol = isWarn ? '#ffd696' : '#8ceeff';
+    if (useBento) {
+      const col = i % 2, row = Math.floor(i / 2);
+      const cardW = 792, cardH = 196, gapX = 36, gapY = 26;
+      const cx = X + col * (cardW + gapX), cy = 408 + row * (cardH + gapY);
+      const pillW = Math.max(168, tag.length * 28 + 92);
+      return {
+        bg: P({ x: cx, y: cy, w: cardW, h: cardH, r: 18, color: '#152b52', stroke: isWarn ? '#5c4b34' : '#26497a', strokeW: 2, order: 1 }),
+        bar: P({ x: cx, y: cy + 18, w: 7, h: cardH - 36, r: 4, color: accent, order: 2 }),
+        pill: P({ x: cx + 28, y: cy + 26, w: pillW, h: 38, r: 19, color: pillBg, order: 2 }),
+        tagT: sov.add(ctx.text(`${String(i + 1).padStart(2, '0')}  ${tag}`, { x: cx + 48, y: cy + 45, size: 24, weight: 700, color: tagCol, tracking: 0.04, valign: 'middle', order: 3, shadow: 0 })),
+        bodyT: sov.add(ctx.text(desc, { x: cx + 32, y: cy + 92, size: 38, weight: 600, color: '#f8f6f0', tracking: 0.01, valign: 'top', maxWidth: cardW - 64, leading: 1.32, order: 3, shadow: 0 })),
+      };
+    }
+    const gap = n > 3 ? 104 : 124, y0 = 438;
+    return {
+      bg: P({ x: X - 20, y: y0 + i * gap - 38, w: 1460, h: 76, r: 12, color: '#182f57', order: 1 }),
+      bar: P({ x: X + 6, y: y0 + i * gap - 9, w: 18, h: 18, r: 4, color: accent, order: 2 }),
+      pill: null,
+      tagT: null,
+      bodyT: sov.add(ctx.text(t, { x: X + 52, y: y0 + i * gap, size: 46, weight: 600, color: '#f4f7fc', tracking: 0.01, valign: 'middle', maxWidth: 1380, order: 2, shadow: 0 })),
+    };
+  });
+  const foot = sov.add(ctx.text(WORDS.footer, { x: X, y: 1080 - PIC.y - 46, size: 22, weight: 400, color: '#8f9eb8', tracking: 0.1, valign: 'middle', order: 2, shadow: 0 }));
   // reference row: the label is part of the slide; the icon chips are real links laid over the slide once it fills the frame
   const RY = 846, touch = matchMedia('(pointer:coarse)').matches, CH = touch ? 100 : 64, CG = touch ? 24 : 18;
   const refs = sl.refs ? VEND.filter(([v]) => sl.refs[v]) : [];
@@ -117,8 +144,17 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
       const tIn = 2.0;
       kick.show(K(0.2, 0.9, E.lin), { style: 'fade', by: 'line', stagger: 0 });
       title.show(K(tIn, tIn + 0.8, E.lin), { style: 'rise', by: 'line', stagger: 0 });
+      if (coreSub) coreSub.show(K(tIn + 0.25, tIn + 0.95, E.lin), { style: 'fade', by: 'line', stagger: 0 });
       rule.alpha(K(tIn + 0.3, tIn + 0.9, E.lin));
-      pts.forEach((q, i) => { const a = tIn + 0.8 + i * 1.0; q.t.show(K(a, a + 0.6, E.lin), { style: 'rise', by: 'line', stagger: 0 }); q.dot.alpha(K(a, a + 0.3, E.lin)); q.bg.alpha(K(a, a + 0.4, E.lin) * 0.56); });
+      pts.forEach((q, i) => {
+        const a = tIn + 0.65 + i * 0.6;
+        const ka = K(a, a + 0.55, E.lin);
+        q.bg.alpha(ka * 0.92);
+        q.bar.alpha(ka);
+        if (q.pill) q.pill.alpha(ka * 0.92);
+        if (q.tagT) q.tagT.show(ka, { style: 'fade', by: 'line', stagger: 0 });
+        q.bodyT.show(K(a + 0.08, a + 0.62, E.lin), { style: 'rise', by: 'line', stagger: 0 });
+      });
       big.show(K(1.6, 2.6, E.lin), { style: 'fade', by: 'line', stagger: 0 });
       foot.show(1, { style: 'fade', by: 'line', stagger: 0 }); page.show(1, { style: 'fade', by: 'line', stagger: 0 });
       // hand-held drift (fades out as we push in), rise from below

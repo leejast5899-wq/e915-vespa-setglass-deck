@@ -41,7 +41,7 @@ export async function boot({ scenes, transitions, audio, preload = null }) {
   const h1 = [...(card.title || document.title)].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
   const cardHTML = (status) => `<div class="art"${art ? ` style="background-image:url(${art})"` : ''}></div><div class="veil"></div>
 <div class="lb top"></div><div class="lb bot"></div>
-<div class="ttl t">${card.kicker ? `<p class="kick">${card.kicker}</p>` : ''}<h1>${h1}</h1>${card.sub ? `<p class="sub">${card.sub}</p>` : ''}<p class="key-hint"><kbd>←</kbd><kbd>→</kbd> / <kbd>Space</kbd> 翻頁 · <kbd>Shift</kbd>+<kbd>←→</kbd> 跳整幕 · <kbd>T</kbd> 目錄 · <kbd>F</kbd> 全螢幕 · <kbd>H</kbd> 快捷鍵</p></div>
+<div class="ttl t">${card.kicker ? `<p class="kick">${card.kicker}</p>` : ''}<h1>${h1}</h1>${card.sub ? `<p class="sub">${card.sub}</p>` : ''}<p class="key-hint"><kbd>←</kbd><kbd>→</kbd> / <kbd>空白鍵</kbd> 翻頁 · <kbd>T</kbd> 目錄 · <kbd>N</kbd> 提詞 · <kbd>F</kbd> 全螢幕 · <kbd>H</kbd> 說明</p></div>
 <div class="credit t">${card.creditHref ? `<a href="${card.creditHref}" target="_blank" rel="noopener noreferrer">${card.credit || ''}</a>` : card.credit || ''}</div>
 <div class="st t"><span class="lbl">${status}</span><span class="pct">0</span><span class="trk"><i></i><b></b><span class="fly"><span class="bob">${BIRD}</span></span></span></div>`;
   load.innerHTML = cardHTML(tr('loading', '여는 중'));

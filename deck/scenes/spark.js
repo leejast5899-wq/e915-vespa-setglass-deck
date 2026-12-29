@@ -106,13 +106,10 @@ export const spark = {
     const camRig = paperCinemaRig(W, { scale: 1.02, showAudioTray: true });
     camRig.group.rotation.y = -0.52;
     setStage.add(camRig.group);
-    const glassCard = setGlassPanel(W, { kind: 'callsheet', w: 1.48, h: 0.92 });
-    glassCard.group.position.set(-0.10, 1.12, -0.56);
-    glassCard.group.rotation.y = -0.16;
-    const lutMini = setGlassPanel(W, { kind: 'lut', w: 0.92, h: 0.58 });
-    lutMini.group.position.set(1.16, 1.52, -0.62);
-    lutMini.group.rotation.y = -0.28;
-    setStage.add(glassCard.group, lutMini.group);
+    const glassCard = setGlassPanel(W, { kind: 'previs', w: 1.56, h: 0.98 });
+    glassCard.group.position.set(0.04, 1.18, -0.56);
+    glassCard.group.rotation.y = -0.18;
+    setStage.add(glassCard.group);
     scene.add(setStage);
 
     const glowL = sprite('#9a84bc', 2.2, 0.24); glowL.mesh.position.set(-1.35, 0.95, -0.75);
@@ -198,8 +195,7 @@ export const spark = {
           setStage.scale.setScalar(0.0001);
           setStage.position.y = -2.5;
         }
-        glassCard.group.position.y = 1.12 + Math.sin(s.t * 1.2) * 0.02;
-        lutMini.group.position.y = 1.52 + Math.cos(s.t * 1.3) * 0.018;
+        glassCard.group.position.y = 1.18 + Math.sin(s.t * 1.2) * 0.02;
         camRig.clap((1 - s.k(1, 3.4, 3.85, E.out3)) * riseR);
         s.once('spark_unfold', s.at(1) >= 0.45, () => playCueFoley('mech', 0.48));
         s.once('spark_clap', s.at(1) >= 3.82, () => playCueFoley('clap', 0.52));
