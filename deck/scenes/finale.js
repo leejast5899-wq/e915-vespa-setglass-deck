@@ -51,7 +51,7 @@ export const finale = {
     const rule = ov.add(new ctx.Panel({ x: X, y: 678, w: 580, h: 1, color: AMBER, color2: 'rgba(0,0,0,0)', gradAngle: 0, order: 5 }));
     const close = T('大傳 3B 第 11 組 · 實機互動成果展', { x: X, y: 730, size: 26, weight: 500, font: 'serif', color: '#e9e0cc', tracking: 0.1 });
     const site = T('感謝聆聽', { x: X - 4, y: 824, size: 74, weight: 700, font: 'serif', color: AMBER, tracking: 0.08 });
-    const siteSub = T('李丞凱 · 孔祥暐 · 徐子薇 · 潘培哲　｜　按 T 可隨時跳轉任一幕', { x: X, y: 896, size: 18, weight: 400, color: DIM, tracking: 0.14 });
+    const siteSub = T('李丞凱 · 孔祥暐 · 徐子薇 · 潘培哲　｜　T 目錄 · O 總覽 · H 快捷鍵 · 點 QR 放大試玩', { x: X, y: 896, size: 18, weight: 400, color: DIM, tracking: 0.14 });
 
     ensureLiveUI();
     const sh = shell(ctx, st, 'finale', { scrimStrength: 0 });

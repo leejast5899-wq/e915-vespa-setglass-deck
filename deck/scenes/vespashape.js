@@ -191,7 +191,7 @@ export const vespashape = {
     const probe = createLocalEnvProbe(ctx, scene, { pos: [0, 1.45, 0.55] });
     let probeBaked = false;
     let flippedDark = false;
-    const sh = shell(ctx, st, 'vespashape', { scrimStrength: 0.56 });
+    const sh = shell(ctx, st, 'vespashape', { scrimStrength: 0.74 });
 
     return {
       update(s) {

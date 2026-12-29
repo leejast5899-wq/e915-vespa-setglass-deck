@@ -617,12 +617,14 @@ const SF = {
   slate: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="2.5" y="6" width="11" height="7.5" rx="1.6"/><path d="M2.5 6l10.2-2.6.8 2.6"/></svg>',
   cursor: '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3.5 2.5l9 4.2-4.1 1.4-1.4 4.1z"/></svg>',
   check: '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>',
+  collapse: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M9.5 2.5v11M6.5 6l2 2-2 2"/></svg>',
+  expandPanel: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/><circle cx="5.5" cy="4" r="1.4" fill="currentColor"/><circle cx="10.5" cy="8" r="1.4" fill="currentColor"/><circle cx="6.5" cy="12" r="1.4" fill="currentColor"/></svg>',
 };
 
 const CSS = `
 .ld-wrap{--u:calc(var(--s,1)*1px);position:absolute;right:calc(30*var(--u));top:50%;transform:translateY(-50%);z-index:26;width:calc(384*var(--u));min-width:312px;max-width:34vw;color:#f4f6fb;font:500 max(12px,calc(14*var(--u)))/1.35 "NotoSansTC",system-ui,sans-serif;transition:opacity .32s ease,transform .35s cubic-bezier(.2,.75,.2,1);pointer-events:auto;user-select:none}
 #ui .ld-wrap.off{opacity:0;pointer-events:none;visibility:hidden;transform:translateY(-50%) translateX(calc(24*var(--u)))}
-.ld-wrap.collapsed{width:auto;min-width:0}
+.ld-wrap.collapsed{top:auto;bottom:calc(118*var(--u));transform:none;width:auto;min-width:0}
 .ld-card{position:relative;overflow:hidden;border-radius:calc(22*var(--u));padding:calc(14*var(--u)) calc(15*var(--u)) calc(13*var(--u));backdrop-filter:blur(24px) saturate(175%);-webkit-backdrop-filter:blur(24px) saturate(175%);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(0,0,0,.52);transition:background .3s,border-color .3s}
 .ld-wrap.theme-vespa .ld-card{background:linear-gradient(162deg,rgba(20,16,34,.88),rgba(10,10,18,.92));border:1px solid rgba(182,132,255,.38);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(0,0,0,.58),inset 0 1px 0 rgba(255,214,160,.18)}
 .ld-wrap.theme-setglass .ld-card{background:linear-gradient(158deg,rgba(28,44,66,.80),rgba(13,22,36,.88));border:1px solid rgba(206,236,255,.38);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(4,12,24,.54),inset 0 1px 0 rgba(255,255,255,.36)}
@@ -650,7 +652,7 @@ const CSS = `
 .theme-setglass .ld-tab.on{background:rgba(92,216,238,.28);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 2px 10px rgba(92,216,238,.22)}
 .ld-sec{margin-top:calc(9*var(--u))}
 .ld-sec:first-of-type{margin-top:0}
-.ld-lbl{display:flex;justify-content:space-between;align-items:center;font-size:max(10.5px,calc(11.5*var(--u)));letter-spacing:.06em;color:rgba(218,228,244,.76);margin-bottom:calc(5*var(--u))}
+.ld-lbl{display:flex;justify-content:space-between;align-items:center;font-size:max(10.5px,calc(11.5*var(--u)));letter-spacing:.06em;color:rgba(228,236,250,.86);margin-bottom:calc(5*var(--u))}
 .ld-lbl strong{color:#ffd696;font-family:"JetBrainsMono",monospace;font-weight:700}
 .theme-setglass .ld-lbl strong{color:#8ceeff}
 .ld-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(6*var(--u))}
@@ -661,7 +663,7 @@ const CSS = `
 .ld-btn:active{transform:scale(.96)}
 .ld-btn.card{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:calc(7*var(--u)) calc(9*var(--u));text-align:left}
 .ld-btn.card b{font-size:max(12px,calc(13*var(--u)));font-weight:700;color:#fff;line-height:1.15}
-.ld-btn.card small{font-size:max(10.5px,calc(11*var(--u)));color:rgba(210,220,238,.74);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ld-btn.card small{font-size:max(10.5px,calc(11*var(--u)));color:rgba(220,228,244,.82);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ld-btn.span2{grid-column:span 2;flex-direction:row;justify-content:space-between;align-items:center}
 .ld-cchip{width:calc(9*var(--u));height:calc(9*var(--u));border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.45)}
 .theme-vespa .ld-btn.on{background:linear-gradient(135deg,rgba(158,98,255,.36),rgba(240,84,158,.24));border-color:#d8a8ff;color:#fff;box-shadow:0 0 calc(14*var(--u)) rgba(158,98,255,.32)}
@@ -676,7 +678,7 @@ const CSS = `
 .ld-sw{all:unset;cursor:pointer;width:100%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.28);box-shadow:inset 0 2px 6px rgba(255,255,255,.42),0 2px 8px rgba(0,0,0,.38);transition:transform .16s,border-color .16s,box-shadow .16s;box-sizing:border-box}
 .ld-sw:hover{transform:scale(1.08)}
 .ld-sw.on{border-color:#fff;transform:scale(1.1);box-shadow:0 0 0 2px rgba(216,168,255,.8),inset 0 2px 6px rgba(255,255,255,.55)}
-.ld-note{margin-top:4px;font-size:max(10px,calc(10.5*var(--u)));color:rgba(218,226,242,.62);line-height:1.3}
+.ld-note{margin-top:4px;font-size:max(10px,calc(10.5*var(--u)));color:rgba(224,232,248,.76);line-height:1.3}
 .ld-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(5*var(--u))}
 .ld-tog{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:calc(5.5*var(--u)) calc(6*var(--u));border-radius:999px;font-size:max(10px,calc(11*var(--u)));color:rgba(220,228,242,.72);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);white-space:nowrap}
 .ld-tog.on{background:rgba(61,242,142,.18);border-color:rgba(94,246,162,.55);color:#bdfcd8}
@@ -690,10 +692,12 @@ const CSS = `
 .ld-spec-total b{font-family:"JetBrainsMono",monospace;color:#fde047;font-size:max(12px,calc(13.5*var(--u)))}
 .ld-row{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:calc(8*var(--u));padding:calc(6.5*var(--u)) calc(9*var(--u));border-radius:calc(10*var(--u));background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);transition:background .16s,border-color .16s}
 .ld-row:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.26)}
+.theme-setglass .ld-row.on{background:rgba(92,216,238,.22);border-color:#98ecff;box-shadow:0 0 12px rgba(92,216,238,.24)}
+.theme-vespa .ld-row.on{background:linear-gradient(135deg,rgba(158,98,255,.32),rgba(240,84,158,.22));border-color:#d8a8ff;box-shadow:0 0 12px rgba(158,98,255,.28)}
 .ld-row .l{display:flex;align-items:center;gap:calc(7*var(--u));min-width:0}
 .ld-row .meta{display:flex;flex-direction:column;min-width:0}
 .ld-row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(11px,calc(12.2*var(--u)));color:#f2f6fc}
-.ld-row .sub{font:500 max(9.5px,calc(10*var(--u)))/1.1 "JetBrainsMono",monospace;color:rgba(190,210,235,.64)}
+.ld-row .sub{font:500 max(9.5px,calc(10*var(--u)))/1.1 "JetBrainsMono",monospace;color:rgba(202,220,242,.78)}
 .ld-pill{flex:none;font:700 max(9.5px,calc(10*var(--u)))/1 "JetBrainsMono",monospace;padding:calc(4*var(--u)) calc(7*var(--u));border-radius:999px}
 .ld-pill.DONE{background:rgba(61,242,142,.2);color:#5ef6a2;border:1px solid rgba(61,242,142,.5)}
 .ld-pill.LIVE{background:rgba(92,216,238,.24);color:#8ceeff;border:1px solid rgba(92,216,238,.55)}
@@ -719,8 +723,11 @@ const CSS = `
 .ld-actions{margin-top:calc(8*var(--u));display:grid;grid-template-columns:1.25fr 1fr;gap:calc(6*var(--u))}
 .ld-toast{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%) translateY(6px);padding:5px 12px;border-radius:999px;background:rgba(10,16,28,.94);border:1px solid rgba(152,236,255,.55);box-shadow:0 8px 24px rgba(0,0,0,.55);color:#fff;font-size:max(10.5px,calc(11.5*var(--u)));font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:28}
 .ld-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-.ld-foot{margin-top:calc(8*var(--u));display:flex;justify-content:space-between;align-items:center;font-size:max(9.5px,calc(10.5*var(--u)));color:rgba(218,226,240,.54)}
-.ld-pill-fab{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:calc(8*var(--u));padding:calc(10*var(--u)) calc(14*var(--u));border-radius:999px;background:rgba(16,20,34,.88);border:1px solid rgba(210,230,255,.38);color:#f4f7ff;font-weight:700;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(0,0,0,.48)}
+.ld-foot{margin-top:calc(8*var(--u));display:flex;justify-content:space-between;align-items:center;font-size:max(9.5px,calc(10.5*var(--u)));color:rgba(224,232,246,.72)}
+.ld-pill-fab{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:calc(8*var(--u));padding:calc(10*var(--u)) calc(14*var(--u));border-radius:999px;background:rgba(16,20,34,.90);border:1px solid rgba(210,230,255,.42);color:#f4f7ff;font-size:max(12px,calc(13*var(--u)));font-weight:700;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(0,0,0,.52);transition:background .16s,border-color .16s,transform .16s}
+.ld-pill-fab:hover{background:rgba(28,36,58,.95);border-color:#ffd696;transform:translateY(-1px)}
+.ld-pill-fab kbd{padding:1px 6px;border:1px solid rgba(255,214,150,.45);border-radius:4px;background:rgba(0,0,0,.38);font:700 .86em/1.25 "JetBrainsMono",monospace;color:#ffd696}
+.ld-wrap button:focus-visible,.ld-wrap input:focus-visible,.ld-app-modal button:focus-visible,.ld-app-modal a:focus-visible{outline:2px solid #ffd696;outline-offset:2px}
 .ld-qr-dock{--u:calc(var(--s,1)*1px);position:absolute;right:calc(48*var(--u));bottom:calc(116*var(--u));z-index:26;display:flex;align-items:flex-end;gap:calc(16*var(--u));pointer-events:auto;transition:opacity .4s ease,transform .4s ease}
 #ui .ld-qr-dock.off{opacity:0;pointer-events:none;visibility:hidden;transform:translateY(calc(16*var(--u)))}
 .ld-qr-card{display:flex;align-items:center;gap:calc(14*var(--u));padding:calc(13*var(--u)) calc(18*var(--u)) calc(13*var(--u)) calc(13*var(--u));border-radius:calc(20*var(--u));background:linear-gradient(155deg,rgba(20,24,38,.92),rgba(10,12,20,.96));border:1.5px solid rgba(244,196,120,.52);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 calc(18*var(--u)) calc(44*var(--u)) rgba(0,0,0,.62);color:#f5f0e6;text-decoration:none;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
@@ -731,7 +738,9 @@ const CSS = `
 .ld-qr-meta em{font-style:normal;font:700 max(10.5px,calc(12*var(--u)))/1 "JetBrainsMono",monospace;letter-spacing:.10em;color:#f7c273;white-space:nowrap}
 .ld-qr-meta b{font:800 max(13.5px,calc(18*var(--u)))/1.2 "NotoSerifTC",serif;color:#fff;white-space:nowrap}
 .ld-qr-meta small{font-size:max(11px,calc(12*var(--u)));color:rgba(238,234,224,.84);white-space:nowrap}
-.ld-qr-play{all:unset;margin-top:2px;align-self:flex-start;cursor:pointer;padding:calc(5*var(--u)) calc(10*var(--u));border-radius:999px;background:linear-gradient(135deg,rgba(158,98,255,.45),rgba(92,216,238,.36));border:1px solid rgba(206,234,255,.55);color:#fff;font-size:max(10.5px,calc(11.5*var(--u)));font-weight:700;white-space:nowrap}
+.ld-qr-btns{display:flex;align-items:center;gap:6px;margin-top:2px}
+.ld-qr-play{all:unset;align-self:flex-start;cursor:pointer;padding:calc(5*var(--u)) calc(10*var(--u));border-radius:999px;background:linear-gradient(135deg,rgba(158,98,255,.45),rgba(92,216,238,.36));border:1px solid rgba(206,234,255,.55);color:#fff;font-size:max(10.5px,calc(11.5*var(--u)));font-weight:700;white-space:nowrap}
+.ld-qr-play.sec{background:rgba(31,61,52,.85);border-color:rgba(243,214,95,.55);color:#f3d65f}
 .ld-qr-play:hover{filter:brightness(1.15)}
 .ld-qr-modal,.ld-app-modal{--u:calc(var(--s,1)*1px);position:absolute;inset:0;z-index:48;background:rgba(5,7,14,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;pointer-events:auto}
 .ld-app-modal{z-index:50;padding:calc(22*var(--u))}
@@ -887,7 +896,7 @@ function mountLiveUI(deck) {
     </div>
     <div class="ld-qr-card" data-open-qr="1" title="點擊放大全螢幕 QR 供台下掃描">
       <div class="ld-qr-box">${qrSvg(SETGLASS_URL)}</div>
-      <div class="ld-qr-meta"><em>APP 02 · 掃碼試玩</em><b>SetGlass 片場助手</b><small>點 QR 放大全螢幕</small><button class="ld-qr-play" type="button" data-open-app="setglass">${SF.play} 簡報內直接試玩</button></div>
+      <div class="ld-qr-meta"><em>APP 02 · 掃碼試玩</em><b>SetGlass 片場助手</b><small>點 QR 放大全螢幕</small><div class="ld-qr-btns"><button class="ld-qr-play" type="button" data-open-app="setglass">${SF.play} 開啟 SetGlass</button><button class="ld-qr-play sec" type="button" data-open-app="previs">3D 預演</button></div></div>
     </div>`;
   for (const ev of ['pointerdown', 'pointerup', 'click']) qrDock.addEventListener(ev, stop);
   qrDock.addEventListener('click', (e) => {
@@ -1019,7 +1028,8 @@ function mountLiveUI(deck) {
     if (!LIVE_SCENES.has(curScene) || lastPhone) return;
 
     if (collapsed) {
-      wrap.innerHTML = `<button class="ld-pill-fab" data-act="toggle"><span class="ld-dot"></span>${isVespa ? '開啟 Vespa 控制台' : '開啟 SetGlass 控制台'}</button>`;
+      const lbl = isVespa ? '展開 Vespa 控制台' : (curScene === 'setprevis' ? '展開預演控制台' : '展開 SetGlass 控制台');
+      wrap.innerHTML = `<button class="ld-pill-fab" data-act="toggle" title="展開控制台 (C)">${SF.expandPanel} ${lbl} <kbd>C</kbd></button>`;
       return;
     }
 
@@ -1048,13 +1058,13 @@ function mountLiveUI(deck) {
             <span class="ld-dot"></span>
             <div class="ld-app-titles">
               <b>Vespa Pride 3D</b>
-              <span>改裝示意 NT$ ${budget.total.toLocaleString()}</span>
+              <span>示意 NT$ ${budget.total.toLocaleString()}</span>
             </div>
           </div>
           <div class="ld-hbtns">
             <button class="ld-iconbtn app-launch" data-act="openApp" data-val="vespa" title="在簡報內開啟完整版 Vespa App">${SF.expand} 實機 App</button>
             <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">${SF.reset}</button>
-            <button class="ld-iconbtn" data-act="toggle" title="收合面板">收合</button>
+            <button class="ld-iconbtn" data-act="toggle" title="收合面板 (C)" aria-label="收合面板">${SF.collapse}</button>
           </div>
         </div>`;
 
@@ -1148,14 +1158,14 @@ function mountLiveUI(deck) {
               <em style="position:static;font-size:11px;color:#f3d65f">204</em>
             </div>
             <div class="ld-app-titles">
-              <b>3D 打光與機位預演</b>
-              <span>7.64×7.725m 實景測繪 · SetGlass 第五分頁</span>
+              <b>204 教室預演</b>
+              <span>7.6×7.7m · 第五分頁</span>
             </div>
           </div>
           <div class="ld-hbtns">
             <button class="ld-iconbtn app-launch" data-act="openApp" data-val="previs" title="在簡報內開啟 204 教室 3D 打光預演實機">${SF.expand} 實機 App</button>
             <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">${SF.reset}</button>
-            <button class="ld-iconbtn" data-act="toggle" title="收合面板">收合</button>
+            <button class="ld-iconbtn" data-act="toggle" title="收合面板 (C)" aria-label="收合面板">${SF.collapse}</button>
           </div>
         </div>`;
 
@@ -1209,14 +1219,14 @@ function mountLiveUI(deck) {
               <em>${pct}%</em>
             </div>
             <div class="ld-app-titles">
-              <b>SetGlass 片場助手</b>
-              <span>《夜雨》大仁館 · 單機本機紀錄</span>
+              <b>SetGlass 助手</b>
+              <span>《夜雨》大仁館 · 單機</span>
             </div>
           </div>
           <div class="ld-hbtns">
             <button class="ld-iconbtn app-launch" data-act="openApp" data-val="setglass" title="在簡報內開啟完整版 SetGlass App">${SF.expand} 實機 App</button>
             <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">${SF.reset}</button>
-            <button class="ld-iconbtn" data-act="toggle" title="收合面板">收合</button>
+            <button class="ld-iconbtn" data-act="toggle" title="收合面板 (C)" aria-label="收合面板">${SF.collapse}</button>
           </div>
         </div>`;
 
@@ -1294,7 +1304,7 @@ function mountLiveUI(deck) {
         ${bodyHtml}
         ${camBarHtml}
         ${actionsHtml}
-        <div class="ld-foot"><span>${SF.cursor} ${isTouch ? '拖曳轉 3D・雙指縮放' : '拖曳轉 3D・滾輪翻頁・Shift+滾輪縮放'}</span><span>離線互動預演</span></div>
+        <div class="ld-foot"><span>${SF.cursor} ${isTouch ? '拖曳轉 3D・雙指縮放' : 'C 收合面板 · 拖曳轉 3D · 滾輪翻頁'}</span><span>離線預演</span></div>
       </div>`;
   }
 
@@ -1462,6 +1472,18 @@ function mountLiveUI(deck) {
     qrDock.classList.toggle('off', curScene !== 'finale');
     renderPanel();
   }
+
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (e.key !== 'c' && e.key !== 'C') return;
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (!LIVE_SCENES.has(curScene) || lastPhone) return;
+    if (document.querySelector('.ld-app-modal,.over,.help,.toc')) return;
+    collapsed = !collapsed;
+    playFoley('mech');
+    renderPanel();
+  });
 
   _syncRender = renderPanel;
   deck.on('move', syncScene);
