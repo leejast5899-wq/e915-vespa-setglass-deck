@@ -14,7 +14,10 @@ async def main():
     tmp = pathlib.Path(tempfile.mkdtemp()); dst = tmp / html.name; shutil.copy(html, dst)
     R = {'requests': [], 'console': [], 'pageerrors': [], 'checks': {}, 'perf_ms': {}, 'captures': []}
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(channel='chromium', headless=True, args=ARGS)
+        try:
+            b = await pw.chromium.launch(channel='chromium', headless=True, args=ARGS)
+        except Exception:
+            b = await pw.chromium.launch(channel='chrome', headless=True, args=ARGS)
         ctx = await b.new_context(viewport={'width': 1920, 'height': 1080})
         pg = await ctx.new_page()
         pg.on('request', lambda r: R['requests'].append(r.url[:120]) if not r.url.startswith(('file:', 'data:', 'blob:', 'about:')) else None)

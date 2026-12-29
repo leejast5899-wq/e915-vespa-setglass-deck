@@ -3,7 +3,19 @@
 import * as THREE from 'three';
 
 const ENV_CACHE = new WeakMap();
+const PMREM_CACHE = new WeakMap();
 let MAPS = null;
+
+function getSharedPMREM(r) {
+  let p = PMREM_CACHE.get(r);
+  if (!p) {
+    p = new THREE.PMREMGenerator(r);
+    p.compileEquirectangularShader();
+    p.compileCubemapShader();
+    PMREM_CACHE.set(r, p);
+  }
+  return p;
+}
 let CONTACT_SHADOW_TEX = null;
 const IS_MOBILE = (typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) || (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || ''));
 const isLowTier = (gfx) => Boolean(IS_MOBILE || gfx?.isLowEnd || (typeof window !== 'undefined' && window.__GPU_TIER === 'low'));
@@ -234,12 +246,11 @@ export function getStudioEnv(gfx, preset = 'studio') {
   if (byPreset.has(key)) return byPreset.get(key);
   preset = key;
 
-  const pmrem = new THREE.PMREMGenerator(gfx.r);
-  pmrem.compileEquirectangularShader();
+  const pmrem = getSharedPMREM(gfx.r);
 
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(
-    preset === 'mist' ? '#121b28' : preset === 'dawn' ? '#191826' : '#12141e'
+    preset === 'white' ? '#e8edf5' : preset === 'mist' ? '#121b28' : preset === 'dawn' ? '#191826' : '#12141e'
   );
 
   const softboxTex = makeSoftboxTexture();
@@ -262,35 +273,46 @@ export function getStudioEnv(gfx, preset = 'studio') {
   };
 
   // Primary huge overhead diffused silk softbox (creamy Apple industrial-design highlight ribbon)
-  softbox('#fff2e2', preset === 'mist' ? 2.1 : 2.5, 20, 11.5, [0, 8.6, 0.5], [Math.PI / 2, 0, 0]);
-  // Restrained 3400K warm practical tungsten bounce (left-front)
-  softbox('#ffcea0', preset === 'mist' ? 1.45 : 1.9, 12.0, 7.8, [-9.2, 3.8, 5.2], [0, Math.PI / 3, 0]);
-  // Quiet misty 4400K overcast Taipei blue-hour fill (right-back)
-  softbox('#a4cae4', preset === 'neon' ? 1.95 : 1.7, 10.5, 8.2, [9.2, 3.6, -4.4], [0, -Math.PI * 0.65, 0]);
-  // Muted aubergine-violet / slate secondary edge fill (left-back)
-  softbox(preset === 'mist' ? '#7ea2c6' : '#a894ce', preset === 'neon' ? 1.65 : 1.35, 8.8, 7.0, [-8.5, 4.0, -6.2], [0, Math.PI * 0.72, 0]);
-  // Subtle front low wrap fill so dark metal bevels remain legible without flattening shadows
-  softbox('#cfd8e6', 0.95, 16, 4.8, [0, 1.8, 10.2], [0, Math.PI, 0]);
+  softbox('#fff4e6', preset === 'mist' ? 2.6 : 3.2, 22, 10.5, [0, 8.6, 0.4], [Math.PI / 2, 0, 0]);
+  // Crisp twin automotive light-tunnel strips overhead for vivid sculpted lacquer reflection bands
+  softbox('#f8fbff', preset === 'mist' ? 1.75 : 2.2, 22, 1.25, [0, 7.6, -2.6], [Math.PI / 2.2, 0, 0]);
+  softbox('#fff0dc', preset === 'mist' ? 1.45 : 1.85, 20, 1.05, [0, 7.2, 3.8], [Math.PI / 1.85, 0, 0]);
+  // Restrained warm practical gold ribbon (left-front)
+  softbox('#ffd9a8', preset === 'mist' ? 1.8 : 2.4, 12.5, 7.8, [-9.2, 3.8, 5.2], [0, Math.PI / 3, 0]);
+  // Crisp cool cyan edge-catchlight ribbon (right-back)
+  softbox('#8fe4ff', preset === 'neon' ? 2.55 : 2.15, 11.0, 8.2, [9.2, 3.6, -4.4], [0, -Math.PI * 0.65, 0]);
+  // Sculpted lateral edge catchlight ribbons
+  softbox(preset === 'mist' ? '#b8dcff' : '#a894ce', preset === 'neon' ? 2.1 : 1.75, 9.2, 7.0, [-8.5, 4.0, -6.2], [0, Math.PI * 0.72, 0]);
+  // Crisp front low wrap fill so dark chrome/metal bevels catch bright specular reflections
+  softbox('#e2ecf8', 1.45, 18, 4.6, [0, 1.8, 10.2], [0, Math.PI, 0]);
 
   if (preset === 'neon') {
-    softbox('#d97aa8', 1.25, 5.2, 6.0, [5.6, 2.8, -8.5], [0, -0.4, 0]);
+    softbox('#ff78b8', 2.05, 6.0, 6.2, [5.6, 2.8, -8.5], [0, -0.4, 0]);
+    softbox('#60e8ff', 1.85, 6.0, 5.2, [-6.0, 2.6, -7.8], [0, 0.5, 0]);
   } else if (preset === 'dawn') {
-    softbox('#f2c598', 1.75, 14, 4.8, [0, 2.8, -9.5], [0, 0, 0]);
+    softbox('#ffb878', 2.35, 16, 4.8, [0, 2.8, -9.5], [0, 0, 0]);
+    softbox('#9cd8ff', 1.65, 12, 4.2, [8.0, 5.2, -5.0], [0, -0.9, 0]);
+  } else if (preset === 'mist') {
+    softbox('#b8dcff', 2.1, 16, 5.2, [0, 4.5, -9.0], [0, 0, 0]);
   }
 
-  // Dark light-absorbing floor plane inside env dome for authentic underside falloff
+  // Dark light-absorbing floor plane inside env dome (bright diffused floor for Apple white studio preset)
   const envFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 24),
-    new THREE.MeshBasicMaterial({ color: '#07080d', side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: preset === 'white' ? '#d4dce6' : '#07080d', side: THREE.DoubleSide })
   );
+  if (preset === 'white') {
+    softbox('#ffffff', 2.8, 24, 14, [0, 8.2, 0], [Math.PI / 2, 0, 0]);
+    softbox('#f4f7fc', 2.2, 22, 10, [0, 2.5, 10.2], [0, Math.PI, 0]);
+    softbox('#eef3fa', 2.0, 22, 10, [0, 2.5, -10.2], [0, 0, 0]);
+  }
   envFloor.position.set(0, -6.5, 0);
   envFloor.rotation.x = -Math.PI / 2;
   envScene.add(envFloor);
 
   const prevTarget = gfx.r.getRenderTarget();
-  const rt = pmrem.fromScene(envScene, 0.045);
+  const rt = pmrem.fromScene(envScene, 0.04);
   gfx.r.setRenderTarget(prevTarget);
-  pmrem.dispose();
 
   envScene.traverse((obj) => {
     if (obj.isMesh) {
@@ -382,19 +404,19 @@ export function dampSlateFloor({ size = 56, color = '#14161e', wetness = 0.68 } 
       bumpMap: maps.asphaltBump,
       bumpScale: 0.008,
     }),
-    metalness: 0.06 + w * 0.04,
-    roughness: 0.94 - w * 0.28,
+    metalness: 0.08 + w * 0.08,
+    roughness: 0.88 - w * 0.34,
     roughnessMap: maps.asphaltRough,
-    envMapIntensity: 0.84 + w * 0.46,
+    envMapIntensity: 1.15 + w * 0.65,
   };
   // Use lighter MeshStandardMaterial on mobile & low-end/iGPU PCs to avoid expensive dual-lobe clearcoat over huge floor area
   const mat = low
     ? new THREE.MeshStandardMaterial(commonOpts)
     : new THREE.MeshPhysicalMaterial({
         ...commonOpts,
-        clearcoat: Math.min(0.42, w * 0.40),
-        clearcoatRoughness: 0.22,
-        reflectivity: 0.65,
+        clearcoat: Math.min(0.68, w * 0.62),
+        clearcoatRoughness: 0.12,
+        reflectivity: 0.85,
       });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
   mesh.rotation.x = -Math.PI / 2;
@@ -431,8 +453,8 @@ export function cinemaWorld(ctx, scene, {
   scene.userData._shadowChildCount = -1;
 
   scene.environment = getStudioEnv(ctx.gfx, envPreset);
-  // Soft-light compression: keep HDR reflections rich and wrap-around while preventing metallic clipping
-  scene.environmentIntensity = Math.min(1.12, Math.max(0.84, envI * 0.66));
+  // Crisp automotive-grade HDR reflections across lacquer, chrome, glass & damp stone
+  scene.environmentIntensity = Math.min(1.62, Math.max(1.22, envI * 0.90));
   scene.fog = new THREE.FogExp2(fog, density);
 
   const skyDome = studioBackdrop(backdropOpts);
@@ -492,5 +514,480 @@ export function cinemaWorld(ctx, scene, {
     skyDome, hemi, keyLight, rimLight, accentLight, fillLight,
     fogObj: scene.fog,
     tick() {},
+  };
+}
+
+// ---------------------------------------------------------------- Fresnel Rim Glow Shader Injection
+// Adds view-dependent grazing specular halo to reflective metals, lacquers, carbon & camera housings.
+export function enhanceFresnelRim(material, { color = '#cce8ff', strength = 0.55, power = 3.2 } = {}) {
+  if (!material || material.userData._fresnelRim || material.userData._planarRefl) return material;
+  material.userData._fresnelRim = true;
+  material.customProgramCacheKey = () => 'fresnel_rim_v1';
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uRimCol = { value: new THREE.Color(color) };
+    shader.uniforms.uRimStr = { value: strength };
+    shader.uniforms.uRimPow = { value: power };
+    material.userData._rimUniforms = shader.uniforms;
+    shader.fragmentShader =
+      `uniform vec3 uRimCol;\nuniform float uRimStr;\nuniform float uRimPow;\n` +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `float _fresRim = pow(max(1.0 - clamp(abs(dot(normalize(geometryNormal), normalize(geometryViewDir))), 0.0, 1.0), 1e-4), uRimPow);
+outgoingLight += uRimCol * (_fresRim * uRimStr);
+#include <opaque_fragment>`
+      );
+  };
+  material.needsUpdate = true;
+  return material;
+}
+
+// ---------------------------------------------------------------- Local HDR CubeCamera Self-Reflection Probe
+// Captures nearby 3D props, neon signs, orbs, glass panels & vehicles into a PMREM cubemap so surfaces reflect each other.
+// Zero per-frame runtime cost: baked once after settle + re-baked on stage/LUT switches.
+export function createLocalEnvProbe(ctx, scene, { pos = [0, 1.05, 0], size = 48 } = {}) {
+  const low = isLowTier(ctx?.gfx);
+  if (low) {
+    return {
+      cubeCam: null,
+      requestBake() { return true; },
+      step() { return true; },
+      bake() { return true; },
+    };
+  }
+  const cubeRT = new THREE.WebGLCubeRenderTarget(size, {
+    type: THREE.HalfFloatType,
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+  });
+  const cubeCam = new THREE.CubeCamera(0.18, 65, cubeRT);
+  cubeCam.position.set(...pos);
+  if (ctx.gfx.r.coordinateSystem !== undefined) {
+    cubeCam.coordinateSystem = ctx.gfx.r.coordinateSystem;
+  }
+  cubeCam.updateCoordinateSystem();
+  const pmrem = getSharedPMREM(ctx.gfx.r);
+  let lastEnvRT = null;
+  let pendingStep = -1; // -1 = idle, 0..5 = render 1 cubemap face per frame, 6 = finalize PMREM
+  let pendingHide = [];
+
+  const finalizePMREM = () => {
+    const r = ctx.gfx.r;
+    const prevTarget = r.getRenderTarget();
+    const nextEnv = pmrem.fromCubemap(cubeRT.texture);
+    r.setRenderTarget(prevTarget);
+    if (lastEnvRT) lastEnvRT.dispose();
+    lastEnvRT = nextEnv;
+    scene.environment = nextEnv.texture;
+  };
+
+  const renderFace = (faceIdx) => {
+    const r = ctx.gfx.r;
+    const camChild = cubeCam.children[faceIdx];
+    if (!camChild) return;
+    cubeCam.updateMatrixWorld(true);
+    const hidden = [];
+    for (const obj of pendingHide) {
+      if (obj && obj.visible) { obj.visible = false; hidden.push(obj); }
+    }
+    const prevTarget = r.getRenderTarget();
+    const prevShadowUpdate = r.shadowMap.needsUpdate;
+    r.shadowMap.needsUpdate = false;
+    r.setRenderTarget(cubeRT, faceIdx);
+    r.clear(true, true, false);
+    r.render(scene, camChild);
+    r.setRenderTarget(prevTarget);
+    r.shadowMap.needsUpdate = prevShadowUpdate;
+    for (const obj of hidden) obj.visible = true;
+  };
+
+  const requestBake = (hideList = [], probePos = null) => {
+    if (probePos) cubeCam.position.set(...probePos);
+    pendingHide = hideList || [];
+    // Headless static captures bake synchronously so every single frame has full self-reflection
+    if (ctx.qs && ctx.qs.has('headless')) {
+      for (let f = 0; f < 6; f++) renderFace(f);
+      finalizePMREM();
+      pendingStep = -1;
+      return true;
+    }
+    pendingStep = 0;
+    return true;
+  };
+
+  const step = () => {
+    if (pendingStep < 0) return true;
+    if (ctx.deck && ctx.deck.trans) return false;
+    if (pendingStep < 6) {
+      renderFace(pendingStep);
+      pendingStep++;
+      return false;
+    }
+    finalizePMREM();
+    pendingStep = -1;
+    return true;
+  };
+
+  return {
+    cubeCam,
+    requestBake,
+    step,
+    bake(hideList = [], probePos = null) {
+      requestBake(hideList, probePos);
+      if (ctx.qs && ctx.qs.has('headless')) return true;
+      return step();
+    },
+  };
+}
+
+// ---------------------------------------------------------------- Real-Time HDR Planar Mirror Reflector
+// Renders the scene mirrored across horizontal plane y into a HalfFloat render target so floors/plinths reflect
+// the 3D Vespa, ZV-E1, glass panels, glowing rings & headlights (including HDR bloom/halation in reflections!).
+const _REFL_BIAS = new THREE.Matrix4().set(
+  0.5, 0.0, 0.0, 0.5,
+  0.0, 0.5, 0.0, 0.5,
+  0.0, 0.0, 0.5, 0.5,
+  0.0, 0.0, 0.0, 1.0
+);
+
+export function createPlanarReflector(ctx, scene, cam, { y = 0, hide = [] } = {}) {
+  const low = isLowTier(ctx?.gfx);
+  const rt = new THREE.WebGLRenderTarget(low ? 224 : 400, low ? 126 : 225, {
+    type: THREE.HalfFloatType,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    depthBuffer: true,
+    samples: 0,
+  });
+  const mirrorCam = new THREE.PerspectiveCamera();
+  const uReflMatrix = { value: new THREE.Matrix4() };
+  const uReflTime = { value: 0 };
+  const uRainRipple = { value: 0 };
+  const tReflect = { value: rt.texture };
+  const _fwd = new THREE.Vector3();
+  const _tgt = new THREE.Vector3();
+  const _up = new THREE.Vector3();
+  let _frame = 0;
+  let _hasRendered = false;
+
+  return {
+    rt,
+    tReflect,
+    uReflMatrix,
+    uReflTime,
+    uRainRipple,
+    setRain(t, amount = 0) {
+      uReflTime.value = t;
+      uRainRipple.value = amount;
+    },
+    update() {
+      if (_hasRendered && ctx.deck && ctx.deck.trans) return;
+      if (low && (_frame++ & 1)) return;
+      const r = ctx.gfx.r;
+      mirrorCam.fov = cam.fov;
+      mirrorCam.aspect = cam.aspect;
+      mirrorCam.near = cam.near;
+      mirrorCam.far = cam.far;
+      mirrorCam.position.set(cam.position.x, 2 * y - cam.position.y, cam.position.z);
+      _fwd.set(0, 0, -1).applyQuaternion(cam.quaternion);
+      _tgt.copy(cam.position).add(_fwd);
+      _tgt.y = 2 * y - _tgt.y;
+      _up.set(0, 1, 0).applyQuaternion(cam.quaternion);
+      _up.y = -_up.y;
+      mirrorCam.up.copy(_up);
+      mirrorCam.lookAt(_tgt);
+      mirrorCam.updateMatrixWorld(true);
+      mirrorCam.updateProjectionMatrix();
+      uReflMatrix.value.copy(_REFL_BIAS).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse);
+
+      const hidden = [];
+      for (const obj of hide) {
+        if (obj && obj.visible) { obj.visible = false; hidden.push(obj); }
+      }
+      const prevRT = r.getRenderTarget();
+      const prevShadowUpdate = r.shadowMap.needsUpdate;
+      r.shadowMap.needsUpdate = false;
+      r.setRenderTarget(rt);
+      r.setClearColor(0x000000, 1);
+      r.clear(true, true, false);
+      r.render(scene, mirrorCam);
+      _hasRendered = true;
+      r.setRenderTarget(prevRT);
+      r.shadowMap.needsUpdate = prevShadowUpdate;
+      for (const obj of hidden) obj.visible = true;
+    },
+  };
+}
+
+export function attachPlanarReflection(material, refl, { strength = 0.6, distort = 0.014, fresnelPow = 2.4, roughnessWeight = 0.65 } = {}) {
+  if (!material || !refl || material.userData._planarRefl) return material;
+  material.userData._planarRefl = true;
+  material.customProgramCacheKey = () => 'planar_refl_v1';
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.tReflect = refl.tReflect;
+    shader.uniforms.uReflMatrix = refl.uReflMatrix;
+    shader.uniforms.uReflTime = refl.uReflTime;
+    shader.uniforms.uRainRipple = refl.uRainRipple;
+    shader.uniforms.uReflStr = { value: strength };
+    shader.uniforms.uReflDistort = { value: distort };
+    shader.uniforms.uReflFres = { value: fresnelPow };
+    shader.uniforms.uReflRoughW = { value: roughnessWeight };
+    material.userData._planarUniforms = shader.uniforms;
+    shader.vertexShader =
+      `uniform mat4 uReflMatrix;\nvarying vec4 vReflUv;\nvarying vec3 vReflWorldPos;\n` +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+vec4 _reflWp = modelMatrix * vec4( transformed, 1.0 );
+vReflWorldPos = _reflWp.xyz;
+vReflUv = uReflMatrix * _reflWp;`
+      );
+    shader.fragmentShader =
+      `uniform sampler2D tReflect;\nuniform float uReflTime, uRainRipple, uReflStr, uReflDistort, uReflFres, uReflRoughW;\nvarying vec4 vReflUv;\nvarying vec3 vReflWorldPos;\n` +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `vec2 _ruv = vReflUv.xy / max(vReflUv.w, 0.0001);
+_ruv += geometryNormal.xz * uReflDistort;
+if (uRainRipple > 0.01) {
+  vec2 _rpUv = vReflWorldPos.xz * 1.65;
+  vec2 _rpCell = floor(_rpUv);
+  vec2 _rpF = fract(_rpUv) - 0.5;
+  float _rpHash = fract(sin(dot(_rpCell, vec2(127.1, 311.7))) * 43758.5453);
+  float _rpPhase = fract(uReflTime * 0.92 + _rpHash * 6.2831);
+  float _rpDist = length(_rpF);
+  float _rpRing = sin((_rpDist - _rpPhase * 0.48) * 52.0) * exp(-abs(_rpDist - _rpPhase * 0.48) * 16.0) * (1.0 - _rpPhase);
+  _ruv += normalize(_rpF + vec2(0.0001)) * (_rpRing * 0.014 * uRainRipple);
+}
+float _inBounds = step(0.002, _ruv.x) * step(_ruv.x, 0.998) * step(0.002, _ruv.y) * step(_ruv.y, 0.998);
+vec3 _rc = _inBounds > 0.5 ? clamp(texture2D(tReflect, clamp(_ruv, 0.002, 0.998)).rgb, 0.0, 16.0) : vec3(0.0);
+float _rf = mix(0.38, 1.0, pow(max(1.0 - clamp(abs(dot(normalize(geometryNormal), normalize(geometryViewDir))), 0.0, 1.0), 1e-4), uReflFres));
+float _rMask = clamp(1.0 - roughnessFactor * uReflRoughW, 0.08, 1.0);
+outgoingLight += _rc * (uReflStr * _rf * _rMask);
+#include <opaque_fragment>`
+      );
+  };
+  material.needsUpdate = true;
+  return material;
+}
+
+// ---------------------------------------------------------------- Depth-Layered Volumetric Mist Planes
+// Single shared ShaderMaterial scrolling 2-octave procedural value noise across opposing depth planes (zero hard edges).
+export function createVolumetricMist(scene, {
+  layers = 5, width = 18, height = 5.4, zStart = -2.2, zStep = -2.0, yCenter = 1.85,
+  color1 = '#ffd6a8', color2 = '#6ab8e8', opacity = 0.22,
+} = {}) {
+  const low = isLowTier();
+  const count = low ? Math.min(3, layers) : layers;
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uColor1: { value: new THREE.Color(color1) },
+      uColor2: { value: new THREE.Color(color2) },
+      uOpacity: { value: opacity },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform float uTime, uOpacity;
+      uniform vec3 uColor1, uColor2;
+      float _hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+      float _noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = _hash(i);
+        float b = _hash(i + vec2(1.0, 0.0));
+        float c = _hash(i + vec2(0.0, 1.0));
+        float d = _hash(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+      void main() {
+        float n1 = _noise(vUv * vec2(3.6, 2.2) + vec2(uTime * 0.045, -uTime * 0.015));
+        float n2 = _noise(vUv * vec2(6.8, 3.8) - vec2(uTime * 0.032, uTime * 0.012));
+        float mist = n1 * 0.62 + n2 * 0.38;
+        float vBell = smoothstep(0.0, 0.24, vUv.y) * smoothstep(1.0, 0.36, vUv.y);
+        float hFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+        float alpha = mist * vBell * hFade * uOpacity;
+        vec3 col = mix(uColor1, uColor2, smoothstep(0.18, 0.82, vUv.x));
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+
+  const group = new THREE.Group();
+  const geo = new THREE.PlaneGeometry(width, height);
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(((i % 2) * 2 - 1) * 0.45, yCenter + (i % 3) * 0.14, zStart + i * zStep);
+    m.userData.noShadow = true;
+    group.add(m);
+  }
+  scene.add(group);
+  return {
+    group,
+    mat,
+    setColors(c1, c2) {
+      if (c1) mat.uniforms.uColor1.value.set(c1);
+      if (c2) mat.uniforms.uColor2.value.set(c2);
+    },
+    setOpacity(a) { mat.uniforms.uOpacity.value = a; },
+    update(t) { mat.uniforms.uTime.value = t; },
+  };
+}
+
+// ---------------------------------------------------------------- Volumetric God-Ray Light Shaft Plane
+export function createVolumetricShaft({
+  width = 2.6, height = 7.4, pos = [0, 3.4, -2.2], rot = [0, 0, -0.36],
+  color = '#ffdca8', opacity = 0.18,
+} = {}) {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color(color) },
+      uOpacity: { value: opacity },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform float uTime, uOpacity;
+      uniform vec3 uColor;
+      void main() {
+        float x = (vUv.x - 0.5) * 2.0;
+        float gauss = exp(-x * x * 4.2);
+        float axial = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.14, vUv.y);
+        float shimmer = 0.88 + 0.12 * sin(vUv.y * 14.0 - uTime * 0.9 + vUv.x * 6.0);
+        float a = gauss * axial * shimmer * uOpacity;
+        gl_FragColor = vec4(uColor * a, a);
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+  mesh.position.set(...pos);
+  mesh.rotation.set(...rot);
+  mesh.userData.noShadow = true;
+  return {
+    mesh,
+    mat,
+    setColor(hex) { mat.uniforms.uColor.value.set(hex); },
+    setOpacity(a) { mat.uniforms.uOpacity.value = a; },
+    update(t) { mat.uniforms.uTime.value = t; },
+  };
+}
+
+// ---------------------------------------------------------------- Instanced Multi-Depth Cinema Rain + Ground Splashes
+// Exactly 2 draw calls total (slanted rain streaks + pulsing ground concentric splash rings).
+export function createRainSystem(scene, {
+  count = 300, splashes = 44, area = [13, 5.8, 8.5], floorY = 0.018, color = '#cfe8ff', slant = 0.14,
+} = {}) {
+  const low = isLowTier();
+  const nStreaks = low ? Math.floor(count * 0.5) : count;
+  const nSplashes = low ? Math.floor(splashes * 0.5) : splashes;
+  const [ax, ay, az] = area;
+  const group = new THREE.Group();
+
+  const streakGeo = new THREE.CylinderGeometry(0.0012, 0.0022, 0.62, 4);
+  const streakMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(color),
+    transparent: true,
+    opacity: 0.24,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const streakMesh = new THREE.InstancedMesh(streakGeo, streakMat, nStreaks);
+  streakMesh.userData.noShadow = true;
+
+  const seeds = [];
+  for (let i = 0; i < nStreaks; i++) {
+    seeds.push({
+      x: (((i * 73.13) % 100) / 100 - 0.5) * ax,
+      y0: (((i * 41.77) % 100) / 100) * ay,
+      z: -3.8 + (((i * 29.31) % 100) / 100) * az,
+      spd: 4.8 + (i % 7) * 0.55,
+      len: 0.72 + (i % 5) * 0.18,
+    });
+  }
+
+  const splashGeo = new THREE.RingGeometry(0.028, 0.048, 12);
+  splashGeo.rotateX(-Math.PI / 2);
+  const splashMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(color),
+    transparent: true,
+    opacity: 0.34,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const splashMesh = new THREE.InstancedMesh(splashGeo, splashMat, nSplashes);
+  splashMesh.userData.noShadow = true;
+
+  const sSeeds = [];
+  for (let i = 0; i < nSplashes; i++) {
+    sSeeds.push({
+      x: (((i * 91.17 + 13) % 100) / 100 - 0.5) * (ax * 0.78),
+      z: -2.6 + (((i * 53.39 + 7) % 100) / 100) * (az * 0.72),
+      ph: ((i * 37.9) % 100) / 100,
+      spd: 0.9 + (i % 5) * 0.16,
+    });
+  }
+
+  const _d = new THREE.Object3D();
+  group.add(streakMesh, splashMesh);
+  scene.add(group);
+
+  return {
+    group,
+    setColor(hex) {
+      streakMat.color.set(hex);
+      splashMat.color.set(hex);
+    },
+    update(t, intensity = 1) {
+      const on = intensity > 0.02;
+      group.visible = on;
+      if (!on) return;
+      streakMat.opacity = 0.24 * intensity;
+      splashMat.opacity = 0.34 * intensity;
+      for (let i = 0; i < nStreaks; i++) {
+        const s = seeds[i];
+        const y = floorY + ((s.y0 - t * s.spd) % ay + ay) % ay;
+        _d.position.set(s.x - (ay - y) * slant * 0.25, y, s.z);
+        _d.rotation.set(0, 0, slant);
+        _d.scale.set(1, s.len, 1);
+        _d.updateMatrix();
+        streakMesh.setMatrixAt(i, _d.matrix);
+      }
+      streakMesh.instanceMatrix.needsUpdate = true;
+
+      for (let i = 0; i < nSplashes; i++) {
+        const sp = sSeeds[i];
+        const ph = (t * sp.spd + sp.ph) % 1.0;
+        const sc = 0.4 + ph * 2.1;
+        _d.position.set(sp.x, floorY + 0.002, sp.z);
+        _d.rotation.set(0, 0, 0);
+        _d.scale.set(sc, 1, sc);
+        _d.updateMatrix();
+        splashMesh.setMatrixAt(i, _d.matrix);
+      }
+      splashMesh.instanceMatrix.needsUpdate = true;
+    },
   };
 }

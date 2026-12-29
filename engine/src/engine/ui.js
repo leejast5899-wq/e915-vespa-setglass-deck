@@ -16,7 +16,20 @@ export function installUI(deck, scenes) {
   }
   function nextNote(i) { const S = scenes[i.index]; if (i.beat + 1 < S.beats.length) return (S.notes || [])[i.beat + 1] || ''; const N = scenes[i.index + 1]; return N ? '[' + N.title + '] ' + ((N.notes || [])[0] || '') : ''; }
   function hash() { const i = deck.info(); try { history.replaceState(null, '', '#' + i.scene + (i.beat ? '-' + (i.beat + 1) : '')); } catch { /* file: may refuse */ } }
-  deck.on('move', () => { if (!t0) t0 = performance.now(); refresh(); hash(); });
+  const sr = document.createElement('div');
+  sr.className = 'sr-only';
+  sr.setAttribute('aria-live', 'polite');
+  sr.setAttribute('role', 'status');
+  ui.append(sr);
+  function syncA11y() {
+    const i = deck.info(), S = scenes[i.index];
+    if (!S) return;
+    const cap = (S.captions || [])[i.beat] || '';
+    const hd = (S.headlines || [])[i.beat] || '';
+    sr.textContent = `第 ${i.index + 1} / ${scenes.length} 幕：${S.title}（${S.place || ''}）。${hd} ${S.core || ''} ${cap}`;
+  }
+  deck.on('move', () => { if (!t0) t0 = performance.now(); refresh(); hash(); syncA11y(); });
+  syncA11y();
   setInterval(refresh, 1000);
   const toggleNotes = () => { if (notes) { notes.remove(); notes = null; } else { notes = el('notes', '<p></p><div class="meta"></div>'); ui.append(notes); refresh(); } };
   const toggleGrid = () => {
@@ -49,7 +62,7 @@ export function installUI(deck, scenes) {
   // ---- outline drawer (top-right ☰): every scene and every slide, click to jump
   let toc = null;
   const burger = document.createElement('button'); burger.type = 'button'; burger.className = 'burger'; burger.setAttribute('aria-label', tr('Open outline', '목차 열기'));
-  burger.innerHTML = '<i></i><i></i><i></i>';
+  burger.innerHTML = '<span class="t-lbl">T 目錄</span><span class="bars"><i></i><i></i><i></i></span>';
   burger.addEventListener('pointerdown', (e) => e.stopPropagation());
   burger.addEventListener('click', (e) => { e.stopPropagation(); toggleToc(); });
   ui.append(burger);
@@ -88,7 +101,15 @@ export function installUI(deck, scenes) {
     if (e.shiftKey && (k === 'ArrowRight' || k === 'ArrowLeft')) { e.preventDefault(); if (!e.repeat) nextSection(k === 'ArrowRight' ? 1 : -1); return; }
     if (k === ']' || k === '[') { nextSection(k === ']' ? 1 : -1); return; }
     if (/^[0-9]$/.test(k)) { const j = k === '0' ? 9 : +k - 1; if (j < scenes.length) deck.jump(j, 0); return; }
-    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) { e.preventDefault(); if (!e.repeat) deck.advance(); }
+    const handleAdvance = () => {
+      const i = deck.info(), S = scenes[i.index];
+      if (i.index === scenes.length - 1 && i.beat === S.beats.length - 1) {
+        toast('已到終幕 · 按 T 開目錄跳轉，或點右下角 QR 試玩');
+        return;
+      }
+      deck.advance();
+    };
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) { e.preventDefault(); if (!e.repeat) handleAdvance(); }
     else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); if (!e.repeat) deck.back(); }
     else if (k === 'Home') deck.jump(0);
     else if (k === 'End') deck.jump(scenes.length - 1);
@@ -116,22 +137,38 @@ export function installUI(deck, scenes) {
     // film-slate cue: scene number · beat ticks | label + hairline arrow (in autoplay the hairline fills as a countdown)
     b.innerHTML = `<span class="sc"><b></b><span></span></span><span class="ticks"></span><span class="sep"></span><span class="lbl"></span><span class="ar"><i></i></span>`;
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
-    b.addEventListener('click', (e) => { e.stopPropagation(); deck.audio.unlock(); deck.advance(); });
+    b.addEventListener('click', (e) => {
+      e.stopPropagation(); deck.audio.unlock();
+      const i = deck.info(), S = scenes[i.index];
+      if (i.index === scenes.length - 1 && i.beat === S.beats.length - 1) {
+        toast('已到終幕 · 按 T 開目錄跳轉，或點右下角 QR 試玩');
+        return;
+      }
+      deck.advance();
+    });
     ui.append(b);
     const dots = b.querySelector('.ticks'), lbl = b.querySelector('.lbl'), fg = b.querySelector('.ar i'), no = b.querySelector('.sc b'), of = b.querySelector('.sc span');
     const two = (v) => String(v).padStart(2, '0');
     let n = -1, key = '';
+    const updateCounter = () => {
+      const idx = deck.info().index;
+      no.textContent = two(idx + 1);
+      of.textContent = '/ ' + two(scenes.length);
+    };
+    deck.on('move', updateCounter);
+    updateCounter();
     const loop = () => {
       requestAnimationFrame(loop);
       const c = deck.cue();
+      const info = deck.info();
       const on = !c.paused && !grid && !help && !toc && (c.s === 'wait' || c.s === 'end');
-      const k = [on, c.auto, c.held, c.s, c.beat, c.n].join();
+      const k = [on, c.auto, c.held, c.s, info.index, c.beat, c.n].join();
       if (k !== key) {
         key = k; b.classList.toggle('on', on); b.classList.toggle('auto', !!c.auto); b.classList.toggle('end', c.s === 'end');
         if (c.n !== n) { n = c.n || 0; dots.innerHTML = '<b></b>'.repeat(n); }
         [...dots.children].forEach((d, i) => { d.className = i < c.beat ? 'done' : i === c.beat ? 'cur' : ''; });
         lbl.textContent = c.s === 'end' ? tr('End', '끝') : c.held ? tr('Paused', '일시 정지') : c.auto ? tr('Auto', '자동') : tr('Next', '다음');
-        if (on) { no.textContent = two(deck.info().index + 1); of.textContent = '/ ' + two(scenes.length); }
+        no.textContent = two(info.index + 1); of.textContent = '/ ' + two(scenes.length);
       }
       fg.style.transform = `scaleX(${(c.auto && c.s === 'wait' ? c.k : 0).toFixed(3)})`;
       const nb = notes ? `calc(${notes.offsetHeight + 16}px + 20 * var(--u))` : ''; if (b.style.bottom !== nb) b.style.bottom = nb;

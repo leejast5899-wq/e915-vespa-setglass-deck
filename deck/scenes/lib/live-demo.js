@@ -16,34 +16,44 @@ export const VARIANT_META = [
 ];
 
 export const PAINT_META = [
-  { id: 'rainbow', label: '經典彩虹', hex: '#5b4ee6', grad: 'linear-gradient(135deg,#e4394b,#f5862e,#f4d03f,#32b868,#2c82ff,#8d52ff)', price: 18000 },
-  { id: 'sunset', label: '日落粉橘', hex: '#d85b6a', grad: 'linear-gradient(135deg,#ff6b6b,#f59e42,#b84fd6)', price: 16500 },
-  { id: 'neon', label: '霓虹粉紫', hex: '#4962c8', grad: 'linear-gradient(135deg,#f0549e,#8b5cf6,#38bdf8)', price: 17000 },
-  { id: 'pastel', label: '糖果粉藍', hex: '#88b4d8', grad: 'linear-gradient(135deg,#93c5fd,#f9a8d4,#f8fafc)', price: 15500 },
-  { id: 'chameleon', label: '極光變色龍', hex: '#2da89c', grad: 'linear-gradient(135deg,#10b981,#22d3ee,#7c3aed)', price: 22000 },
-  { id: 'mint', label: '義式薄荷', hex: '#4ea889', grad: 'linear-gradient(135deg,#34d399,#6ee7b7,#0f766e)', price: 14000 },
+  { id: 'rainbow', label: '經典六色彩虹', short: '彩虹', hex: '#5b4ee6', grad: 'linear-gradient(135deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982)', price: 0 },
+  { id: 'sunset', label: '日落粉橘紫', short: '日落', hex: '#d85b6a', grad: 'linear-gradient(135deg,#d52d00,#ff9a56,#fff,#d162a4,#a30262)', price: 0 },
+  { id: 'neon', label: '粉紫藍霓虹', short: '霓虹', hex: '#4962c8', grad: 'linear-gradient(135deg,#d60270,#9b4f96,#0038a8)', price: 0 },
+  { id: 'pastel', label: '糖果粉藍白', short: '粉藍', hex: '#88b4d8', grad: 'linear-gradient(135deg,#5bcefa,#f5a9b8,#ffffff)', price: 0 },
+  { id: 'chameleon', label: '極光變色龍', short: '極光', hex: '#2da89c', grad: 'linear-gradient(135deg,#22d3ee,#c084fc,#f472b6,#fde047)', price: 0 },
+  { id: 'mint', label: '義式薄荷綠', short: '薄荷', hex: '#4ea889', grad: 'linear-gradient(135deg,#34d399,#6ee7b7,#0f766e)', price: 0 },
 ];
 
+export const BASE_KIT_PRICE = 17900; // 金心浪花碟 4,500 + 黑化鍛造框 5,600 + 端子鏡 3,200 + 紅金拉桿 1,800 + 燻黑風鏡 2,800
+
 export const CALIPER_META = [
-  { id: 'red', label: 'Brembo 紅', hex: '#d91f26', price: 14500 },
-  { id: 'gold', label: 'Brembo 金', hex: '#f0b828', price: 15800 },
-  { id: 'ti', label: 'CNC 彩鈦', hex: '#6aa4ff', price: 16900 },
+  { id: 'red', label: 'Brembo 紅', hex: '#dc2626', price: 6800 },
+  { id: 'gold', label: 'Brembo 金', hex: '#eab308', price: 7200 },
+  { id: 'ti', label: 'CNC 彩鈦', hex: '#a855f7', price: 11800 },
 ];
 
 export const SHOCK_META = [
-  { id: 'ohlins', label: 'Öhlins 金瓶', hex: '#f0b828', price: 21000 },
-  { id: 'black', label: '黑化競技', hex: '#383d4a', price: 16800 },
-  { id: 'red', label: '陽極酒紅', hex: '#c83446', price: 18200 },
+  { id: 'ohlins', label: 'Öhlins 金瓶', hex: '#facc15', price: 18500 },
+  { id: 'rpm', label: 'RPM 紫紅', hex: '#e11d48', price: 9800 },
+  { id: 'ti', label: '彩鈦掛瓶', hex: '#22d3ee', price: 13600 },
 ];
 
 export const EXHAUST_META = [
-  { id: 'titanium', label: '手工燒鈦管', price: 15000 },
-  { id: 'carbon', label: '蠍子碳纖管', price: 17500 },
+  { id: 'carbon', label: '蠍子碳纖管', price: 13000 },
+  { id: 'titanium', label: '手工燒鈦管', price: 16800 },
 ];
 
+export const MODEL_DEFAULT_BUILD = {
+  sprint:    { caliper: 'red',  shock: 'ohlins', exhaust: 'carbon'   }, // 56,200 (match app DEFAULT_STATE)
+  primavera: { caliper: 'red',  shock: 'rpm',    exhaust: 'carbon'   }, // 47,500
+  gts:       { caliper: 'gold', shock: 'ohlins', exhaust: 'titanium' }, // 60,400
+  '946':     { caliper: 'red',  shock: 'ti',     exhaust: 'titanium' }, // 55,100
+  px:        { caliper: 'gold', shock: 'ti',     exhaust: 'carbon'   }, // 51,700
+};
+
 export const STAGE_META = [
-  { id: 'ximen', label: '西門紅樓夜', sub: '紅磚八角樓 × 街頭霓虹' },
-  { id: 'cityhall', label: '彩虹斑馬線', sub: '市政府地標 × 濕地倒影' },
+  { id: 'ximen', label: '西門紅樓夜', sub: '6 號彩虹地景 × 紅磚八角樓' },
+  { id: 'cityhall', label: '市府彩虹斑馬線', sub: '台北 101 × 濕地倒影' },
   { id: 'sunset', label: '粉紫海濱', sub: '黃金暮色 × 暖橘側光' },
   { id: 'studio', label: '潮流白棚', sub: '高對比柔光 × 材質鑑賞' },
 ];
@@ -64,27 +74,27 @@ export const SETGLASS_CAM_PRESETS = [
 ];
 
 export const SHOTS_INIT = [
-  { id: 'S1-01', label: '拱廊雨景全景', lens: 'FE 35mm', time: '09:00', status: 'DONE' },
-  { id: 'S1-02', label: '雨中對峙中景', lens: 'FE 50mm', time: '11:20', status: 'DONE' },
-  { id: 'S1-03', label: '走廊眼神特寫', lens: 'FE 50mm', time: '13:30', status: 'LIVE' },
-  { id: 'S1-04', label: '夜雨石階過肩', lens: 'FE 35mm', time: '18:00', status: 'NEXT' },
+  { id: 'S1-01', label: '拱廊雨景全景', lens: 'WS · 35mm · 15m', time: '09:30', status: 'DONE' },
+  { id: 'S1-02', label: '雨中對峙中景', lens: 'MS · 50mm · 25m', time: '09:45', status: 'DONE' },
+  { id: 'S1-03', label: '走廊眼神特寫', lens: 'CU · 50mm · 20m', time: '10:10', status: 'LIVE' },
+  { id: 'S1-04', label: '夜雨石階過肩', lens: 'OTS · 35mm · 30m', time: '10:30', status: 'NEXT' },
 ];
 
 export const GEAR_INIT = [
   { id: 'aputure', group: 'ccu', label: 'Aputure 300d II', checked: true },
   { id: 'dome', group: 'ccu', label: 'Light Dome II', checked: true },
-  { id: 'mkh416', group: 'ccu', label: 'Sennheiser MKH416', checked: true },
+  { id: 'mkh416', group: 'ccu', label: 'MKH416 Boom', checked: true },
   { id: 'zoomf6', group: 'ccu', label: 'Zoom F6 錄音機', checked: false },
   { id: 'zve1', group: 'self', label: 'Sony ZV-E1 籠機', checked: true },
   { id: 'lenses', group: 'self', label: 'FE 35 / 50mm 鏡', checked: true },
-  { id: 'bat12', group: 'self', label: 'NP-FZ100 #1–#2', checked: true },
-  { id: 'bat34', group: 'self', label: 'NP-FZ100 #3–#4', checked: false },
+  { id: 'bat14', group: 'self', label: 'NP-FZ100 #1–#4', checked: true },
+  { id: 'vnd', group: 'self', label: 'VND 2–5 減光鏡', checked: false },
 ];
 
 export const LUT_META = [
-  { id: 'dusk', label: 'Warm Dusk', temp: '5200K 暖金黃昏', k: 0.0, tint: '#f5a14e', grad: 'linear-gradient(90deg,#3d2216,#c87c42,#ffd79c)' },
-  { id: 'rain', label: 'Rainy Night', temp: '3800K Tint -4G 冷藍雨夜', k: 1.0, tint: '#5cd8ee', grad: 'linear-gradient(90deg,#0c1c2e,#256384,#82e6ff)' },
-  { id: 'day', label: 'JP Daylight', temp: '5600K 柔霧自然', k: 0.45, tint: '#8ed6c6', grad: 'linear-gradient(90deg,#1e3236,#568e8a,#cfe8df)' },
+  { id: 'dusk', label: 'Warm Dusk', temp: '機身 WB 4600K +6M · 暖金夕陽', k: 0.0, tint: '#f5a14e', grad: 'linear-gradient(90deg,#3d2216,#c87c42,#ffd79c)' },
+  { id: 'rain', label: 'Rainy Night', temp: 'WB 3800K · 5600K燈+1/2CTB 冷藍', k: 1.0, tint: '#5cd8ee', grad: 'linear-gradient(90deg,#0c1c2e,#256384,#82e6ff)' },
+  { id: 'day', label: 'JP Daylight', temp: '機身 WB 5500K +2M · 陰天柔光', k: 0.45, tint: '#8ed6c6', grad: 'linear-gradient(90deg,#1e3236,#568e8a,#cfe8df)' },
 ];
 
 // Shared reactive state read by Acts 2–6 every frame
@@ -92,10 +102,10 @@ export const LIVE = {
   vespa: {
     manual: false,
     variant: 'sprint',
-    paint: 'chameleon',
+    paint: 'rainbow',
     caliper: 'red',
     shock: 'ohlins',
-    exhaust: 'titanium',
+    exhaust: 'carbon',
     stage: 'ximen',
     plateText: 'PRIDE-946',
     flag: true,
@@ -104,7 +114,7 @@ export const LIVE = {
     revUntil: 0,
     specDirty: true,
   },
-  vespashape: { manual: false, variant: 'sprint', paint: 'kraft', spin: true },
+  vespashape: { manual: false, variant: 'sprint', paint: 'rainbow', caliper: 'red', shock: 'ohlins', exhaust: 'carbon', spin: true },
   vespacustom: {
     manual: false,
     paint: 'rainbow',
@@ -119,7 +129,7 @@ export const LIVE = {
     variant: '946',
     paint: 'chameleon',
     caliper: 'red',
-    shock: 'ohlins',
+    shock: 'ti',
     exhaust: 'titanium',
     plateText: 'PRIDE-946',
     revUntil: 0,
@@ -164,24 +174,36 @@ function syncVespaBuild(patch, markManual = true) {
 }
 
 export function calcVespaBudget(st = LIVE.vespastage) {
-  const p = PAINT_META.find((x) => x.id === st.paint) || PAINT_META[4];
   const c = CALIPER_META.find((x) => x.id === st.caliper) || CALIPER_META[0];
   const s = SHOCK_META.find((x) => x.id === st.shock) || SHOCK_META[0];
   const e = EXHAUST_META.find((x) => x.id === st.exhaust) || EXHAUST_META[0];
   return {
     items: [
-      [`${p.label}烤漆塗裝`, p.price],
+      ['外觀底盤套件（碟/框/鏡/桿/風鏡）', BASE_KIT_PRICE],
       [`${c.label}對四卡鉗`, c.price],
       [`${s.label}後避震器`, s.price],
       [e.label, e.price],
     ],
-    total: p.price + c.price + s.price + e.price,
+    total: BASE_KIT_PRICE + c.price + s.price + e.price,
   };
 }
 
 export function calcShotProgress(shots = LIVE.setcall.shots) {
   const score = shots.reduce((a, s) => a + (s.status === 'DONE' ? 1 : s.status === 'LIVE' ? 0.5 : 0), 0);
   return Math.round((score / Math.max(1, shots.length)) * 100);
+}
+
+// Matches real SetGlass Day 1 default overall progress (42%):
+// timeline 2/5 + crew 4/5 + shots 2/10 (1 shooting) + gear 9/12
+export function calcOverallProgress() {
+  if (!LIVE.setcall.manual && !LIVE.setgear.manual) return 42;
+  const sDone = LIVE.setcall.shots.filter((s) => s.status === 'DONE').length;
+  const sLive = LIVE.setcall.shots.filter((s) => s.status === 'LIVE').length;
+  const gDone = LIVE.setgear.gear.filter((g) => g.checked).length;
+  const shotPct = Math.min(1, (sDone + sLive * 0.5) / Math.max(1, LIVE.setcall.shots.length));
+  const gearPct = Math.min(1, gDone / Math.max(1, LIVE.setgear.gear.length));
+  // Blend live shot/gear updates around the baseline Day 1 crew/timeline score
+  return Math.round((0.40 * 0.25 + 0.80 * 0.2 + shotPct * 0.35 + gearPct * 0.2) * 100);
 }
 
 // ---------------------------------------------------------------- Shared Smooth 3D Orbit State
@@ -567,8 +589,23 @@ export function qrSvg(url, { fg = '#000000', bg = '#ffffff', pad = 4 } = {}) {
 }
 
 // ---------------------------------------------------------------- Native App Console Dock + Camera Presets + Full-App Modal + Finale QR
+// Crisp 1.75px SF Symbols-style inline SVG icons (zero emojis)
+const SF = {
+  play: '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-1px"><path d="M4 2.8v10.4L13 8z"/></svg>',
+  pause: '<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-1px"><rect x="3.5" y="2.8" width="3.2" height="10.4" rx="1"/><rect x="9.3" y="2.8" width="3.2" height="10.4" rx="1"/></svg>',
+  expand: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5l-4.5 4.5M2.5 13.5l4.5-4.5"/></svg>',
+  reset: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3 8a5 5 0 1 0 1.5-3.6L3 6"/><path d="M3 2.8V6h3.2"/></svg>',
+  flag: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3.5 2.5v11M3.5 3h8l-1.5 3 1.5 3h-8"/></svg>',
+  beam: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" style="vertical-align:-1px"><circle cx="8" cy="8" r="2.6"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>',
+  flame: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M8.6 2c.3 2.2-.9 3.6-2 4.9C5.5 8.1 5 9.1 5 10.3a3 3 0 0 0 6 0c0-1.9-1-3.3-2.4-4.9"/><path d="M8 13.3a1.5 1.5 0 0 1-1.5-1.5c0-.8.6-1.4 1.5-2.3.9.9 1.5 1.5 1.5 2.3A1.5 1.5 0 0 1 8 13.3z"/></svg>',
+  dice: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" style="vertical-align:-2px"><rect x="2.5" y="2.5" width="11" height="11" rx="2.4"/><circle cx="5.7" cy="5.7" r=".9" fill="currentColor" stroke="none"/><circle cx="10.3" cy="10.3" r=".9" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r=".9" fill="currentColor" stroke="none"/></svg>',
+  slate: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="2.5" y="6" width="11" height="7.5" rx="1.6"/><path d="M2.5 6l10.2-2.6.8 2.6"/></svg>',
+  cursor: '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M3.5 2.5l9 4.2-4.1 1.4-1.4 4.1z"/></svg>',
+  check: '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>',
+};
+
 const CSS = `
-.ld-wrap{--u:calc(var(--s,1)*1px);position:absolute;right:calc(30*var(--u));top:50%;transform:translateY(-50%);z-index:26;width:calc(396*var(--u));min-width:292px;max-width:36vw;color:#f4f6fb;font:500 max(12px,calc(14*var(--u)))/1.35 "NotoSansTC",system-ui,sans-serif;transition:opacity .32s ease,transform .35s cubic-bezier(.2,.75,.2,1);pointer-events:auto;user-select:none}
+.ld-wrap{--u:calc(var(--s,1)*1px);position:absolute;right:calc(30*var(--u));top:50%;transform:translateY(-50%);z-index:26;width:calc(384*var(--u));min-width:312px;max-width:34vw;color:#f4f6fb;font:500 max(12px,calc(14*var(--u)))/1.35 "NotoSansTC",system-ui,sans-serif;transition:opacity .32s ease,transform .35s cubic-bezier(.2,.75,.2,1);pointer-events:auto;user-select:none}
 #ui .ld-wrap.off{opacity:0;pointer-events:none;visibility:hidden;transform:translateY(-50%) translateX(calc(24*var(--u)))}
 .ld-wrap.collapsed{width:auto;min-width:0}
 .ld-card{position:relative;overflow:hidden;border-radius:calc(22*var(--u));padding:calc(14*var(--u)) calc(15*var(--u)) calc(13*var(--u));backdrop-filter:blur(24px) saturate(175%);-webkit-backdrop-filter:blur(24px) saturate(175%);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(0,0,0,.52);transition:background .3s,border-color .3s}
@@ -577,10 +614,10 @@ const CSS = `
 .ld-card.flash{box-shadow:0 0 0 2px #5ef6a2,0 calc(20*var(--u)) calc(52*var(--u)) rgba(61,242,142,.38)!important}
 .ld-pride-bar{height:3px;margin:calc(-14*var(--u)) calc(-15*var(--u)) calc(11*var(--u));background:linear-gradient(90deg,#e4394b,#f5862e,#f4d03f,#32b868,#2c82ff,#8d52ff)}
 .ld-head{display:flex;align-items:center;justify-content:space-between;gap:calc(8*var(--u));margin-bottom:calc(10*var(--u))}
-.ld-app-id{display:flex;align-items:center;gap:calc(9*var(--u));min-width:0}
+.ld-app-id{display:flex;align-items:center;gap:calc(9*var(--u));min-width:0;flex:1;overflow:hidden}
 .ld-app-titles{display:flex;flex-direction:column;gap:1px;min-width:0}
 .ld-app-titles b{font:800 max(12.5px,calc(14.5*var(--u)))/1.15 "NotoSansTC",system-ui,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
-.ld-app-titles span{font:600 max(10px,calc(11*var(--u)))/1.1 "JetBrainsMono",monospace;color:#ffd696;white-space:nowrap}
+.ld-app-titles span{font:600 max(10px,calc(11*var(--u)))/1.1 "JetBrainsMono",monospace;color:#ffd696;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .theme-setglass .ld-app-titles span{color:#8ceeff}
 .ld-ring{position:relative;width:calc(36*var(--u));height:calc(36*var(--u));min-width:30px;min-height:30px;flex:none;display:grid;place-items:center}
 .ld-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -598,18 +635,18 @@ const CSS = `
 .theme-setglass .ld-tab.on{background:rgba(92,216,238,.28);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 2px 10px rgba(92,216,238,.22)}
 .ld-sec{margin-top:calc(9*var(--u))}
 .ld-sec:first-of-type{margin-top:0}
-.ld-lbl{display:flex;justify-content:space-between;align-items:center;font-size:max(10px,calc(11*var(--u)));letter-spacing:.08em;color:rgba(218,228,244,.70);margin-bottom:calc(5*var(--u))}
+.ld-lbl{display:flex;justify-content:space-between;align-items:center;font-size:max(10.5px,calc(11.5*var(--u)));letter-spacing:.06em;color:rgba(218,228,244,.76);margin-bottom:calc(5*var(--u))}
 .ld-lbl strong{color:#ffd696;font-family:"JetBrainsMono",monospace;font-weight:700}
 .theme-setglass .ld-lbl strong{color:#8ceeff}
 .ld-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(6*var(--u))}
 .ld-grid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .ld-grid.c1{grid-template-columns:1fr}
-.ld-btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:calc(5*var(--u));padding:calc(7*var(--u)) calc(8*var(--u));border-radius:calc(10*var(--u));background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#eef2fa;font-size:max(11px,calc(12.5*var(--u)));text-align:center;transition:transform .12s,background .18s,border-color .18s,box-shadow .18s}
+.ld-btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:calc(5*var(--u));padding:calc(7*var(--u)) calc(8*var(--u));border-radius:calc(10*var(--u));background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#eef2fa;font-size:max(12px,calc(13*var(--u)));text-align:center;transition:transform .12s,background .18s,border-color .18s,box-shadow .18s}
 .ld-btn:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.28)}
 .ld-btn:active{transform:scale(.96)}
 .ld-btn.card{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:calc(7*var(--u)) calc(9*var(--u));text-align:left}
-.ld-btn.card b{font-size:max(11px,calc(12.5*var(--u)));font-weight:700;color:#fff;line-height:1.15}
-.ld-btn.card small{font-size:max(9.5px,calc(10.5*var(--u)));color:rgba(210,220,238,.66);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ld-btn.card b{font-size:max(12px,calc(13*var(--u)));font-weight:700;color:#fff;line-height:1.15}
+.ld-btn.card small{font-size:max(10.5px,calc(11*var(--u)));color:rgba(210,220,238,.74);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ld-btn.span2{grid-column:span 2;flex-direction:row;justify-content:space-between;align-items:center}
 .ld-cchip{width:calc(9*var(--u));height:calc(9*var(--u));border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.45)}
 .theme-vespa .ld-btn.on{background:linear-gradient(135deg,rgba(158,98,255,.36),rgba(240,84,158,.24));border-color:#d8a8ff;color:#fff;box-shadow:0 0 calc(14*var(--u)) rgba(158,98,255,.32)}
@@ -618,10 +655,13 @@ const CSS = `
 .theme-vespa .ld-btn.cta{background:linear-gradient(135deg,#e25b3d,#c63c7c);border-color:rgba(255,214,160,.6);color:#fff}
 .theme-vespa .ld-btn.cta:hover{filter:brightness(1.12)}
 .theme-setglass .ld-btn.cta{background:linear-gradient(135deg,rgba(78,186,226,.48),rgba(61,242,142,.32));border-color:rgba(170,245,255,.68);color:#fff}
-.ld-swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(7*var(--u))}
-.ld-sw{all:unset;cursor:pointer;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.28);box-shadow:inset 0 2px 6px rgba(255,255,255,.42),0 2px 8px rgba(0,0,0,.38);transition:transform .16s,border-color .16s,box-shadow .16s}
-.ld-sw:hover{transform:scale(1.1)}
-.ld-sw.on{border-color:#fff;transform:scale(1.14);box-shadow:0 0 0 2px rgba(216,168,255,.8),inset 0 2px 6px rgba(255,255,255,.55)}
+.ld-swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6*var(--u))}
+.ld-sw-item{display:flex;flex-direction:column;align-items:center;gap:4px}
+.ld-sw-item small{font-size:max(10.5px,calc(10.5*var(--u)));color:rgba(220,228,242,.78);line-height:1;white-space:nowrap}
+.ld-sw{all:unset;cursor:pointer;width:100%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.28);box-shadow:inset 0 2px 6px rgba(255,255,255,.42),0 2px 8px rgba(0,0,0,.38);transition:transform .16s,border-color .16s,box-shadow .16s;box-sizing:border-box}
+.ld-sw:hover{transform:scale(1.08)}
+.ld-sw.on{border-color:#fff;transform:scale(1.1);box-shadow:0 0 0 2px rgba(216,168,255,.8),inset 0 2px 6px rgba(255,255,255,.55)}
+.ld-note{margin-top:4px;font-size:max(10px,calc(10.5*var(--u)));color:rgba(218,226,242,.62);line-height:1.3}
 .ld-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(5*var(--u))}
 .ld-tog{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:calc(5.5*var(--u)) calc(6*var(--u));border-radius:999px;font-size:max(10px,calc(11*var(--u)));color:rgba(220,228,242,.72);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);white-space:nowrap}
 .ld-tog.on{background:rgba(61,242,142,.18);border-color:rgba(94,246,162,.55);color:#bdfcd8}
@@ -742,9 +782,12 @@ body.touch .ld-qr-big span{font-size:11px}
   body.touch .ld-wrap.collapsed{width:auto;max-height:none}
   body.touch .ld-card{padding:10px}
   body.touch .ld-pride-bar{margin:-10px -10px 8px}
-  body.touch .ld-qr-dock{bottom:10px;right:10px;gap:6px}
-  body.touch .ld-qr-card{padding:6px 8px 6px 6px}
-  body.touch .ld-qr-box{width:42px;height:42px;min-width:42px;min-height:42px}
+  body.touch .ld-qr-dock{left:50%;right:auto;transform:translateX(-50%);bottom:16px;gap:12px;justify-content:center}
+  body.touch .ld-qr-card{flex-direction:column;align-items:center;padding:8px;gap:6px;text-align:center}
+  body.touch .ld-qr-meta{max-width:110px;align-items:center}
+  body.touch .ld-qr-meta em{font-size:9px}
+  body.touch .ld-qr-meta b{font-size:12px}
+  body.touch .ld-qr-box{width:84px;height:84px;min-width:84px;min-height:84px;padding:4px}
 }
 `;
 
@@ -824,11 +867,11 @@ function mountLiveUI(deck) {
   qrDock.innerHTML = `
     <div class="ld-qr-card" data-open-qr="1" title="點擊放大全螢幕 QR 供台下掃描">
       <div class="ld-qr-box">${qrSvg(VESPA_URL)}</div>
-      <div class="ld-qr-meta"><em>APP 01 · 掃碼試玩</em><b>Vespa Pride 3D</b><small>點 QR 放大全螢幕</small><button class="ld-qr-play" type="button" data-open-app="vespa">▶ 簡報內直接試玩</button></div>
+      <div class="ld-qr-meta"><em>APP 01 · 掃碼試玩</em><b>Vespa Pride 3D</b><small>點 QR 放大全螢幕</small><button class="ld-qr-play" type="button" data-open-app="vespa">${SF.play} 簡報內直接試玩</button></div>
     </div>
     <div class="ld-qr-card" data-open-qr="1" title="點擊放大全螢幕 QR 供台下掃描">
       <div class="ld-qr-box">${qrSvg(SETGLASS_URL)}</div>
-      <div class="ld-qr-meta"><em>APP 02 · 掃碼試玩</em><b>SetGlass 片場助手</b><small>點 QR 放大全螢幕</small><button class="ld-qr-play" type="button" data-open-app="setglass">▶ 簡報內直接試玩</button></div>
+      <div class="ld-qr-meta"><em>APP 02 · 掃碼試玩</em><b>SetGlass 片場助手</b><small>點 QR 放大全螢幕</small><button class="ld-qr-play" type="button" data-open-app="setglass">${SF.play} 簡報內直接試玩</button></div>
     </div>`;
   for (const ev of ['pointerdown', 'pointerup', 'click']) qrDock.addEventListener(ev, stop);
   qrDock.addEventListener('click', (e) => {
@@ -935,10 +978,23 @@ function mountLiveUI(deck) {
   };
   addEventListener('pointerup', endPtr);
   addEventListener('pointercancel', endPtr);
+  let lastWheelStep = 0;
   canvas.addEventListener('wheel', (e) => {
-    if (!ORBIT.enabled) return;
+    // Plain wheel behaves like a normal presentation deck (advance / back);
+    // Shift/Ctrl/Meta + wheel zooms the 3D showcase inside tight, safe limits.
+    if (ORBIT.enabled && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      ORBIT.tzoom = Math.max(0.82, Math.min(1.22, ORBIT.tzoom + e.deltaY * 0.0006));
+      return;
+    }
+    if (Math.abs(e.deltaY) < 12) return;
     e.preventDefault();
-    ORBIT.tzoom = Math.max(0.68, Math.min(1.48, ORBIT.tzoom + e.deltaY * 0.0008));
+    const now = performance.now();
+    if (now - lastWheelStep < 420) return;
+    lastWheelStep = now;
+    deck.audio && deck.audio.unlock && deck.audio.unlock();
+    if (e.deltaY > 0) deck.advance();
+    else deck.back();
   }, { passive: false });
 
   function renderPanel() {
@@ -976,12 +1032,12 @@ function mountLiveUI(deck) {
             <span class="ld-dot"></span>
             <div class="ld-app-titles">
               <b>Vespa Pride 3D</b>
-              <span>${vMeta.label} · NT$ ${budget.total.toLocaleString()}</span>
+              <span>改裝示意 NT$ ${budget.total.toLocaleString()}</span>
             </div>
           </div>
           <div class="ld-hbtns">
-            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="vespa" title="在簡報內開啟完整版 Vespa App">⛶ 實機</button>
-            <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">↺</button>
+            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="vespa" title="在簡報內開啟完整版 Vespa App">${SF.expand} 實機 App</button>
+            <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">${SF.reset}</button>
             <button class="ld-iconbtn" data-act="toggle" title="收合面板">收合</button>
           </div>
         </div>`;
@@ -1004,14 +1060,14 @@ function mountLiveUI(deck) {
             </div>
           </div>
           <div class="ld-sec">
-            <div class="ld-lbl"><span>六款驕傲烤漆</span><strong>${pMeta.label}</strong></div>
-            <div class="ld-swatches">${PAINT_META.map((p) => `<button class="ld-sw${activePaint === p.id ? ' on' : ''}" style="background:${p.grad}" title="${p.label}" data-act="paint" data-val="${p.id}"></button>`).join('')}</div>
+            <div class="ld-lbl"><span>六款驕傲烤漆（免費配色）</span><strong>${pMeta.label}</strong></div>
+            <div class="ld-swatches">${PAINT_META.map((p) => `<div class="ld-sw-item"><button class="ld-sw${activePaint === p.id ? ' on' : ''}" style="background:${p.grad}" title="${p.label}" aria-label="${p.label}" data-act="paint" data-val="${p.id}"></button><small>${p.short}</small></div>`).join('')}</div>
           </div>
           <div class="ld-sec">
             <div class="ld-toggles">
-              <button class="ld-tog${v.spin ? ' on' : ''}" data-act="spin">${v.spin ? '⏸ 旋轉中' : '▶ 展台轉'}</button>
-              <button class="ld-tog${v.flag ? ' on' : ''}" data-act="flag">🏳️‍🌈 彩虹旗</button>
-              <button class="ld-tog${v.headBeam ? ' on' : ''}" data-act="beam">💡 頭燈束</button>
+              <button class="ld-tog${v.spin ? ' on' : ''}" data-act="spin">${v.spin ? `${SF.pause} 旋轉中` : `${SF.play} 展台轉`}</button>
+              <button class="ld-tog${v.flag ? ' on' : ''}" data-act="flag">${SF.flag} 彩虹旗</button>
+              <button class="ld-tog${v.headBeam ? ' on' : ''}" data-act="beam">${SF.beam} 頭燈束</button>
             </div>
           </div>`;
       } else if (vespaTab === 'chassis') {
@@ -1029,7 +1085,8 @@ function mountLiveUI(deck) {
             <div class="ld-grid">${EXHAUST_META.map((e) => `<button class="ld-btn${activeExh === e.id ? ' on' : ''}" data-act="exhaust" data-val="${e.id}">${e.label}</button>`).join('')}</div>
           </div>
           <div class="ld-spec-mini">
-            <div class="ld-spec-total"><span>目前改裝估價</span><b>NT$ ${budget.total.toLocaleString()}</b></div>
+            <div class="ld-spec-total"><span>改裝示意（含底盤套件 $17,900）</span><b>NT$ ${budget.total.toLocaleString()}</b></div>
+            <div class="ld-note">※ 參考示意零件價，不含車價、工資與法規驗車</div>
           </div>`;
       } else {
         bodyHtml = `
@@ -1049,7 +1106,8 @@ function mountLiveUI(deck) {
           </div>
           <div class="ld-spec-mini">
             ${budget.items.map(([k, pr]) => `<div class="ld-spec-line"><span>${k}</span><b>$${pr.toLocaleString()}</b></div>`).join('')}
-            <div class="ld-spec-total"><span>改裝總額</span><b>NT$ ${budget.total.toLocaleString()}</b></div>
+            <div class="ld-spec-total"><span>改裝示意總額</span><b>NT$ ${budget.total.toLocaleString()}</b></div>
+            <div class="ld-note">※ 參考示意零件價，不含車價、工資與法規驗車</div>
           </div>`;
       }
 
@@ -1061,8 +1119,8 @@ function mountLiveUI(deck) {
 
       actionsHtml = `
         <div class="ld-actions">
-          <button class="ld-btn cta" data-act="rev">🔥 拉轉試車</button>
-          <button class="ld-btn" data-act="random">🎲 隨機神車</button>
+          <button class="ld-btn cta" data-act="rev">${SF.flame} 拉轉試車</button>
+          <button class="ld-btn" data-act="random">${SF.dice} 隨機神車</button>
         </div>`;
     } else {
       const shots = LIVE.setcall.shots;
@@ -1084,12 +1142,12 @@ function mountLiveUI(deck) {
             </div>
             <div class="ld-app-titles">
               <b>SetGlass 片場助手</b>
-              <span>《夜雨》大仁館 · 260m</span>
+              <span>《夜雨》大仁館 · 單機本機紀錄</span>
             </div>
           </div>
           <div class="ld-hbtns">
-            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="setglass" title="在簡報內開啟完整版 SetGlass App">⛶ 實機</button>
-            <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">↺</button>
+            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="setglass" title="在簡報內開啟完整版 SetGlass App">${SF.expand} 實機 App</button>
+            <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">${SF.reset}</button>
             <button class="ld-iconbtn" data-act="toggle" title="收合面板">收合</button>
           </div>
         </div>`;
@@ -1104,7 +1162,7 @@ function mountLiveUI(deck) {
       if (setTab === 'shots') {
         bodyHtml = `
           <div class="ld-sec">
-            <div class="ld-lbl"><span>點擊分鏡列切換拍攝狀態</span><strong>${pct}%</strong></div>
+            <div class="ld-lbl"><span>S1 場示範（全片 10 鏡 / 260m）</span><strong>${pct}%</strong></div>
             <div class="ld-grid c1">${shots.map((sh, i) => `
               <button class="ld-row" data-act="shot" data-val="${i}">
                 <span class="l">
@@ -1114,9 +1172,10 @@ function mountLiveUI(deck) {
                 <span class="ld-pill ${sh.status}">${sh.status}</span>
               </button>`).join('')}
             </div>
+            <div class="ld-note">※ 本機 localStorage 紀錄，完成後可複製摘要貼回群組</div>
           </div>
           <div class="ld-sec">
-            <button class="ld-btn cta" style="width:100%" data-act="clap">🎬 現場打板（Action!）</button>
+            <button class="ld-btn cta" style="width:100%" data-act="clap">${SF.slate} 現場打板（Action!）</button>
           </div>`;
       } else if (setTab === 'gear') {
         const ccuRows = gear.map((g, i) => ({ g, i })).filter(({ g }) => g.group === 'ccu');
@@ -1129,13 +1188,13 @@ function mountLiveUI(deck) {
             <div class="ld-ghead"><i style="background:#ffaf5a"></i>文大免費借用</div>
             <div class="ld-grid ld-gear-grid">${ccuRows.map(({ g, i }) => `
               <button class="ld-row" data-act="gear" data-val="${i}">
-                <span class="l"><span class="ld-chk${g.checked ? ' on' : ''}">${g.checked ? '✓' : ''}</span><span class="t">${g.label}</span></span>
+                <span class="l"><span class="ld-chk${g.checked ? ' on' : ''}">${g.checked ? SF.check : ''}</span><span class="t">${g.label}</span></span>
               </button>`).join('')}
             </div>
             <div class="ld-ghead"><i style="background:#3df28e"></i>自備 ZV-E1 與電池</div>
             <div class="ld-grid ld-gear-grid">${selfRows.map(({ g, i }) => `
               <button class="ld-row" data-act="gear" data-val="${i}">
-                <span class="l"><span class="ld-chk${g.checked ? ' on' : ''}">${g.checked ? '✓' : ''}</span><span class="t">${g.label}</span></span>
+                <span class="l"><span class="ld-chk${g.checked ? ' on' : ''}">${g.checked ? SF.check : ''}</span><span class="t">${g.label}</span></span>
               </button>`).join('')}
             </div>
           </div>`;
@@ -1167,7 +1226,7 @@ function mountLiveUI(deck) {
         ${bodyHtml}
         ${camBarHtml}
         ${actionsHtml}
-        <div class="ld-foot"><span>${isTouch ? '👆 拖曳轉3D・雙指縮放' : '🖱 拖曳轉3D・滾輪縮放'}</span><span>簡報內即時操作</span></div>
+        <div class="ld-foot"><span>${SF.cursor} ${isTouch ? '拖曳轉 3D・雙指縮放' : '拖曳轉 3D・滾輪翻頁・Shift+滾輪縮放'}</span><span>離線互動預演</span></div>
       </div>`;
   }
 
@@ -1177,7 +1236,7 @@ function mountLiveUI(deck) {
     deck.audio && deck.audio.unlock && deck.audio.unlock();
     const act = btn.dataset.act, val = btn.dataset.val;
     if (act === 'toggle') { collapsed = !collapsed; playFoley('mech'); renderPanel(); return; }
-    if (act === 'resetCam') { activeCam = 'hero'; ORBIT.reset(); playFoley('mech'); renderPanel(); showToast('↺ 視角已重置'); return; }
+    if (act === 'resetCam') { activeCam = 'hero'; ORBIT.reset(); playFoley('mech'); renderPanel(); showToast('視角已重置'); return; }
     if (act === 'openApp') { openAppModal(ui, deck, val, localAppSrc, VESPA_URL, SETGLASS_URL); return; }
     if (act === 'vtab') { vespaTab = val; playFoley('mech'); renderPanel(); return; }
     if (act === 'stab') { setTab = val; playFoley('mech'); renderPanel(); return; }
@@ -1194,11 +1253,18 @@ function mountLiveUI(deck) {
     }
 
     if (curScene.startsWith('vespa')) {
-      if (act === 'variant') { syncVespaBuild({ variant: val }); playFoley('mech'); renderPanel(); showToast(`已切換 ${(VARIANT_META.find((m) => m.id === val) || {}).label || val}`); return; }
+      if (act === 'variant') {
+        const def = MODEL_DEFAULT_BUILD[val] || {};
+        syncVespaBuild({ variant: val, ...def });
+        playFoley('mech');
+        renderPanel();
+        showToast(`已切換 ${(VARIANT_META.find((m) => m.id === val) || {}).label || val}`);
+        return;
+      }
       if (act === 'spin') { syncVespaBuild({ spin: !LIVE.vespa.spin }); playFoley('mech'); renderPanel(); return; }
       if (act === 'flag') { syncVespaBuild({ flag: !LIVE.vespa.flag }); playFoley('mech'); renderPanel(); return; }
       if (act === 'beam') { syncVespaBuild({ headBeam: !LIVE.vespa.headBeam }); playFoley('lut'); renderPanel(); return; }
-      if (act === 'paint') { syncVespaBuild({ paint: val }); playFoley('paint'); renderPanel(); showToast(`🎨 ${(PAINT_META.find((p) => p.id === val) || {}).label || val}`); return; }
+      if (act === 'paint') { syncVespaBuild({ paint: val }); playFoley('paint'); renderPanel(); showToast(`塗裝：${(PAINT_META.find((p) => p.id === val) || {}).label || val}`); return; }
       if (act === 'caliper') { syncVespaBuild({ caliper: val }); playFoley('mech'); renderPanel(); return; }
       if (act === 'shock') { syncVespaBuild({ shock: val }); playFoley('mech'); renderPanel(); return; }
       if (act === 'exhaust') { syncVespaBuild({ exhaust: val }); playFoley('mech'); renderPanel(); return; }
@@ -1210,13 +1276,13 @@ function mountLiveUI(deck) {
           const idx = deck.scenes.findIndex((s) => s.id === 'vespastage');
           if (idx >= 0) deck.jump(idx, 0);
         }
-        showToast(`📍 ${(STAGE_META.find((g) => g.id === val) || {}).label || val}`);
+        showToast(`展台：${(STAGE_META.find((g) => g.id === val) || {}).label || val}`);
         return;
       }
       if (act === 'rev') {
         syncVespaBuild({ revUntil: performance.now() + 1450 });
         playFoley('rev');
-        showToast('🔥 拉轉試車！');
+        showToast('拉轉試車啟動');
         return;
       }
       if (act === 'random') {
@@ -1231,7 +1297,7 @@ function mountLiveUI(deck) {
         });
         playFoley('paint');
         renderPanel();
-        showToast('🎲 隨機神車配裝完成');
+        showToast('隨機神車配裝完成');
         return;
       }
     } else {
@@ -1253,7 +1319,7 @@ function mountLiveUI(deck) {
         playFoley('clap');
         const card = wrap.querySelector('.ld-card');
         if (card) { card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 260); }
-        showToast('🎬 Action! 現場打板');
+        showToast('Action! 現場打板');
         return;
       }
       if (act === 'lut') {
@@ -1262,7 +1328,7 @@ function mountLiveUI(deck) {
         LIVE.setgear.panelDirty = true;
         playFoley('lut');
         renderPanel();
-        showToast(`🎨 ${(LUT_META.find((l) => l.id === val) || {}).label || val}`);
+        showToast(`LUT：${(LUT_META.find((l) => l.id === val) || {}).label || val}`);
         return;
       }
       if (act === 'gear') {
@@ -1288,9 +1354,9 @@ function mountLiveUI(deck) {
     lastPhone = ph;
     ORBIT.enabled = LIVE_SCENES.has(curScene) && !ph;
     if (changedScene) {
-      if (curScene === 'vespashape') vespaTab = 'model';
-      else if (curScene === 'vespacustom') vespaTab = 'chassis';
-      else if (curScene === 'vespastage') vespaTab = 'stage';
+      if (curScene === 'vespashape') { vespaTab = 'model'; if (!LIVE.vespa.manual) Object.assign(LIVE.vespa, { variant: 'sprint', paint: 'rainbow', ...MODEL_DEFAULT_BUILD.sprint }); }
+      else if (curScene === 'vespacustom') { vespaTab = 'chassis'; if (!LIVE.vespa.manual) Object.assign(LIVE.vespa, { variant: 'sprint', paint: 'rainbow', caliper: 'red', shock: 'ohlins', exhaust: 'titanium' }); }
+      else if (curScene === 'vespastage') { vespaTab = 'stage'; if (!LIVE.vespa.manual) Object.assign(LIVE.vespa, { variant: '946', paint: 'chameleon', caliper: 'red', shock: 'ti', exhaust: 'titanium' }); }
       else if (curScene === 'setcall') setTab = 'shots';
       else if (curScene === 'setgear') setTab = 'gear';
     }

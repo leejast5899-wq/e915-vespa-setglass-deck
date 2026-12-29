@@ -17,10 +17,10 @@ export const finale = {
     const bg = gfx.pass(`uniform sampler2D tA; uniform vec4 uView; uniform float uZ,uA,uT;
       void main(){ vec2 L=vec2(uView.x+vUv.x*uView.z, uView.y+(1.-vUv.y)*uView.w); vec2 q=L/vec2(1920.,1080.);
         vec2 c=vec2(.62,.44); vec2 u=(q-c)/uZ+c; vec3 a=texture(tA,vec2(u.x,1.-u.y)).rgb;
-        float l=dot(a,vec3(.3,.59,.11)); a=mix(vec3(l),a,.82)*vec3(.92,.86,1.06);
-        float veil=.58+.26*smoothstep(.42,.75,q.x)+.30*(1.-smoothstep(.05,.56,q.x));
+        float l=dot(a,vec3(.3,.59,.11)); a=mix(vec3(l),a,.86)*vec3(.94,.88,1.04);
+        float veil=.66+.26*smoothstep(.40,.72,q.x)+.28*(1.-smoothstep(.04,.54,q.x));
         veil+=.22*smoothstep(.55,1.1,length((q-vec2(.5))*vec2(1.3,1.)));
-        vec3 night=vec3(.042,.036,.070); a=mix(a,night,clamp(veil,0.,.95));
+        vec3 night=vec3(.036,.038,.068); a=mix(a,night,clamp(veil,0.,.94));
         a+=vec3(.16,.07,.24)*smoothstep(.6,0.,length(q-vec2(.78,.22)))*.38;
         a+=vec3(.04,.16,.22)*smoothstep(.55,0.,length(q-vec2(.86,.82)))*.35;
         a+=vec3(.22,.11,.03)*smoothstep(.55,0.,length(q-vec2(.16,.78)))*.32;

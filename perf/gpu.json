@@ -1,0 +1,225 @@
+{
+ "profile": "gpu",
+ "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M6, Unspecified Version)",
+ "speed": 3,
+ "overall": {
+  "n": 7318,
+  "cost_p50": 5.96,
+  "cost_p95": 13.98,
+  "cost_p99": 16.96,
+  "cost_max": 155,
+  "gpu_p95": 13.93,
+  "cpu_p95": 4.1,
+  "over_budget": 94,
+  "jank_pct": 0.08
+ },
+ "frames": {
+  "n": 7317,
+  "interval_median": 17,
+  "jank": 6,
+  "jank_pct": 0.08,
+  "worst_interval": 150
+ },
+ "longtasks": {
+  "n": 8,
+  "total_ms": 719,
+  "max": 155,
+  "list": [
+   [
+    24,
+    55
+   ],
+   [
+    168,
+    67
+   ],
+   [
+    275,
+    101
+   ],
+   [
+    445,
+    106
+   ],
+   [
+    556,
+    63
+   ],
+   [
+    685,
+    108
+   ],
+   [
+    49334,
+    155
+   ],
+   [
+    66767,
+    64
+   ]
+  ]
+ },
+ "longtasks_playback": {
+  "n": 3,
+  "total_ms": 327,
+  "max": 155,
+  "list": [
+   [
+    685,
+    108
+   ],
+   [
+    49334,
+    155
+   ],
+   [
+    66767,
+    64
+   ]
+  ]
+ },
+ "render_scale_min": 0.66,
+ "scenes": {
+  "spark": {
+   "n": 937,
+   "cost_p50": 6.74,
+   "cost_p95": 16.7,
+   "cost_p99": 18.41,
+   "cost_max": 107.8,
+   "gpu_p95": 16.63,
+   "cpu_p95": 4.1,
+   "over_budget": 46,
+   "jank_pct": 0.32
+  },
+  "transitions": {
+   "n": 198,
+   "cost_p50": 9.89,
+   "cost_p95": 17.24,
+   "cost_p99": 21.45,
+   "cost_max": 31.0,
+   "gpu_p95": 17.24,
+   "cpu_p95": 4.3,
+   "over_budget": 18,
+   "jank_pct": 0.0
+  },
+  "vespashape": {
+   "n": 908,
+   "cost_p50": 6.18,
+   "cost_p95": 14.88,
+   "cost_p99": 16.84,
+   "cost_max": 19.1,
+   "gpu_p95": 14.84,
+   "cpu_p95": 4,
+   "over_budget": 14,
+   "jank_pct": 0.0
+  },
+  "vespacustom": {
+   "n": 963,
+   "cost_p50": 5.54,
+   "cost_p95": 13.28,
+   "cost_p99": 14.76,
+   "cost_max": 25.7,
+   "gpu_p95": 13.26,
+   "cpu_p95": 3.8,
+   "over_budget": 3,
+   "jank_pct": 0.0
+  },
+  "vespastage": {
+   "n": 1001,
+   "cost_p50": 6.44,
+   "cost_p95": 14.41,
+   "cost_p99": 16.12,
+   "cost_max": 155,
+   "gpu_p95": 14.41,
+   "cpu_p95": 4,
+   "over_budget": 5,
+   "jank_pct": 0.1
+  },
+  "setcall": {
+   "n": 992,
+   "cost_p50": 5.59,
+   "cost_p95": 13.45,
+   "cost_p99": 14.86,
+   "cost_max": 64.5,
+   "gpu_p95": 13.44,
+   "cpu_p95": 4.1,
+   "over_budget": 3,
+   "jank_pct": 0.2
+  },
+  "setgear": {
+   "n": 954,
+   "cost_p50": 7.09,
+   "cost_p95": 12.72,
+   "cost_p99": 13.69,
+   "cost_max": 29.9,
+   "gpu_p95": 12.71,
+   "cpu_p95": 4.1,
+   "over_budget": 3,
+   "jank_pct": 0.0
+  },
+  "craft": {
+   "n": 918,
+   "cost_p50": 6.04,
+   "cost_p95": 13.33,
+   "cost_p99": 15.17,
+   "cost_max": 19.4,
+   "gpu_p95": 13.33,
+   "cpu_p95": 4.5,
+   "over_budget": 2,
+   "jank_pct": 0.0
+  },
+  "finale": {
+   "n": 447,
+   "cost_p50": 1.09,
+   "cost_p95": 1.4,
+   "cost_p99": 1.5,
+   "cost_max": 1.6,
+   "gpu_p95": 1.31,
+   "cpu_p95": 1.3,
+   "over_budget": 0,
+   "jank_pct": 0.0
+  }
+ },
+ "worst_beats_gpu_p95": [
+  [
+   21.45,
+   "T:setcall>setgear"
+  ],
+  [
+   18.99,
+   "T:vespacustom>vespastage"
+  ],
+  [
+   17.29,
+   "spark:2"
+  ],
+  [
+   16.98,
+   "spark:3"
+  ],
+  [
+   16.93,
+   "T:vespastage>setcall"
+  ],
+  [
+   16.54,
+   "vespashape:3"
+  ],
+  [
+   16.15,
+   "vespashape:2"
+  ],
+  [
+   15.99,
+   "spark:1"
+  ],
+  [
+   15.23,
+   "vespastage:3"
+  ],
+  [
+   14.94,
+   "T:craft>finale"
+  ]
+ ]
+}

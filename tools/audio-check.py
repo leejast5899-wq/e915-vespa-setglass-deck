@@ -20,7 +20,11 @@ LIVE = {}
 async def live():
     tmp = pathlib.Path(tempfile.mkdtemp()); dst = tmp / 'deck.html'; shutil.copy(HTML, dst)
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(channel='chromium', headless=True, args=['--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'])
+        launch_args = ['--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] + (['--use-angle=metal'] if sys.platform == 'darwin' else [])
+        try:
+            b = await pw.chromium.launch(channel='chromium', headless=True, args=launch_args)
+        except Exception:
+            b = await pw.chromium.launch(channel='chrome', headless=True, args=launch_args)
         pg = await b.new_page(viewport={'width': 1280, 'height': 720})
         await pg.goto(dst.as_uri() + '?quick'); await pg.wait_for_function('window.__deck && __deck.cur >= 0', timeout=180000)
         await pg.wait_for_function('__deck.audio._.E && __deck.audio._.ctx.state === "running"', timeout=30000)

@@ -22,11 +22,14 @@ test('the slide is appended as the last beat, with matching per-beat arrays and 
   }
 });
 test('a SLIDES or REFS key with no matching scene is an error, not silently dropped', () => {
-  has(lintDeck({ SCRIPT, SLIDES: { ...SLIDES, rivr: SLIDES.river }, REFS, FACTS }), /SLIDES.*rivr/);
-  has(lintDeck({ SCRIPT, SLIDES, REFS: { ...REFS, tee: REFS.tea }, FACTS }), /REFS.*tee/);
+  const firstId = SCRIPT[0].id;
+  has(lintDeck({ SCRIPT, SLIDES: { ...SLIDES, rivr: SLIDES[firstId] }, REFS, FACTS }), /SLIDES.*rivr/);
+  has(lintDeck({ SCRIPT, SLIDES, REFS: { ...REFS, tee: { openai: ['https://example.com', 'x'] } }, FACTS }), /REFS.*tee/);
 });
 test('reference vendors must be known (they are the icons drawn on the slide)', () => {
-  const R = clone(REFS); R.river.bing = ['https://example.com', 'x'];
+  const firstId = SCRIPT[0].id;
+  const R = clone(REFS);
+  R[firstId] = { bing: ['https://example.com', 'x'] };
   has(lintDeck({ SCRIPT, SLIDES, REFS: R, FACTS }), /vendor.*bing/);
   assert.deepEqual([...VENDORS].sort(), ['claude', 'copilot', 'gemini', 'openai']);
 });

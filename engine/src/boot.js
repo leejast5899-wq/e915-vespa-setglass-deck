@@ -5,7 +5,7 @@ import { loadFonts } from './engine/text.js';
 import { createDeck } from './engine/deck.js';
 import { installUI } from './engine/ui.js';
 
-export async function boot({ scenes, transitions, audio }) {
+export async function boot({ scenes, transitions, audio, preload = null }) {
   const errors = [];
   window.__errors = errors;
   addEventListener('error', (e) => errors.push('error: ' + (e.message || e.type)));
@@ -41,7 +41,7 @@ export async function boot({ scenes, transitions, audio }) {
   const h1 = [...(card.title || document.title)].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
   const cardHTML = (status) => `<div class="art"${art ? ` style="background-image:url(${art})"` : ''}></div><div class="veil"></div>
 <div class="lb top"></div><div class="lb bot"></div>
-<div class="ttl t">${card.kicker ? `<p class="kick">${card.kicker}</p>` : ''}<h1>${h1}</h1>${card.sub ? `<p class="sub">${card.sub}</p>` : ''}</div>
+<div class="ttl t">${card.kicker ? `<p class="kick">${card.kicker}</p>` : ''}<h1>${h1}</h1>${card.sub ? `<p class="sub">${card.sub}</p>` : ''}<p class="key-hint">方向鍵 ← → / 空白鍵翻頁 · Shift+←→ 跳整幕 · T 開目錄</p></div>
 <div class="credit t">${card.creditHref ? `<a href="${card.creditHref}" target="_blank" rel="noopener noreferrer">${card.credit || ''}</a>` : card.credit || ''}</div>
 <div class="st t"><span class="lbl">${status}</span><span class="pct">0</span><span class="trk"><i></i><b></b><span class="fly"><span class="bob">${BIRD}</span></span></span></div>`;
   load.innerHTML = cardHTML(tr('loading', '여는 중'));
@@ -60,6 +60,9 @@ export async function boot({ scenes, transitions, audio }) {
   }
   window.__deck = deck;
   deck.errors = errors;
+  if (preload) {
+    try { await preload(); } catch (e) { console.warn('preload', e && e.message); }
+  }
   const lowStart = touch || deck.gfx.isLowEnd;
   performance.mark('deck:warm0'); if (!qs.has('quick') && !qs.has('headless')) await deck.warmAll((p) => { bar.style.transform = `scaleX(${p.toFixed(3)})`; bar.parentNode.style.setProperty('--p', p.toFixed(3)); pct.textContent = Math.round(p * 100); }, { upTo: qs.has('full') ? 99 : (lowStart ? 1 : 2) });   // fast start on phones & ordinary/iGPU PCs: warm only scene 1 (lazy-load rest on demand)
   // ready: wait for a click / key (this also unlocks audio). Autoplay and automation start by themselves.

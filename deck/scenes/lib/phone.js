@@ -8,7 +8,7 @@ import { POV } from './pov.js';
 import { phoneClock } from '@engine/engine/beatclock.js';
 
 const PIC = { y: 100, h: 880 };              // picture area between the letterbox bars (logical px)
-const INK = '#f5eee4', SUB = '#a8a2b8', BLUE = '#b07cff', PAGE = '#0d0c14';
+const INK = '#f8f4ed', SUB = '#c0d2e8', BLUE = '#38bdf8', AMBER = '#ff9233', PAGE = '#0f2140';
 
 // brand marks for the reference row (simplified, drawn here — not the official artwork files)
 const ICON = {
@@ -45,20 +45,21 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
   // the page is drawn into its own target only while it is seen THROUGH the phone (8-bit, supersampled ×1.25, mipmapped so
   // the small, tilted phone doesn't shimmer); once the phone fills the frame the page is drawn straight onto the screen
   const srt = gfx.target({ scale: 1.25, type: THREE.UnsignedByteType, mips: true }), sov = ctx.overlay();
-  const fill = gfx.pass(`uniform vec3 uC; void main(){ vec2 q=vUv; float g=smoothstep(.15,1.,length((q-vec2(.5))*vec2(1.2,1.))); o=vec4(uC*(1.-g*.28)+vec3(.14,.06,.22)*smoothstep(.65,0.,length(q-vec2(.84,.18)))*.4+vec3(.20,.10,.03)*smoothstep(.55,0.,length(q-vec2(.14,.85)))*.32,1.); }`, { uC: new THREE.Color(PAGE) });
+  const fill = gfx.pass(`uniform vec3 uC; void main(){ vec2 q=vUv; float g=smoothstep(.2,1.,length((q-vec2(.5))*vec2(1.2,1.))); vec3 c=uC*(1.-g*.16)+vec3(.004,.012,.032)*smoothstep(.65,0.,length(q-vec2(.16,.84)))+vec3(.028,.010,.003)*smoothstep(.55,0.,length(q-vec2(.86,.18))); o=vec4(pow(max(c,0.),vec3(1./2.2)),1.); }`, { uC: new THREE.Color(PAGE) });
   const X = 150, num = String(index).padStart(2, '0');
   const P = (o) => sov.add(new ctx.Panel(o));
-  P({ x: 0, y: PIC.y, w: 1920, h: 3, color: BLUE, color2: 'rgba(92,216,238,0.18)', gradAngle: 0, order: 1 });   // subtle top hairline gradient
-  P({ x: X, y: 1080 - PIC.y - 86, w: 1920 - 2 * X, h: 1, color: '#2b2538', order: 1 });           // footer rule
+  P({ x: 0, y: PIC.y, w: 1920, h: 8, color: BLUE, color2: AMBER, gradAngle: 0, order: 1 });   // dual-workshop top band (SetGlass cyan -> Vespa amber)
+  P({ x: X, y: 1080 - PIC.y - 86, w: 1920 - 2 * X, h: 1, color: '#1e3252', order: 1 });           // footer rule
   const WORDS = slideWords();
-  const kick = sov.add(ctx.text(`${WORDS.lesson.replace('{n}', num)}　${S.title}`, { x: X, y: 178, size: 26, weight: 500, color: '#f2b166', tracking: 0.2, valign: 'middle', order: 2, shadow: 0 }));
+  const kick = sov.add(ctx.text(`${WORDS.lesson.replace('{n}', num)}　${S.title}`, { x: X, y: 178, size: 26, weight: 500, color: '#f6bc6e', tracking: 0.2, valign: 'middle', order: 2, shadow: 0 }));
   const title = sov.add(ctx.text(sl.title, { x: X, y: 222, size: 78, weight: 900, font: 'serif', color: INK, tracking: 0.02, valign: 'top', maxWidth: 1620, leading: 1.15, order: 2, shadow: 0 }));
-  const big = sov.add(ctx.text(num, { x: 1920 - X + 10, y: 560, size: 400, weight: 900, color: '#191626', tracking: -0.04, align: 'right', valign: 'middle', order: 1, shadow: 0 }));
-  const rule = P({ x: X, y: 352, w: 120, h: 7, color: BLUE, order: 2 });
+  const big = sov.add(ctx.text(num, { x: 1920 - X + 10, y: 560, size: 400, weight: 900, color: '#132440', tracking: -0.04, align: 'right', valign: 'middle', order: 1, shadow: 0 }));
+  const rule = P({ x: X, y: 352, w: 120, h: 7, color: BLUE, color2: AMBER, gradAngle: 0, order: 2 });
   const n = sl.points.length, gap = n > 3 ? 104 : 124, y0 = 438;
   const pts = sl.points.map((t, i) => ({
-    dot: P({ x: X + 4, y: y0 + i * gap - 9, w: 18, h: 18, r: 3, color: BLUE, order: 2 }),
-    t: sov.add(ctx.text(t, { x: X + 52, y: y0 + i * gap, size: 46, weight: 500, color: '#e6dfd5', tracking: 0.01, valign: 'middle', maxWidth: 1560, order: 2, shadow: 0 })),
+    bg: P({ x: X - 20, y: y0 + i * gap - 38, w: 1460, h: 76, r: 12, color: '#182f57', order: 1 }),
+    dot: P({ x: X + 6, y: y0 + i * gap - 9, w: 18, h: 18, r: 4, color: BLUE, order: 2 }),
+    t: sov.add(ctx.text(t, { x: X + 52, y: y0 + i * gap, size: 46, weight: 600, color: '#f4f7fc', tracking: 0.01, valign: 'middle', maxWidth: 1380, order: 2, shadow: 0 })),
   }));
   const foot = sov.add(ctx.text(WORDS.footer, { x: X, y: 1080 - PIC.y - 46, size: 22, weight: 400, color: '#7c7270', tracking: 0.12, valign: 'middle', order: 2, shadow: 0 }));
   // reference row: the label is part of the slide; the icon chips are real links laid over the slide once it fills the frame
@@ -73,7 +74,7 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
     const img = sov.add(new ctx.Img(iconTex(ICON[v]), { x: x + CH * 0.22, y: y + CH * 0.22, w: CH * 0.56, h: CH * 0.56, order: 3 }));
     return { x, card, img, L: ctx.link({ href: sl.refs[v][0], cls: 'ref', html: '<span></span>', title: `${name}：${sl.refs[v][1]}` }) };
   });
-  const page = sov.add(ctx.text(`重點 ${num} / ${String(total).padStart(2, '0')}`, { x: 1920 - X, y: 1080 - PIC.y - 46, size: 22, weight: 500, font: 'mono', color: '#9a9fac', align: 'right', valign: 'middle', order: 2, shadow: 0 }));
+  const page = sov.add(ctx.text(`第 ${num} / ${String(total + 1).padStart(2, '0')} 幕`, { x: 1920 - X, y: 1080 - PIC.y - 46, size: 22, weight: 600, font: 'mono', color: '#c4d2e6', align: 'right', valign: 'middle', order: 2, shadow: 0 }));
 
   // ---- background: cheap depth-of-field (1/8 res tent blur) + dim, then the phone & hands composite
   const small = gfx.target({ scale: 0.125 });
@@ -117,7 +118,7 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
       kick.show(K(0.2, 0.9, E.lin), { style: 'fade', by: 'line', stagger: 0 });
       title.show(K(tIn, tIn + 0.8, E.lin), { style: 'rise', by: 'line', stagger: 0 });
       rule.alpha(K(tIn + 0.3, tIn + 0.9, E.lin));
-      pts.forEach((q, i) => { const a = tIn + 0.8 + i * 1.0; q.t.show(K(a, a + 0.6, E.lin), { style: 'rise', by: 'line', stagger: 0 }); q.dot.alpha(K(a, a + 0.3, E.lin)); });
+      pts.forEach((q, i) => { const a = tIn + 0.8 + i * 1.0; q.t.show(K(a, a + 0.6, E.lin), { style: 'rise', by: 'line', stagger: 0 }); q.dot.alpha(K(a, a + 0.3, E.lin)); q.bg.alpha(K(a, a + 0.4, E.lin) * 0.56); });
       big.show(K(1.6, 2.6, E.lin), { style: 'fade', by: 'line', stagger: 0 });
       foot.show(1, { style: 'fade', by: 'line', stagger: 0 }); page.show(1, { style: 'fade', by: 'line', stagger: 0 });
       // hand-held drift (fades out as we push in), rise from below
@@ -139,14 +140,15 @@ export function phoneLayer(ctx, S, { index = 1, total = 11 } = {}) {
         c.L.place(lerp(px0, px1, f), lerp(py0, py1, f), ca, lerp(k * SCR[2] / 1920, 1, f));
       }
     },
+    isFull: () => Boolean(st.on && st.full),
     draw(rt) {
       if (!st.on) return;
+      // full frame: the page covers 100% of the picture area — skip background blur & draw straight onto screen
+      if (st.full) { fill.render(rt); sov.render(rt); return; }
       const v = view; comp.u.uView.value.set(v.x0, v.y0, v.w, v.h);
       // blur the finished scene frame behind the phone
       down.u.tA.value = rt.texture; down.u.uPx.value.set(1 / rt.width, 1 / rt.height); down.render(small);
       back.u.tA.value = small.texture; back.u.uPx.value.set(1 / small.width, 1 / small.height); back.render(rt);
-      // full frame: the page straight onto the screen at native resolution (crisp text, nothing magnified)
-      if (st.full) { fill.render(rt); sov.render(rt); return; }
       fill.render(srt); sov.render(srt);
       comp.render(rt);
     },

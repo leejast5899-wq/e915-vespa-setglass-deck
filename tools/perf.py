@@ -28,8 +28,13 @@ def stats(ds):
             'over16': round(100 * sum(d > 16.7 for d in ds) / max(1, len(ds)), 1), 'jank': sum(d > 33.4 for d in ds), 'hitch': sum(d > 50 for d in ds)}
 async def main():
     async with async_playwright() as pw:
-        headless = False
-        b = await pw.chromium.launch(channel='chromium', headless=headless, args=['--ignore-gpu-blocklist', '--mute-audio', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows'] + (['--use-angle=d3d11', '--force_low_power_gpu'] if A.profile == 'igpu' else []))
+        headless = True if sys.platform == 'darwin' else False
+        gpu_args = (['--use-angle=d3d11', '--force_low_power_gpu'] if (A.profile == 'igpu' and sys.platform == 'win32') else (['--use-angle=metal'] if sys.platform == 'darwin' else []))
+        launch_args = ['--ignore-gpu-blocklist', '--mute-audio', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows'] + gpu_args
+        try:
+            b = await pw.chromium.launch(channel='chromium', headless=headless, args=launch_args)
+        except Exception:
+            b = await pw.chromium.launch(channel='chrome', headless=headless, args=launch_args)
         pg = await b.new_page(viewport={'width': A.w, 'height': A.h})
         if A.profile == 'cpu4': cdp = await pg.context.new_cdp_session(pg); await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
         await pg.add_init_script(PROBE)

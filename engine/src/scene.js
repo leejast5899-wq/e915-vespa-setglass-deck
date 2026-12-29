@@ -12,10 +12,16 @@ export function stage(ctx, { sky = 'dawn', fov = 40, near = 1, far = 30000, look
   const ov = ctx.overlay();
   const st = {
     hdr, scene, cam, sky: S, ov, look: { tone: 'agx', exposure: 1, bloom: 0.5, threshold: 1.1, knee: 0.6, radius: 0.85, contrast: 1.06, saturation: 1.06, vignette: 0.22, grain: 0.03, ca: 0.002, halation: 0.3, ...look },
-    pre: null, post: null, shift: 0,
+    pre: null, beforeRender: null, post: null, shift: 0,
     render(rt, s, extra) {
+      if (st.skipWorld && st.skipWorld()) {
+        if (st.post) st.post(rt, s);
+        ov.render(rt);
+        return;
+      }
       cam.aspect = gfx.aspect; if (st.shift) cam.setViewOffset(1000 * gfx.aspect, 1000, -st.shift * 1000 * gfx.aspect, 0, 1000 * gfx.aspect, 1000); else if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix();
       if (S) S.U.uT.value = s.t;
+      if (st.beforeRender) st.beforeRender(s);
       gfx.draw(scene, cam, hdr, { clear: true, color: clear });
       if (st.pre) st.pre(hdr, s);
       gfx.post(hdr, rt, { ...st.look, ...(extra || {}), time: s.t });

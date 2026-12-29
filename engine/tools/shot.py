@@ -7,7 +7,11 @@ async def main():
     tmp = pathlib.Path(tempfile.mkdtemp()); dst = tmp / 'deck.html'; shutil.copy(html, dst)
     reqs, cons = [], []
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(channel='chromium', headless=True, args=[('--use-angle=d3d11' if sys.platform == 'win32' else '--use-angle=metal'), '--ignore-gpu-blocklist', '--enable-webgl', '--mute-audio'])
+        args = [('--use-angle=d3d11' if sys.platform == 'win32' else '--use-angle=metal'), '--ignore-gpu-blocklist', '--enable-webgl', '--mute-audio']
+        try:
+            b = await pw.chromium.launch(channel='chromium', headless=True, args=args)
+        except Exception:
+            b = await pw.chromium.launch(channel='chrome', headless=True, args=args)
         pg = await b.new_page(viewport={'width': 1920, 'height': 1080})
         pg.on('request', lambda r: reqs.append(r.url) if not r.url.startswith(('file:', 'data:', 'blob:', 'about:')) else None)
         pg.on('console', lambda m: cons.append(m.type + ': ' + m.text[:400]) if m.type in ('error', 'warning') else None)

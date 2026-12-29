@@ -174,10 +174,10 @@ body.idle .deck-link{cursor:pointer}
 body.still .deck-link{transition:none}
 :root{--u:calc(var(--s,1)*1px)}
 .cue,.sound-pill{all:unset;box-sizing:border-box;position:absolute;bottom:calc(50*var(--u));transform:translateY(50%);display:flex;align-items:center;height:calc(40*var(--u));cursor:pointer;color:#f3e6c8;font:500 max(12px,calc(19*var(--u)))/1 "NotoSerifTC",serif;letter-spacing:.5em;text-shadow:0 1px 8px rgba(0,0,0,.6);z-index:20;-webkit-tap-highlight-color:transparent}
-.cue{right:calc(84*var(--u));height:auto;font-size:max(13px,calc(21*var(--u)));display:grid;grid-template-columns:auto auto;align-items:center;justify-content:end;gap:calc(9*var(--u)) calc(20*var(--u));opacity:0;pointer-events:none;transition:opacity .6s ease,transform .6s ease;transform:translateY(calc(50% + 6*var(--u)))}
-.cue.on{opacity:.92;pointer-events:auto;transform:translateY(50%)}
+.cue{right:calc(84*var(--u));height:auto;font-size:max(15px,calc(23*var(--u)));display:grid;grid-template-columns:auto auto;align-items:center;justify-content:end;gap:calc(9*var(--u)) calc(20*var(--u));opacity:0;pointer-events:none;transition:opacity .6s ease,transform .6s ease;transform:translateY(calc(50% + 6*var(--u)))}
+.cue.on{opacity:.96;pointer-events:auto;transform:translateY(50%)}
 .cue.on:hover{opacity:1}
-.cue .sc{display:flex;align-items:baseline;gap:calc(7*var(--u));font:400 max(10px,calc(14*var(--u)))/1 "JetBrainsMono",monospace;letter-spacing:.06em;color:rgba(243,230,200,.5)}
+.cue .sc{display:flex;align-items:baseline;gap:calc(7*var(--u));font:600 max(11px,calc(15*var(--u)))/1 "JetBrainsMono",monospace;letter-spacing:.06em;color:rgba(248,238,214,.74)}
 .cue .sc b{font-weight:600;color:#ffd696}
 .cue .ticks{display:flex;align-items:flex-end;gap:calc(7*var(--u));height:calc(16*var(--u))}
 .cue .ticks b{width:max(2px,calc(4*var(--u)));height:calc(9*var(--u));background:rgba(243,230,200,.3);transition:height .5s,background .5s,box-shadow .5s}
@@ -205,12 +205,19 @@ body.still .deck-link{transition:none}
 .sound-pill.dim{opacity:.4}
 .sound-pill.dim:hover{opacity:1}
 body.idle .sound-pill.dim{opacity:0}
-.burger{--u:calc(var(--s,1)*1px);all:unset;box-sizing:border-box;position:absolute;top:calc(50*var(--u));right:calc(36*var(--u));transform:translateY(-50%);width:calc(44*var(--u));height:calc(44*var(--u));min-width:28px;min-height:28px;display:grid;align-content:center;justify-items:end;gap:calc(6*var(--u));padding:0 calc(10*var(--u));cursor:pointer;opacity:.55;transition:opacity .3s;z-index:33}
+.burger{--u:calc(var(--s,1)*1px);all:unset;box-sizing:border-box;position:absolute;top:calc(50*var(--u));right:calc(36*var(--u));transform:translateY(-50%);height:calc(44*var(--u));min-width:28px;min-height:28px;display:inline-flex;align-items:center;gap:calc(9*var(--u));padding:0 calc(12*var(--u));border-radius:999px;background:rgba(12,16,28,.45);border:1px solid rgba(243,230,200,.22);cursor:pointer;opacity:.78;transition:opacity .3s,background .2s,border-color .2s;z-index:33}
+.burger .t-lbl{font:600 max(11px,calc(13*var(--u)))/1 "JetBrainsMono",monospace;letter-spacing:.08em;color:#f3e6c8;white-space:nowrap}
+.burger .bars{display:grid;align-content:center;justify-items:end;gap:calc(6*var(--u))}
 .burger i{display:block;height:1px;background:#f3e6c8;transition:transform .4s cubic-bezier(.2,.7,.2,1),width .4s,opacity .3s}
-.burger i:nth-child(1){width:calc(24*var(--u))}.burger i:nth-child(2){width:calc(16*var(--u))}.burger i:nth-child(3){width:calc(20*var(--u))}
-.burger:hover,.burger:focus-visible,.burger.x{opacity:1}.burger:hover i{width:calc(24*var(--u))}
-.burger.x i{width:calc(24*var(--u))}.burger.x i:nth-child(1){transform:translateY(calc(7*var(--u))) rotate(45deg)}.burger.x i:nth-child(2){opacity:0}.burger.x i:nth-child(3){transform:translateY(calc(-7*var(--u))) rotate(-45deg)}
-body.idle .burger:not(.x){opacity:0}
+.burger i:nth-child(1){width:calc(20*var(--u))}.burger i:nth-child(2){width:calc(14*var(--u))}.burger i:nth-child(3){width:calc(18*var(--u))}
+.burger:hover,.burger:focus-visible,.burger.x{opacity:1;background:rgba(18,24,42,.82);border-color:rgba(255,214,150,.55)}.burger:hover i{width:calc(20*var(--u))}
+.burger.x .t-lbl{display:none}
+.burger.x i{width:calc(20*var(--u))}.burger.x i:nth-child(1){transform:translateY(calc(7*var(--u))) rotate(45deg)}.burger.x i:nth-child(2){opacity:0}.burger.x i:nth-child(3){transform:translateY(calc(-7*var(--u))) rotate(-45deg)}
+body.idle .burger:not(.x){opacity:.62}
+body.touch .burger .t-lbl{display:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.load .key-hint{margin:calc(20*var(--u)) 0 0;font:400 max(11px,calc(15*var(--u)))/1.4 "JetBrainsMono",monospace;letter-spacing:.06em;color:rgba(233,224,204,.68)}
+body.touch .load .key-hint{display:none}
 .toc{--u:calc(var(--s,1)*1px);position:absolute;inset:0;z-index:32}
 .toc button.sc em{white-space:nowrap}
 .load.replay{z-index:45}
@@ -242,7 +249,7 @@ body.touch .burger{min-width:44px;min-height:44px;opacity:.75}body.touch.idle .b
 body.touch .burger,body.touch .cue,body.touch .sound-pill,body.touch .toc button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .burger{right:max(calc(36*var(--u)),env(safe-area-inset-right))}
 .cue{right:max(calc(84*var(--u)),calc(env(safe-area-inset-right) + 12px))}
-.sound-pill{left:auto;bottom:auto;top:calc(50*var(--u));right:max(calc(96*var(--u)),calc(env(safe-area-inset-right) + 54px));transform:translateY(-50%);flex-direction:row-reverse;z-index:31}
+.sound-pill{left:max(calc(44*var(--u)),calc(env(safe-area-inset-left) + 12px));right:auto;top:auto;bottom:calc(50*var(--u));transform:translateY(50%);flex-direction:row;z-index:31}
 body.touch .sound-pill{min-height:44px}
 .toc aside{padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom)}
 .rotate{--bt:max(58px,calc(env(safe-area-inset-top) + 40px));--bb:max(150px,calc(env(safe-area-inset-bottom) + 132px));position:fixed;inset:0;z-index:60;display:none;background:#000;color:#fbf3e2;touch-action:none;overflow:hidden}
@@ -280,6 +287,7 @@ html = f"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{DECK_TITLE}</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%23ff9233'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%230b162c'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='url(%23g)' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23f7e8c8'/%3E%3C/svg%3E">
 {OG_TAGS}
 <style>{CSS}</style>
 </head>

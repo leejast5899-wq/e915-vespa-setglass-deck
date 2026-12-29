@@ -1,4 +1,4 @@
-// Repo hygiene that a published skill depends on.
+// Repo hygiene that a published skill depends on (gracefully skips plugin checks in standalone deck repos).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
@@ -8,29 +8,31 @@ const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '
 const rd = (p) => readFileSync(join(ROOT, p), 'utf8');
 const pkg = JSON.parse(rd('package.json'));
 const SKILL = 'plugins/cinematic-deck/skills/cinematic-deck';
-const docs = [join(SKILL, 'SKILL.md'), ...readdirSync(join(ROOT, SKILL, 'references')).map((f) => join(SKILL, 'references', f)), 'README.md', 'README.zh-TW.md'];
+const HAS_PLUGIN = existsSync(join(ROOT, SKILL, 'references'));
+const docs = HAS_PLUGIN
+  ? [join(SKILL, 'SKILL.md'), ...readdirSync(join(ROOT, SKILL, 'references')).map((f) => join(SKILL, 'references', f)), 'README.md', 'README.zh-TW.md'].filter((f) => existsSync(join(ROOT, f)))
+  : [];
 
-test('package.json, plugin.json and marketplace.json carry the same version', () => {
+test('the build shells out to Python in UTF-8 mode (Windows consoles otherwise swallow build errors)', () => {
+  assert.match(rd('tools/build.mjs'), /-X', 'utf8'|-X utf8/);
+});
+
+test('package.json, plugin.json and marketplace.json carry the same version', { skip: !HAS_PLUGIN && 'standalone deck repo (no plugins/)' }, () => {
   const plugin = JSON.parse(rd('plugins/cinematic-deck/.claude-plugin/plugin.json'));
   const market = JSON.parse(rd('.claude-plugin/marketplace.json'));
   assert.equal(plugin.version, pkg.version); assert.equal(market.metadata.version, pkg.version); assert.equal(market.plugins[0].version, pkg.version);
 });
-test('every `npm run X` in the skill and READMEs exists in package.json', () => {
+test('every `npm run X` in the skill and READMEs exists in package.json', { skip: !HAS_PLUGIN && 'standalone deck repo (no plugins/)' }, () => {
   for (const f of docs) for (const m of rd(f).matchAll(/npm run ([\w:-]+)/g)) assert.ok(pkg.scripts[m[1]], `${f}: npm run ${m[1]}`);
 });
-test('every repo path the skill and READMEs mention exists', () => {
+test('every repo path the skill and READMEs mention exists', { skip: !HAS_PLUGIN && 'standalone deck repo (no plugins/)' }, () => {
   const re = /`((?:tools|engine|deck|plugins|story|test|docs)\/[\w./-]+)`/g;
   for (const f of docs) for (const m of rd(f).matchAll(re)) {
     const p = m[1].replace(/[.,:]$/, ''); if (/[*<>]/.test(p) || /deck-dev-/.test(p)) continue;
     assert.ok(existsSync(join(ROOT, p)), `${f}: ${p}`);
   }
 });
-test('the build shells out to Python in UTF-8 mode (Windows consoles otherwise swallow build errors)', () => {
-  assert.match(rd('tools/build.mjs'), /-X', 'utf8'|-X utf8/);
-});
-
-// Codex reads the same skill folder: .agents/plugins/marketplace.json → plugins/cinematic-deck/.codex-plugin/plugin.json
-test('Codex marketplace and plugin manifests exist, point at the shared skill and carry the same version', () => {
+test('Codex marketplace and plugin manifests exist, point at the shared skill and carry the same version', { skip: !HAS_PLUGIN && 'standalone deck repo (no plugins/)' }, () => {
   const m = JSON.parse(rd('.agents/plugins/marketplace.json'));
   assert.equal(m.name, 'cinematic-deck'); assert.ok(m.interface && m.interface.displayName);
   const e = m.plugins.find((p) => p.name === 'cinematic-deck'); assert.ok(e, 'marketplace entry');
@@ -41,7 +43,7 @@ test('Codex marketplace and plugin manifests exist, point at the shared skill an
   assert.ok(p.interface && p.interface.displayName && p.interface.defaultPrompt.length <= 3);
   assert.ok(existsSync(join(ROOT, SKILL, 'agents', 'openai.yaml')), 'skill-level agents/openai.yaml');
 });
-test('the skill speaks to any coding agent, not only Claude Code', () => {
+test('the skill speaks to any coding agent, not only Claude Code', { skip: !HAS_PLUGIN && 'standalone deck repo (no plugins/)' }, () => {
   const s = rd(join(SKILL, 'SKILL.md'));
   assert.match(s, /Codex/); assert.doesNotMatch(s, /the Write tool|use the question tool|Claude does not paint/);
 });

@@ -2,9 +2,9 @@
 // Aligned with art-src/style.md, keyart.prompt.md, vespa_pride_hero.prompt.md & setglass_hero.prompt.md
 import * as THREE from 'three';
 import { canvasTex, rrect, font, sprite } from './paper-kit.js';
-import { getPBRMaps, contactShadow } from './pbr-studio.js';
+import { getPBRMaps, contactShadow, enhanceFresnelRim } from './pbr-studio.js';
 import { hasGLB, loadGLB } from './gltf.js';
-import { LIVE, calcVespaBudget, calcShotProgress } from './live-demo.js';
+import { LIVE, calcVespaBudget, calcShotProgress, calcOverallProgress } from './live-demo.js';
 
 const IS_MOBILE = (typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) || (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || ''));
 const isLowTier = () => IS_MOBILE || (typeof window !== 'undefined' && window.__GPU_TIER === 'low');
@@ -109,42 +109,42 @@ function makeSoftBeamMat(hex = '#f2e6d4', opacity = 0.13) {
   return mat;
 }
 
-function makeClearcoatMat(hex, { iridescence = 0.12, roughness = 0.22, metalness = 0.42 } = {}) {
+function makeClearcoatMat(hex, { iridescence = 0.12, roughness = 0.14, metalness = 0.48 } = {}) {
   const maps = getPBRMaps();
   if (isLowTier()) {
-    return new THREE.MeshStandardMaterial({
+    return enhanceFresnelRim(new THREE.MeshStandardMaterial({
       color: new THREE.Color(hex),
-      metalness: Math.min(0.62, metalness + 0.1),
-      roughness: Math.max(0.14, roughness - 0.06),
+      metalness: Math.min(0.68, metalness + 0.12),
+      roughness: Math.max(0.10, roughness - 0.04),
       normalMap: maps.flakeNormal,
       normalScale: new THREE.Vector2(0.04, 0.04),
-      envMapIntensity: 1.32,
-    });
+      envMapIntensity: 1.85,
+    }), { color: '#dceeff', strength: 0.46, power: 3.0 });
   }
-  return new THREE.MeshPhysicalMaterial({
+  return enhanceFresnelRim(new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(hex),
     metalness,
     roughness,
     normalMap: maps.flakeNormal,
     normalScale: new THREE.Vector2(0.04, 0.04),
     clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
-    reflectivity: 0.9,
-    iridescence: iridescence * 0.42,
-    iridescenceIOR: 1.38,
-    envMapIntensity: 1.2,
-  });
+    clearcoatRoughness: 0.03,
+    reflectivity: 0.96,
+    iridescence: Math.min(0.85, iridescence * 0.72),
+    iridescenceIOR: 1.42,
+    envMapIntensity: 1.85,
+  }), { color: '#dceeff', strength: 0.50, power: 3.0 });
 }
 
-function makeAluminumMat(hex = '#c4cbd4', { roughness = 0.34, metalness = 0.86 } = {}) {
+function makeAluminumMat(hex = '#c4cbd4', { roughness = 0.22, metalness = 0.92 } = {}) {
   const maps = getPBRMaps();
   return new THREE.MeshStandardMaterial({
     color: new THREE.Color(hex),
     metalness,
-    roughness,
+    roughness: Math.min(roughness, 0.22),
     bumpMap: maps.brushedBump,
     bumpScale: 0.004,
-    envMapIntensity: 1.05,
+    envMapIntensity: 1.85,
   });
 }
 
@@ -155,9 +155,9 @@ function makeCarbonMat() {
     map: maps.carbonColor,
     bumpMap: maps.carbonBump,
     bumpScale: 0.008,
-    metalness: 0.14,
-    roughness: 0.58,
-    envMapIntensity: 0.8,
+    metalness: 0.24,
+    roughness: 0.32,
+    envMapIntensity: 1.35,
   });
 }
 
@@ -177,53 +177,70 @@ function makeOpticalGlassMat() {
   if (isLowTier()) {
     return new THREE.MeshStandardMaterial({
       color: new THREE.Color('#0c1522'),
-      metalness: 0.35,
-      roughness: 0.06,
-      envMapIntensity: 1.45,
+      metalness: 0.48,
+      roughness: 0.04,
+      envMapIntensity: 2.2,
     });
   }
   return new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#0c1522'),
-    metalness: 0.12,
-    roughness: 0.03,
+    metalness: 0.18,
+    roughness: 0.02,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.02,
-    iridescence: 0.62,
+    clearcoatRoughness: 0.015,
+    iridescence: 0.85,
     iridescenceIOR: 1.5,
     iridescenceThicknessRange: [260, 560],
-    reflectivity: 0.95,
-    envMapIntensity: 1.45,
+    reflectivity: 1.0,
+    envMapIntensity: 2.3,
   });
 }
 
-// ---------------------------------------------------------------- Matte Volcanic Basalt & Bead-Blasted Aluminum Plinth
+// ---------------------------------------------------------------- Mirror Obsidian-Carbon & Machined Aluminum Plinth
 export function kraftPlinth(_W, { r = 1.65, h = 0.24, accent = PAL.cyan } = {}) {
   const G = new THREE.Group();
   const slateM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#191c24'),
-    metalness: 0.06,
-    roughness: 0.72,
+    metalness: 0.24,
+    roughness: 0.36,
     bumpMap: getPBRMaps().asphaltBump,
-    bumpScale: 0.005,
-    envMapIntensity: 0.7,
+    bumpScale: 0.004,
+    envMapIntensity: 1.45,
   });
-  const cncRingM = makeAluminumMat('#9ca4b0', { roughness: 0.28, metalness: 0.9 });
-  const darkCncM = makeAluminumMat('#22252e', { roughness: 0.42, metalness: 0.78 });
-  const carbonM = makeCarbonMat();
-  const accentRingCol = new THREE.Color(accent).lerp(new THREE.Color('#b8c2d0'), 0.65);
+  const cncRingM = makeAluminumMat('#d4dce8', { roughness: 0.10, metalness: 0.96 });
+  cncRingM.envMapIntensity = 2.2;
+  const darkCncM = makeAluminumMat('#222630', { roughness: 0.22, metalness: 0.88 });
+  darkCncM.envMapIntensity = 1.75;
+  const inlayMat = isLowTier()
+    ? new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#10131a'),
+        metalness: 0.42,
+        roughness: 0.10,
+        envMapIntensity: 1.85,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#0e1118'),
+        metalness: 0.34,
+        roughness: 0.08,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        reflectivity: 1.0,
+        envMapIntensity: 1.95,
+      });
+  const ledCol = new THREE.Color(accent);
   const ledM = new THREE.MeshStandardMaterial({
-    color: accentRingCol,
-    emissive: accentRingCol,
-    emissiveIntensity: 0.16,
-    metalness: 0.72,
-    roughness: 0.32,
+    color: ledCol,
+    emissive: ledCol,
+    emissiveIntensity: 2.15,
+    metalness: 0.35,
+    roughness: 0.18,
   });
 
   const lower = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.07, h * 0.52, 48), darkCncM);
   lower.position.y = h * 0.26;
   G.add(lower);
 
-  const ledRing = new THREE.Mesh(new THREE.TorusGeometry(r * 1.015, 0.012, 10, 64), ledM);
+  const ledRing = new THREE.Mesh(new THREE.TorusGeometry(r * 1.015, 0.015, 10, 64), ledM);
   ledRing.rotation.x = Math.PI / 2;
   ledRing.position.y = h * 0.54;
   G.add(ledRing);
@@ -232,20 +249,41 @@ export function kraftPlinth(_W, { r = 1.65, h = 0.24, accent = PAL.cyan } = {}) 
   upper.position.y = h * 0.76;
   G.add(upper);
 
-  const bevelRing = new THREE.Mesh(new THREE.TorusGeometry(r * 0.975, 0.018, 12, 64), cncRingM);
+  const bevelRing = new THREE.Mesh(new THREE.TorusGeometry(r * 0.975, 0.02, 12, 64), cncRingM);
   bevelRing.rotation.x = Math.PI / 2;
   bevelRing.position.y = h * 0.98;
   G.add(bevelRing);
 
-  const inlay = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.93, r * 0.93, 0.012, 48), carbonM);
+  const inlay = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.93, r * 0.93, 0.012, 48), inlayMat);
   inlay.position.y = h + 0.002;
   G.add(inlay);
+
+  // Inner chamfer calibration groove + 12 machined chrome hex perimeter fasteners
+  const grooveM = makeAluminumMat('#6a7280', { roughness: 0.25, metalness: 0.92 });
+  const groove = new THREE.Mesh(new THREE.TorusGeometry(r * 0.935, 0.007, 8, 64), grooveM);
+  groove.rotation.x = Math.PI / 2;
+  groove.position.y = h + 0.004;
+  G.add(groove);
+
+  const boltGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.014, 6);
+  const bolts = new THREE.InstancedMesh(boltGeo, cncRingM, 12);
+  const _bd = new THREE.Object3D();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    _bd.position.set(Math.cos(a) * (r * 0.975), h + 0.004, Math.sin(a) * (r * 0.975));
+    _bd.rotation.set(0, a, 0);
+    _bd.updateMatrix();
+    bolts.setMatrixAt(i, _bd.matrix);
+  }
+  bolts.instanceMatrix.needsUpdate = true;
+  bolts.userData.noShadow = true;
+  G.add(bolts);
 
   const sh = contactShadow(r * 1.38, 0.8);
   sh.position.y = 0.004;
   G.add(sh);
 
-  return { group: G, topY: h + 0.01 };
+  return { group: G, topY: h + 0.01, inlay, inlayMat };
 }
 
 // ---------------------------------------------------------------- Automotive Clearcoat PBR Vespa Pride 3D Model
@@ -304,7 +342,66 @@ function makePrideFlagTex() {
   }, { srgb: true }));
 }
 
-export function paperVespa(_W, {
+// Cached 512x512 gradient livery textures for non-rainbow pride paint presets on the 1:1 Blender GLB
+const LIVERY_GRADIENTS = {
+  sunset:    ['#ff5e62', '#ff9966', '#f76b8a', '#9c4dca'],
+  neon:      ['#ff2e88', '#8b5cf6', '#38bdf8', '#22d3ee'],
+  pastel:    ['#7cc4fa', '#f9a8d4', '#f8fafc', '#f9a8d4', '#7cc4fa'],
+  chameleon: ['#0fb99d', '#22d3ee', '#4f46e5', '#a855f7'],
+};
+
+function makeLiveryTex(paintKey) {
+  const stops = LIVERY_GRADIENTS[paintKey];
+  if (!stops) return null;
+  return cachedTex(`livery:${paintKey}`, () => canvasTex(512, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h);
+    stops.forEach((col, i) => gr.addColorStop(i / Math.max(1, stops.length - 1), col));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    // Subtle satin pearl band across the scooter curves
+    const sheen = g.createLinearGradient(0, 0, 0, h);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.18)');
+    sheen.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+    sheen.addColorStop(1, 'rgba(0,0,0,0.16)');
+    g.fillStyle = sheen;
+    g.fillRect(0, 0, w, h);
+  }, { srgb: true }));
+}
+
+function makeTitaniumTex() {
+  return cachedTex('exhaust_burnt_ti', () => canvasTex(512, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0.0, '#c29b5a');
+    gr.addColorStop(0.28, '#9b6bc2');
+    gr.addColorStop(0.55, '#3b82f6');
+    gr.addColorStop(0.82, '#22d3ee');
+    gr.addColorStop(1.0, '#5a7ea6');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+    // Subtle TIG weld heat rings
+    g.strokeStyle = 'rgba(255,240,210,0.22)';
+    g.lineWidth = 3;
+    for (let x = 90; x < w; x += 110) {
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+    }
+  }, { srgb: true }));
+}
+
+function makeRoundHeadlightAddon(chromeM, headLensM) {
+  const g = new THREE.Group();
+  const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.068, 0.088, 28), chromeM);
+  housing.rotation.z = Math.PI / 2;
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.071, 0.011, 12, 28), chromeM);
+  bezel.rotation.y = Math.PI / 2;
+  bezel.position.x = -0.044;
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.018, 28), headLensM);
+  lens.rotation.z = Math.PI / 2;
+  lens.position.x = -0.04;
+  g.add(housing, bezel, lens);
+  return g;
+}
+
+function makeVespaFromGLB({
   paint = 'violet',
   variant = 'sprint',
   caliper = PAL.bremboRed,
@@ -316,6 +413,630 @@ export function paperVespa(_W, {
   headBeam = true,
   scale = 1,
 } = {}) {
+  const G = new THREE.Group();
+  const root = new THREE.Group();
+  G.add(root);
+
+  const low = isLowTier();
+  const chromeM = makeAluminumMat('#cfd6df', { roughness: 0.18, metalness: 0.94 });
+  const aluM = makeAluminumMat('#c2c8d2', { roughness: 0.28, metalness: 0.88 });
+  const headLensM = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#fff6e8'),
+    emissive: new THREE.Color('#ffe2b4'),
+    emissiveIntensity: 1.35,
+    roughness: 0.08,
+  });
+  const titaniumM = low
+    ? new THREE.MeshStandardMaterial({
+        map: makeTitaniumTex(),
+        metalness: 0.96,
+        roughness: 0.11,
+        envMapIntensity: 2.25,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        map: makeTitaniumTex(),
+        metalness: 0.96,
+        roughness: 0.11,
+        iridescence: 0.85,
+        iridescenceIOR: 1.55,
+        iridescenceThicknessRange: [220, 480],
+        clearcoat: 0.7,
+        clearcoatRoughness: 0.04,
+        envMapIntensity: 2.25,
+      });
+
+  // Mount 1:1 Blender Vespa rotated -90° around Y so:
+  //   Front points -X, Rear points +X, Brembo/Öhlins/Exhaust hero side faces +Z (toward camera!)
+  //   centerXZ: false keeps the exact wheelbase midpoint (0, 0) as the turntable pivot!
+  const refs = {
+    bodyPrimary: null,
+    bodySecondary: null,
+    bodyPrimaryOrigMap: null,
+    bodySecondaryOrigCol: null,
+    saddle: null,
+    saddleOrigPos: null,
+    caliperMat: null,
+    ohlinsMat: null,
+    exhaustCan: null,
+    exhaustOrigMat: null,
+    plateMesh: null,
+    plateMat: null,
+    flagCloth: null,
+    flagOrigPos: null,
+    flagHardware: null,
+    headlightHex: null,
+    taillightLens: null,
+    taillightOrigEmissive: 1.1,
+    wheelFront: null,
+    wheelRear: null,
+    grabRail: null,
+    underglowMesh: null,
+    roundLamp: null,
+    saddleArm: null,
+    spareWheel: null,
+    sc: 0.8809,
+  };
+
+  let curPaint = paint;
+  let curVariant = variant;
+  let curCaliper = caliper;
+  let curShock = shock;
+  let curExhaust = exhaust;
+  let curPlateText = plateText;
+  let customPlateTex = null;
+  let curFlag = showFlag;
+  let curBeam = headBeam;
+
+  // Headlight beam & refined optical glow (aligned to -X facing headlight at (-0.48, 0.874, 0))
+  const headFx = new THREE.Group();
+  headFx.position.set(-0.505, 0.874, 0);
+  const headGlow = sprite('#ffe8c4', 0.34, 1.15);
+  headGlow.mesh.position.set(-0.04, 0, 0);
+  let headBeamMesh = null;
+  if (headBeam) {
+    const beamGeo = new THREE.ConeGeometry(0.42, 1.9, 28, 1, true);
+    beamGeo.translate(0, -0.95, 0);
+    const beamMat = makeSoftBeamMat('#f4e4cc', 0.19);
+    headBeamMesh = new THREE.Mesh(beamGeo, beamMat);
+    headBeamMesh.position.set(-0.02, -0.01, 0);
+    headBeamMesh.rotation.z = -Math.PI / 2 - 0.14;
+    headBeamMesh.userData.noShadow = true;
+    headFx.add(headBeamMesh);
+  }
+  headFx.add(headGlow.mesh);
+  headFx.visible = headBeam;
+  root.add(headFx);
+
+  // Subtle ruby taillight glow & dual-layer exhaust rev flame (blue core + amber-orange streak, no washed-out white blob)
+  const tailGlow = sprite('#e03048', 0.34, 0.95);
+  tailGlow.mesh.position.set(0.89, 0.55, 0);
+  root.add(tailGlow.mesh);
+
+  const revFlare = sprite('#38bdf8', 0.28, 0);
+  revFlare.mesh.position.set(0.80, 0.34, 0.19);
+  const revTrail = sprite('#ff5a36', 0.44, 0);
+  revTrail.mesh.position.set(0.92, 0.36, 0.19);
+  root.add(revFlare.mesh, revTrail.mesh);
+
+  // Subtle damp-asphalt rainbow reflection wash beneath chassis
+  const underglowGroup = new THREE.Group();
+  if (underglow) {
+    const mutedPride = ['#c43c4e', '#d07436', '#cfa83c', '#369862', '#3668b4', '#7a52b0'];
+    const ugTex = cachedTex('vespa_underglow', () => canvasTex(512, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(w * 0.12, 0, w * 0.88, 0);
+      mutedPride.forEach((col, i) => gr.addColorStop(i / (mutedPride.length - 1), col));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'destination-in';
+      const rg = g.createRadialGradient(w / 2, h / 2, w * 0.05, w / 2, h / 2, w * 0.46);
+      rg.addColorStop(0, 'rgba(255,255,255,0.62)');
+      rg.addColorStop(0.55, 'rgba(255,255,255,0.22)');
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg;
+      g.fillRect(0, 0, w, h);
+    }, { srgb: true }));
+    const ugPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.75, 0.86),
+      new THREE.MeshBasicMaterial({
+        map: ugTex,
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    ugPlane.rotation.x = -Math.PI / 2;
+    ugPlane.position.set(0, 0.011, 0);
+    ugPlane.userData.noShadow = true;
+    underglowGroup.add(ugPlane);
+  }
+  G.add(underglowGroup);
+
+  const sh = contactShadow(1.12, 0.78);
+  sh.position.y = 0.005;
+  G.add(sh);
+
+  const applyPaint = () => {
+    if (!refs.bodyPrimary) return;
+    const p = PAINT_PRESETS[curPaint] || PAINT_PRESETS.violet;
+    const mats = Array.isArray(refs.bodyPrimary.material) ? refs.bodyPrimary.material : [refs.bodyPrimary.material];
+    const m = mats[0];
+    if (!m) return;
+    if (curPaint === 'rainbow') {
+      m.map = refs.bodyPrimaryOrigMap;
+      m.color.set('#ffffff');
+      m.metalness = 0.36;
+      m.roughness = 0.13;
+      if ('clearcoat' in m) { m.clearcoat = 1.0; m.clearcoatRoughness = 0.03; }
+      if ('iridescence' in m) m.iridescence = 0.38;
+      m.envMapIntensity = 1.9;
+    } else if (LIVERY_GRADIENTS[curPaint]) {
+      m.map = makeLiveryTex(curPaint);
+      m.color.set('#ffffff');
+      m.metalness = 0.44;
+      m.roughness = 0.13;
+      if ('clearcoat' in m) { m.clearcoat = 1.0; m.clearcoatRoughness = 0.03; }
+      if ('iridescence' in m) m.iridescence = Math.min(0.72, p.iridescence + 0.18);
+      m.envMapIntensity = 1.9;
+    } else {
+      m.map = null;
+      m.color.set(p.hex);
+      m.metalness = 0.54;
+      m.roughness = 0.13;
+      if ('clearcoat' in m) { m.clearcoat = 1.0; m.clearcoatRoughness = 0.03; }
+      if ('iridescence' in m) m.iridescence = Math.min(0.72, p.iridescence + 0.15);
+      m.envMapIntensity = 1.9;
+    }
+    enhanceFresnelRim(m, { color: '#dceeff', strength: 0.52, power: 3.0 });
+    m.needsUpdate = true;
+
+    if (refs.bodySecondary) {
+      const sMats = Array.isArray(refs.bodySecondary.material) ? refs.bodySecondary.material : [refs.bodySecondary.material];
+      const sm = sMats[0];
+      if (sm) {
+        if (curPaint === 'rainbow' || curPaint === 'pastel') {
+          sm.color.copy(refs.bodySecondaryOrigCol || new THREE.Color('#f0eee8'));
+        } else if (curPaint === 'sunset') {
+          sm.color.set('#e8d5cc');
+        } else if (curPaint === 'chameleon') {
+          sm.color.set('#223c42');
+        } else if (curPaint === 'neon') {
+          sm.color.set('#232542');
+        } else {
+          sm.color.set(p.hex).lerp(new THREE.Color('#d8dadf'), 0.28);
+        }
+        sm.metalness = 0.26;
+        sm.roughness = 0.16;
+        if ('clearcoat' in sm) { sm.clearcoat = 0.88; sm.clearcoatRoughness = 0.04; }
+        sm.envMapIntensity = 1.6;
+        sm.needsUpdate = true;
+      }
+    }
+  };
+
+  const applyVariant = () => {
+    if (!refs.bodyPrimary) return;
+    const is946 = curVariant === '946';
+    const isGts = curVariant === 'gts';
+    const isPri = curVariant === 'primavera';
+    const isPx = curVariant === 'px';
+
+    if (refs.headlightHex) refs.headlightHex.visible = !isPri;
+    if (refs.roundLamp) refs.roundLamp.visible = isPri;
+    if (refs.grabRail) refs.grabRail.visible = isGts || curVariant === 'sprint' || isPri;
+    if (refs.spareWheel) refs.spareWheel.visible = isPx;
+    if (refs.saddleArm) refs.saddleArm.visible = is946;
+
+    if (refs.saddle && refs.saddleOrigPos) {
+      refs.saddle.position.copy(refs.saddleOrigPos);
+      if (is946) {
+        refs.saddle.position.y += 0.055;
+        refs.saddle.position.z += 0.04;
+        refs.saddle.scale.set(0.84, 0.85, 0.72);
+      } else {
+        refs.saddle.scale.set(1, 1, 1);
+      }
+    }
+
+    // Wide-body GTS cruiser proportion vs agile 946 sculpture
+    if (refs.glbGroup) {
+      refs.glbGroup.scale.set(isGts ? 1.12 : is946 ? 0.94 : 1.0, 1.0, isGts ? 1.06 : 1.0);
+    }
+  };
+
+  const applyUpgrades = () => {
+    if (refs.caliperMat && curCaliper) {
+      refs.caliperMat.color.set(curCaliper).lerp(new THREE.Color('#1e1f24'), 0.12);
+      refs.caliperMat.metalness = 0.88;
+      refs.caliperMat.roughness = 0.14;
+      refs.caliperMat.envMapIntensity = 2.1;
+      refs.caliperMat.needsUpdate = true;
+    }
+    if (refs.ohlinsMat && curShock) {
+      refs.ohlinsMat.color.set(curShock).lerp(new THREE.Color('#1e1f24'), 0.1);
+      refs.ohlinsMat.metalness = 0.88;
+      refs.ohlinsMat.roughness = 0.14;
+      refs.ohlinsMat.envMapIntensity = 2.1;
+      refs.ohlinsMat.needsUpdate = true;
+    }
+    if (refs.exhaustCan) {
+      refs.exhaustCan.material = curExhaust === 'carbon' ? (refs.exhaustOrigMat || titaniumM) : titaniumM;
+    }
+  };
+
+  const applyPlate = () => {
+    if (!refs.plateMat) return;
+    const clean = String(curPlateText || 'PRIDE-946').trim().slice(0, 10).toUpperCase() || 'PRIDE-946';
+    if (!customPlateTex) {
+      customPlateTex = canvasTex(256, 128, (g, w, h) => drawPlate(g, w, h, clean), { srgb: true });
+      customPlateTex.flipY = false;
+    } else {
+      const cv = customPlateTex.image;
+      if (cv) {
+        drawPlate(cv.getContext('2d'), cv.width, cv.height, clean);
+        customPlateTex.needsUpdate = true;
+      }
+    }
+    refs.plateMat.map = customPlateTex;
+    refs.plateMat.needsUpdate = true;
+  };
+
+  const applyFlag = () => {
+    if (refs.flagCloth) refs.flagCloth.visible = Boolean(curFlag);
+    if (refs.flagHardware) refs.flagHardware.visible = Boolean(curFlag);
+  };
+
+  const glb = loadGLB('hero_vespa_pride', {
+    h: 1.24,
+    ry: -Math.PI / 2,
+    centerXZ: false,
+    envMapIntensity: 1.35,
+    cloneMaterials: true,
+    onReady(model, grp) {
+      refs.glbGroup = grp;
+      // Capture named dynamic nodes
+      model.traverse((node) => {
+        const n = node.name || '';
+        if (n === 'Body_Primary') {
+          refs.bodyPrimary = node;
+          const m = Array.isArray(node.material) ? node.material[0] : node.material;
+          if (m) refs.bodyPrimaryOrigMap = m.map || null;
+        } else if (n === 'Body_Secondary') {
+          refs.bodySecondary = node;
+          const m = Array.isArray(node.material) ? node.material[0] : node.material;
+          if (m && m.color) refs.bodySecondaryOrigCol = m.color.clone();
+        } else if (n === 'Saddle_Group') {
+          refs.saddle = node;
+          refs.saddleOrigPos = node.position.clone();
+        } else if (n === 'Caliper_Body') {
+          const m = Array.isArray(node.material) ? node.material[0] : node.material;
+          refs.caliperMat = m || null;
+        } else if (n === 'Ohlins_Spring') {
+          const m = Array.isArray(node.material) ? node.material[0] : node.material;
+          refs.ohlinsMat = m || null;
+        } else if (n === 'Exhaust_Can') {
+          refs.exhaustCan = node;
+          refs.exhaustOrigMat = node.material;
+        } else if (n === 'LicensePlate_Card') {
+          refs.plateMesh = node;
+          const m = Array.isArray(node.material) ? node.material[0] : node.material;
+          refs.plateMat = m || null;
+        } else if (n === 'Flag_Cloth') {
+          refs.flagCloth = node;
+          if (node.geometry && node.geometry.attributes.position) {
+            // Unpack POSITION safely (handles glTF InterleavedBufferAttribute with byteStride=32!)
+            const pAttr = node.geometry.attributes.position;
+            const packed = new Float32Array(pAttr.count * 3);
+            for (let i = 0; i < pAttr.count; i++) {
+              packed[i * 3] = pAttr.getX(i);
+              packed[i * 3 + 1] = pAttr.getY(i);
+              packed[i * 3 + 2] = pAttr.getZ(i);
+            }
+            const cleanAttr = new THREE.BufferAttribute(packed, 3);
+            node.geometry = node.geometry.clone();
+            node.geometry.setAttribute('position', cleanAttr);
+            refs.flagOrigPos = new Float32Array(packed);
+          }
+        } else if (n === 'Flag_Hardware') {
+          refs.flagHardware = node;
+          refs.flagHardwareOrigPos = node.position.clone();
+        } else if (n === 'Headlight_Hex') {
+          refs.headlightHex = node;
+        } else if (n === 'Taillight_Lens') {
+          refs.taillightLens = node;
+          const m = Array.isArray(node.material) ? node.material[0] : node.material;
+          if (m && 'emissiveIntensity' in m) refs.taillightOrigEmissive = m.emissiveIntensity;
+        } else if (n === 'Wheel_Front') {
+          refs.wheelFront = node;
+        } else if (n === 'Wheel_Rear') {
+          refs.wheelRear = node;
+        } else if (n === 'GrabRail_GTS') {
+          refs.grabRail = node;
+          refs.grabRailOrigPos = node.position.clone();
+        } else if (n === 'Underglow_Strips') {
+          refs.underglowMesh = node;
+        } else if (n === 'Windshield_Smoke') {
+          refs.windshield = node;
+          refs.windshieldOrigPos = node.position.clone();
+        }
+        if (n === 'Caliper_Body') { refs.caliperNode = node; refs.caliperOrigPos = node.position.clone(); }
+        if (n === 'Ohlins_Spring') { refs.ohlinsNode = node; refs.ohlinsOrigPos = node.position.clone(); }
+        if (n === 'Exhaust_Can') { refs.exhaustOrigPos = node.position.clone(); }
+        // Boost reflective chrome/glass/metal PBR + HDR emissives while stripping KHR_materials_transmission (no double pass!)
+        if (node.isMesh && node.material) {
+          const mats = Array.isArray(node.material) ? node.material : [node.material];
+          for (const m of mats) {
+            const mn = `${n} ${m.name || ''}`;
+            if ('transmission' in m && m.transmission > 0) {
+              m.transmission = 0;
+              m.transparent = true;
+              m.opacity = m.name === 'Mat_Glass_Smoke' ? 0.44 : 0.30;
+              m.roughness = 0.03;
+              m.metalness = 0.18;
+              if ('clearcoat' in m) { m.clearcoat = 1.0; m.clearcoatRoughness = 0.02; }
+              m.envMapIntensity = 2.4;
+              m.depthWrite = false;
+              m.needsUpdate = true;
+            } else if ((m.metalness ?? 0) >= 0.45 || /Chrome|Metal|Rim|Disc|Mirror|Trim|Hardware|Fork|Rail|Exhaust/i.test(mn)) {
+              m.roughness = Math.min(m.roughness ?? 0.3, 0.14);
+              m.metalness = Math.max(m.metalness ?? 0.8, 0.90);
+              m.envMapIntensity = 2.2;
+              m.needsUpdate = true;
+            }
+            if (m.name === 'Mat_LED_Headlight' || m.name === 'Mat_LED_DRL') {
+              m.emissiveIntensity = 2.6;
+            } else if (n === 'Taillight_Lens') {
+              m.emissiveIntensity = 2.3;
+              refs.taillightOrigEmissive = 2.3;
+            } else if (m.name === 'Mat_Underglow') {
+              m.emissiveIntensity = 1.9;
+            }
+          }
+          if (n === 'Flag_Cloth' || n === 'Underglow_Strips' || n === 'Windshield_Smoke' || n === 'Taillight_Lens') {
+            node.userData.noShadow = true;
+            node.castShadow = false;
+          }
+        }
+      });
+
+      // Add retro chrome round headlamp for Primavera variant (in deck root space aligned to (-0.48, 0.874, 0))
+      refs.roundLamp = makeRoundHeadlightAddon(chromeM, headLensM);
+      refs.roundLamp.position.set(-0.485, 0.874, 0);
+      refs.roundLamp.visible = false;
+      root.add(refs.roundLamp);
+
+      // Add cantilevered brushed-aluminum saddle arm for Vespa 946 variant
+      refs.saddleArm = new THREE.Mesh(
+        beveledShape([[-0.22, -0.02], [0.22, -0.02], [0.16, 0.045], [-0.14, 0.045]], 0.14, { bevel: 0.012, segs: 3 }),
+        aluM
+      );
+      refs.saddleArm.position.set(0.32, 0.65, 0);
+      refs.saddleArm.rotation.z = -0.18;
+      refs.saddleArm.visible = false;
+      root.add(refs.saddleArm);
+
+      // Add real cloned whitewall spare wheel mounted on the side for PX 150 variant
+      if (refs.wheelRear) {
+        refs.spareWheel = refs.wheelRear.clone(true);
+        refs.spareWheel.scale.setScalar(0.84 * model.scale.x);
+        refs.spareWheel.position.set(0.45, 0.42, -0.25);
+        refs.spareWheel.rotation.set(0, 0, 0);
+        refs.spareWheel.visible = false;
+        root.add(refs.spareWheel);
+      }
+
+      if (refs.underglowMesh) refs.underglowMesh.visible = Boolean(underglow);
+
+      applyPaint();
+      applyVariant();
+      applyUpgrades();
+      applyPlate();
+      applyFlag();
+    },
+  });
+
+  root.add(glb.group);
+
+  // Expanding 3D exhaust shockwave ring + holographic vertical scan ring for dramatic morphs & backfire rev
+  const shockMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color('#60a5fa'),
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const shockRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 10, 28), shockMat);
+  shockRing.rotation.y = Math.PI / 2;
+  shockRing.position.set(0.84, 0.34, 0.19);
+  shockRing.userData.noShadow = true;
+  shockRing.visible = false;
+  root.add(shockRing);
+
+  const scanMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color('#5cd8ee'),
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const scanRing = new THREE.Mesh(new THREE.RingGeometry(1.04, 1.16, 64), scanMat);
+  scanRing.rotation.x = -Math.PI / 2;
+  scanRing.position.y = 0.05;
+  scanRing.userData.noShadow = true;
+  scanRing.visible = false;
+  root.add(scanRing);
+
+  G.scale.setScalar(scale);
+
+  return {
+    group: G,
+    root,
+    isGLB: true,
+    tailGlow,
+    revFlare,
+    underglowGroup,
+    getAnchors() {
+      // Exact local coordinates inside G (scaled by scale) for Act 3 leader lines
+      return {
+        caliper: [-0.66 * scale, 0.255 * scale, 0.075 * scale],
+        exhaust: [0.56 * scale, 0.275 * scale, 0.215 * scale],
+      };
+    },
+    setPaint(name) {
+      if (curPaint === name) return;
+      curPaint = name;
+      applyPaint();
+    },
+    setVariant(v) {
+      if (curVariant === v) return;
+      curVariant = v;
+      applyVariant();
+    },
+    setUpgrades({ caliperHex, shockHex, exhaustType } = {}) {
+      if (caliperHex) curCaliper = caliperHex;
+      if (shockHex) curShock = shockHex;
+      if (exhaustType) curExhaust = exhaustType;
+      applyUpgrades();
+    },
+    setPlate(text) {
+      const clean = String(text || 'PRIDE-946').trim().slice(0, 10).toUpperCase() || 'PRIDE-946';
+      if (clean === curPlateText) return;
+      curPlateText = clean;
+      applyPlate();
+    },
+    setFlagVisible(on) {
+      curFlag = Boolean(on);
+      applyFlag();
+    },
+    setHeadBeamVisible(on) {
+      curBeam = Boolean(on);
+      headFx.visible = curBeam;
+    },
+    flutterFlag(t, wind = 1.0) {
+      if (!curFlag || !refs.flagCloth || !refs.flagOrigPos) return;
+      const pos = refs.flagCloth.geometry.attributes.position;
+      const orig = refs.flagOrigPos;
+      // In GLB space flag pole is around z = -1.13, cloth trails toward z = -1.567
+      const zMin = -1.13;
+      const span = 0.44;
+      for (let i = 0; i < pos.count; i++) {
+        const x = orig[i * 3];
+        const y = orig[i * 3 + 1];
+        const z = orig[i * 3 + 2];
+        const dist = Math.max(0, Math.min(1, (zMin - z) / span));
+        const wave = Math.sin(t * 6.5 * wind - dist * 5.2 + y * 3.0) * 0.032 * dist;
+        pos.setX(i, x + wave);
+      }
+      pos.needsUpdate = true;
+    },
+    setExplode(k = 0) {
+      const e = Math.max(0, Math.min(1, k));
+      // GLB local frame rotated -90° around Y: local +X faces camera (+Z), local +Z is front (-X), local +Y is up
+      if (refs.caliperNode && refs.caliperOrigPos) {
+        refs.caliperNode.position.set(
+          refs.caliperOrigPos.x + e * 0.42,
+          refs.caliperOrigPos.y - e * 0.04,
+          refs.caliperOrigPos.z + e * 0.24
+        );
+      }
+      if (refs.ohlinsNode && refs.ohlinsOrigPos) {
+        refs.ohlinsNode.position.set(
+          refs.ohlinsOrigPos.x + e * 0.46,
+          refs.ohlinsOrigPos.y + e * 0.22,
+          refs.ohlinsOrigPos.z - e * 0.08
+        );
+      }
+      if (refs.exhaustCan && refs.exhaustOrigPos) {
+        refs.exhaustCan.position.set(
+          refs.exhaustOrigPos.x + e * 0.56,
+          refs.exhaustOrigPos.y - e * 0.02,
+          refs.exhaustOrigPos.z - e * 0.26
+        );
+      }
+      if (refs.saddle && refs.saddleOrigPos) {
+        refs.saddle.position.y = refs.saddleOrigPos.y + (curVariant === '946' ? 0.055 : 0) + e * 0.34;
+      }
+      if (refs.windshield && refs.windshieldOrigPos) {
+        refs.windshield.position.set(
+          refs.windshieldOrigPos.x,
+          refs.windshieldOrigPos.y + e * 0.32,
+          refs.windshieldOrigPos.z + e * 0.26
+        );
+      }
+      if (refs.grabRail && refs.grabRailOrigPos) {
+        refs.grabRail.position.set(
+          refs.grabRailOrigPos.x,
+          refs.grabRailOrigPos.y + e * 0.18,
+          refs.grabRailOrigPos.z - e * 0.28
+        );
+      }
+    },
+    setScanRing(yNorm = -1, colorHex = '#5cd8ee') {
+      if (yNorm < 0 || yNorm > 1) {
+        scanRing.visible = false;
+        scanMat.opacity = 0;
+        return;
+      }
+      scanRing.visible = true;
+      scanRing.position.y = 0.08 + yNorm * 1.24;
+      const edge = Math.sin(yNorm * Math.PI);
+      scanMat.color.set(colorHex);
+      scanMat.opacity = 0.85 * edge;
+      scanRing.scale.setScalar(0.92 + 0.16 * edge);
+    },
+    setFlameColor(hex) {
+      if (!hex) return;
+      const c = new THREE.Color(hex);
+      if (revFlare.mesh.material.uniforms?.uC) revFlare.mesh.material.uniforms.uC.value.set(c.r, c.g, c.b);
+      if (revTrail.mesh.material.uniforms?.uC) revTrail.mesh.material.uniforms.uC.value.set(c.r, c.g, c.b);
+      shockMat.color.copy(c);
+    },
+    rev(intensity, t) {
+      root.position.y = Math.sin(t * 48) * 0.008 * intensity;
+      root.rotation.z = 0.02 * intensity * Math.sin(t * 24);
+      // Wheel axle in GLB space is X -> rotate.x spins wheels forward cleanly!
+      if (refs.wheelFront) refs.wheelFront.rotation.x = t * (0.6 + 7.5 * intensity);
+      if (refs.wheelRear) refs.wheelRear.rotation.x = t * (0.6 + 7.5 * intensity);
+      if (refs.taillightLens) {
+        const m = Array.isArray(refs.taillightLens.material) ? refs.taillightLens.material[0] : refs.taillightLens.material;
+        if (m && 'emissiveIntensity' in m) m.emissiveIntensity = refs.taillightOrigEmissive + 1.8 * intensity;
+      }
+      tailGlow.U.uI.value = 0.95 + 1.35 * intensity;
+      revFlare.U.uI.value = 1.45 * intensity * (0.65 + 0.35 * Math.sin(t * 36));
+      revTrail.U.uI.value = 1.05 * intensity;
+      if (intensity > 0.18) {
+        shockRing.visible = true;
+        const ph = (t * 3.8) % 1.0;
+        shockRing.position.set(0.84 + ph * 0.95, 0.34 + ph * 0.06, 0.19);
+        shockRing.scale.setScalar(0.6 + ph * 2.4);
+        shockMat.opacity = (1.0 - ph) * 0.85 * intensity;
+      } else {
+        shockRing.visible = false;
+        shockMat.opacity = 0;
+      }
+      this.flutterFlag(t, 1.0 + intensity * 2.2);
+    },
+  };
+}
+
+export function paperVespa(_W, opts = {}) {
+  if (hasGLB('hero_vespa_pride')) {
+    return makeVespaFromGLB(opts);
+  }
+  const {
+    paint = 'violet',
+    variant = 'sprint',
+    caliper = PAL.bremboRed,
+    shock = PAL.ohlinsGold,
+    exhaust = 'titanium',
+    plateText = 'PRIDE-946',
+    showFlag = true,
+    underglow = true,
+    headBeam = true,
+    scale = 1,
+  } = opts;
   const G = new THREE.Group();
   const root = new THREE.Group();
   G.add(root);
@@ -518,10 +1239,10 @@ export function paperVespa(_W, {
     root.add(vent);
   }
 
-  // Sculpted front fender + chrome crest
-  const fender = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.275, 0.18, 24, 1, false, -0.35, 1.88), bodyM);
+  // Sculpted front fender arching cleanly OVER the front tire + chrome crest
+  const fender = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.275, 0.18, 24, 1, false, -0.95, 1.9), bodyM);
   fender.rotation.x = Math.PI / 2;
-  fender.rotation.z = 0.55;
+  fender.rotation.z = 0;
   fender.position.set(0.56, WR + 0.02, 0);
   const crest = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.022), chromeM);
   crest.position.set(0.66, WR + 0.275, 0);
@@ -924,38 +1645,38 @@ export function vespaConfiguratorHUD({
     const x = -orbSpread * 2.5 + i * orbSpread;
     og.position.set(x, 0, 0.09);
     const orbMat = low
-      ? new THREE.MeshStandardMaterial({
+      ? enhanceFresnelRim(new THREE.MeshStandardMaterial({
           color: new THREE.Color(p.hex),
-          metalness: 0.52,
-          roughness: 0.16,
+          metalness: 0.65,
+          roughness: 0.09,
           normalMap: maps.flakeNormal,
           normalScale: new THREE.Vector2(0.04, 0.04),
           emissive: new THREE.Color(p.hex),
-          emissiveIntensity: 0.04,
-          envMapIntensity: 1.25,
-        })
-      : new THREE.MeshPhysicalMaterial({
+          emissiveIntensity: 0.14,
+          envMapIntensity: 2.2,
+        }), { color: p.hex, strength: 0.65, power: 2.6 })
+      : enhanceFresnelRim(new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(p.hex),
-          metalness: 0.45,
-          roughness: 0.2,
+          metalness: 0.58,
+          roughness: 0.07,
           normalMap: maps.flakeNormal,
           normalScale: new THREE.Vector2(0.04, 0.04),
           clearcoat: 1.0,
-          clearcoatRoughness: 0.06,
-          iridescence: p.iridescence * 0.45,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.72,
           emissive: new THREE.Color(p.hex),
-          emissiveIntensity: 0.04,
-          envMapIntensity: 1.15,
-        });
+          emissiveIntensity: 0.14,
+          envMapIntensity: 2.2,
+        }), { color: p.hex, strength: 0.65, power: 2.6 });
     const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.112, low ? 16 : 24, low ? 16 : 24), orbMat);
     const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(0.144, 0.006, 8, 32),
+      new THREE.TorusGeometry(0.144, 0.007, 8, 32),
       new THREE.MeshStandardMaterial({
-        color: '#e8eff6',
-        emissive: '#cfe4f5',
-        emissiveIntensity: 0.75,
+        color: '#f2f7ff',
+        emissive: '#bde4ff',
+        emissiveIntensity: 2.4,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.94,
       })
     );
     halo.visible = i === 0;
@@ -965,12 +1686,32 @@ export function vespaConfiguratorHUD({
   });
   G.add(pillG);
 
-  // Restrained hairline white-silver callout leader lines with real readable CanvasTexture spec badges
+  // Restrained hairline white-silver callout leader lines with dynamic CanvasTexture spec badges
   const calloutGroup = new THREE.Group();
+  const calloutUpdaters = {};
   if (callouts) {
-    const makeCallout = (from, bend, to, { title = '', sub = '', accent = '#82e8ff' } = {}) => {
+    const drawBadge = (g, w, h, title, sub, accent) => {
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = 'rgba(12, 18, 32, 0.92)';
+      rrect(g, 3, 3, w - 6, h - 6, 18);
+      g.fill();
+      g.strokeStyle = 'rgba(218, 234, 252, 0.62)';
+      g.lineWidth = 2.5;
+      g.stroke();
+      g.fillStyle = accent;
+      g.fillRect(18, 22, 6, h - 44);
+      g.fillStyle = '#f6f8fc';
+      g.font = font(700, 30, 'sans');
+      g.textBaseline = 'middle';
+      g.fillText(title, 36, 40);
+      g.fillStyle = '#a8bdd4';
+      g.font = font(500, 20, 'mono');
+      g.fillText(sub, 36, 74);
+    };
+
+    const makeCallout = (key, from, bend, to, { title = '', sub = '', accent = '#82e8ff' } = {}) => {
       const cg = new THREE.Group();
-      const lineMat = new THREE.LineBasicMaterial({ color: '#d6e0ec', transparent: true, opacity: 0.62 });
+      const lineMat = new THREE.LineBasicMaterial({ color: '#d6e0ec', transparent: true, opacity: 0.65 });
       const line = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints([
           new THREE.Vector3(...from),
@@ -979,30 +1720,11 @@ export function vespaConfiguratorHUD({
         ]),
         lineMat
       );
-      const node = new THREE.Mesh(
-        new THREE.SphereGeometry(0.018, 12, 12),
-        new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.65 })
-      );
+      const nodeMat = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.72 });
+      const node = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 12), nodeMat);
       node.position.set(...from);
-      const pw = 0.64, ph = 0.165;
-      const tex = cachedTex(`callout:${title}:${sub}`, () => canvasTex(384, 104, (g, w, h) => {
-        g.clearRect(0, 0, w, h);
-        g.fillStyle = 'rgba(14, 20, 34, 0.90)';
-        rrect(g, 3, 3, w - 6, h - 6, 18);
-        g.fill();
-        g.strokeStyle = 'rgba(214, 232, 250, 0.58)';
-        g.lineWidth = 2.5;
-        g.stroke();
-        g.fillStyle = accent;
-        g.fillRect(18, 22, 6, h - 44);
-        g.fillStyle = '#f6f8fc';
-        g.font = font(700, 30, 'sans');
-        g.textBaseline = 'middle';
-        g.fillText(title, 36, 40);
-        g.fillStyle = '#a8bdd4';
-        g.font = font(500, 20, 'mono');
-        g.fillText(sub, 36, 74);
-      }, { srgb: true }));
+      const pw = 0.68, ph = 0.175;
+      const tex = canvasTex(384, 104, (g, w, h) => drawBadge(g, w, h, title, sub, accent), { srgb: true });
       const cx = to[0] + (to[0] >= bend[0] ? pw / 2 + 0.02 : -pw / 2 - 0.02);
       const badge = new THREE.Mesh(
         new THREE.PlaneGeometry(pw, ph),
@@ -1011,20 +1733,35 @@ export function vespaConfiguratorHUD({
       badge.position.set(cx, to[1], to[2] + 0.01);
       badge.userData.noShadow = true;
       cg.add(line, node, badge);
+      let lastKey = `${title}|${sub}|${accent}`;
+      calloutUpdaters[key] = (nt, ns, na = accent) => {
+        const nk = `${nt}|${ns}|${na}`;
+        if (nk === lastKey) return;
+        lastKey = nk;
+        const cv = tex.image;
+        if (cv) {
+          drawBadge(cv.getContext('2d'), cv.width, cv.height, nt, ns, na);
+          tex.needsUpdate = true;
+        }
+        nodeMat.color.set(na);
+        nodeMat.emissive.set(na);
+      };
       return cg;
     };
 
     calloutGroup.add(
       makeCallout(
+        'caliper',
         caliperAnchor,
-        [caliperAnchor[0] + 0.30, caliperAnchor[1] + 0.28, caliperAnchor[2] + 0.12],
-        [caliperAnchor[0] + 0.50, caliperAnchor[1] + 0.28, caliperAnchor[2] + 0.12],
-        { title: 'Brembo 對四卡鉗', sub: 'CNC 陽極 · 浮動碟', accent: '#f26a6a' }
+        [caliperAnchor[0] - 0.16, caliperAnchor[1] + 0.24, caliperAnchor[2] + 0.14],
+        [caliperAnchor[0] - 0.30, caliperAnchor[1] + 0.24, caliperAnchor[2] + 0.14],
+        { title: 'Brembo 紅對四卡鉗', sub: 'CNC 陽極 · 浮動碟', accent: '#f26a6a' }
       ),
       makeCallout(
+        'exhaust',
         exhaustAnchor,
-        [exhaustAnchor[0] - 0.30, exhaustAnchor[1] + 0.28, exhaustAnchor[2] + 0.10],
-        [exhaustAnchor[0] - 0.50, exhaustAnchor[1] + 0.28, exhaustAnchor[2] + 0.10],
+        [exhaustAnchor[0] + 0.16, exhaustAnchor[1] + 0.22, exhaustAnchor[2] + 0.12],
+        [exhaustAnchor[0] + 0.28, exhaustAnchor[1] + 0.22, exhaustAnchor[2] + 0.12],
         { title: '手工燒鈦排氣管', sub: '藍紫金熱染 · 輕量管', accent: '#7cd8ff' }
       )
     );
@@ -1035,6 +1772,10 @@ export function vespaConfiguratorHUD({
     group: G,
     pillG,
     calloutGroup,
+    setCallouts({ caliperTitle, caliperSub, caliperAccent, exhaustTitle, exhaustSub, exhaustAccent } = {}) {
+      if (calloutUpdaters.caliper && caliperTitle) calloutUpdaters.caliper(caliperTitle, caliperSub, caliperAccent);
+      if (calloutUpdaters.exhaust && exhaustTitle) calloutUpdaters.exhaust(exhaustTitle, exhaustSub, exhaustAccent);
+    },
     setActive(paintKey, t = 0) {
       orbs.forEach((o, i) => {
         const active = o.key === paintKey;
@@ -1051,42 +1792,53 @@ export function vespaConfiguratorHUD({
 // ---------------------------------------------------------------- Bead-Blasted Sony ZV-E1 + Matte CNC Cage + 35mm Prime + Zoom F6 / MKH416 Tray + Slate
 export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
   const G = new THREE.Group();
-  const bodyM = makeAluminumMat('#1e2026', { roughness: 0.52, metalness: 0.68 });
-  const cageM = makeAluminumMat('#343942', { roughness: 0.38, metalness: 0.84 });
-  const silverM = makeAluminumMat('#c2c8d2', { roughness: 0.24, metalness: 0.92 });
+  const bodyM = enhanceFresnelRim(makeAluminumMat('#1e222a', { roughness: 0.24, metalness: 0.78 }), { color: '#a8e4ff', strength: 0.42, power: 3.2 });
+  const cageM = enhanceFresnelRim(makeAluminumMat('#343c48', { roughness: 0.20, metalness: 0.88 }), { color: '#a8e4ff', strength: 0.48, power: 3.0 });
+  const silverM = makeAluminumMat('#d4dce8', { roughness: 0.12, metalness: 0.96 });
   const carbonM = makeCarbonMat();
   const rubberM = makeKnurledRubberMat('#17181d');
   const glassM = makeOpticalGlassMat();
   const emeraldLedM = new THREE.MeshStandardMaterial({
-    color: '#46c880',
-    emissive: '#38b870',
-    emissiveIntensity: 1.05,
-    roughness: 0.28,
+    color: '#5eff9e',
+    emissive: '#3df28e',
+    emissiveIntensity: 2.35,
+    roughness: 0.2,
   });
 
   const camG = new THREE.Group();
   if (hasGLB('hero_zv_e1_rig')) {
     // Real Blender-crafted Sony ZV-E1 cinema rig on carbon monopod (24-70mm lens, orange ring, deadcat mic, live HUD LCD, T7 SSD)
-    // Rotated -90deg around Y so lens points along +X and articulated LCD faces +Z (matching original rig layout)
     const glbRig = loadGLB('hero_zv_e1_rig', {
       h: 0.68,
       x: 0.04,
       y: 0,
       z: -0.02,
       ry: -Math.PI / 2,
-      envMapIntensity: 1.32,
+      envMapIntensity: 1.8,
       onReady(model) {
         model.traverse((node) => {
           if (!node.isMesh || !node.material) return;
           const mats = Array.isArray(node.material) ? node.material : [node.material];
           for (const m of mats) {
-            // Keep AgX soft-lit roll-off: restrain REC LED & LCD emissive so zero blown-out white pixels occur
-            if (m.name === 'CamLCD') {
-              m.emissiveIntensity = 0.62;
-              m.roughness = 0.14;
-            } else if (m.emissiveIntensity && m.emissiveIntensity > 1.5) {
-              m.emissiveIntensity = 1.35;
+            const mn = `${node.name || ''} ${m.name || ''}`;
+            if (/Lens|Glass|Optic|LCD/i.test(mn)) {
+              m.roughness = 0.04;
+              m.envMapIntensity = 2.35;
+              if (m.name === 'CamLCD') m.emissiveIntensity = 1.05;
+            } else if ((m.metalness ?? 0) >= 0.4 || /Cage|Metal|Ring|Alu|SSD|Mount|Tripod/i.test(mn)) {
+              m.roughness = Math.min(m.roughness ?? 0.35, 0.20);
+              m.metalness = Math.max(m.metalness ?? 0.75, 0.84);
+              m.envMapIntensity = 2.05;
+              enhanceFresnelRim(m, { color: '#a8e4ff', strength: 0.48, power: 3.0 });
+            } else {
+              m.roughness = Math.min(m.roughness ?? 0.45, 0.32);
+              m.envMapIntensity = 1.65;
+              enhanceFresnelRim(m, { color: '#a8e4ff', strength: 0.42, power: 3.2 });
             }
+            if (m.name !== 'CamLCD' && m.emissiveIntensity && m.emissiveIntensity > 0.2) {
+              m.emissiveIntensity = 2.5;
+            }
+            m.needsUpdate = true;
           }
         });
       },
@@ -1163,8 +1915,8 @@ export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
     g.font = font(600, 30, 'mono'); g.fillText('S1-01', 30, 168); g.fillText('35mm', 216, 168);
     g.fillStyle = '#8ec8dc'; g.fillText('夜雨 · TAKE 2', 30, 260);
   }, { srgb: true }));
-  const acrylicSide = makeAluminumMat('#1f222a', { roughness: 0.38, metalness: 0.35 });
-  const acrylicFace = new THREE.MeshStandardMaterial({ map: slateTex, roughness: 0.32, metalness: 0.08, envMapIntensity: 0.72 });
+  const acrylicSide = makeAluminumMat('#1f222a', { roughness: 0.20, metalness: 0.55 });
+  const acrylicFace = new THREE.MeshStandardMaterial({ map: slateTex, roughness: 0.12, metalness: 0.15, envMapIntensity: 1.85 });
   const board = new THREE.Mesh(
     new THREE.BoxGeometry(0.38, 0.29, 0.024),
     [acrylicSide, acrylicSide, acrylicSide, acrylicSide, acrylicFace, acrylicSide]
@@ -1208,7 +1960,7 @@ export function paperCinemaRig(_W, { scale = 1, showAudioTray = true } = {}) {
     rec.position.set(-0.18, 0.058, -0.02);
     const recLcd = new THREE.Mesh(
       new THREE.PlaneGeometry(0.10, 0.036),
-      new THREE.MeshStandardMaterial({ color: '#1a384c', emissive: '#5cd8ee', emissiveIntensity: 1.2 })
+      new THREE.MeshStandardMaterial({ color: '#4ee6ff', emissive: '#5cd8ee', emissiveIntensity: 2.1 })
     );
     recLcd.position.set(-0.18, 0.068, 0.052);
     audioTrayG.add(rec, recLcd);
@@ -1302,12 +2054,15 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
     g.textBaseline = 'middle';
 
     if (kind === 'callsheet') {
-      const pct = calcShotProgress();
+      const pct = calcOverallProgress();
       const frac = Math.max(0.04, pct / 100);
       g.fillText('SETGLASS · 通告單', 68, 60);
       g.fillStyle = '#f8f6f0';
-      g.font = font(800, 46, 'serif');
-      g.fillText('《夜雨》陽明山大仁館', 42, 136);
+      g.font = font(800, 44, 'serif');
+      g.fillText('《夜雨》陽明山大仁館', 42, 132);
+      g.fillStyle = '#ffd696';
+      g.font = font(600, 22, 'sans');
+      g.fillText('18°C · 傍晚降雨 70% · 通告2/5 · 到場4/5 · 鏡2/10 · 器材9/12', 42, 178);
 
       const rx = cw - 118, ry = 114, rr = 58;
       g.lineWidth = 11;
@@ -1324,27 +2079,28 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
 
       const s = LIVE.setcall.shots;
       const rows = [
-        ['07:30', '全組大仁館報到・架燈測試', 'DONE'],
-        [s[0].time, `${s[0].id} ${s[0].label}（${s[0].lens}）`, s[0].status],
-        [s[2].time, `${s[2].id} ${s[2].label}（${s[2].lens}）`, s[2].status],
-        [s[3].time, `${s[3].id} ${s[3].label}（3800K）`, s[3].status],
+        ['07:30', '劇組集合・器材點交', 'DONE'],
+        ['08:30', '陳設打光・定裝試鏡', 'DONE'],
+        ['09:30', `A 機開拍 ${s[0].id}–S2-02`, s[2].status],
+        ['12:30', '放飯充電・DIT 備份', 'NEXT'],
+        ['17:30', '轉場夜戲・S3-01–S3-04', 'NEXT'],
       ];
       rows.forEach(([tm, desc, st], i) => {
-        const y = 236 + i * 92;
+        const y = 224 + i * 76;
         g.fillStyle = st === 'LIVE' ? 'rgba(92, 216, 238, 0.14)' : 'rgba(255,255,255,0.06)';
-        rrect(g, 42, y - 32, cw - 84, 72, 18); g.fill();
+        rrect(g, 42, y - 28, cw - 84, 62, 16); g.fill();
         const dotCol = st === 'DONE' ? '#3df28e' : st === 'LIVE' ? '#5cd8ee' : '#6c7a94';
         g.fillStyle = dotCol;
-        g.beginPath(); g.arc(74, y + 4, 10, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#ffb868'; g.font = font(700, 27, 'mono'); g.fillText(tm, 104, y + 5);
-        g.fillStyle = '#f2eee6'; g.font = font(500, 28, 'sans'); g.fillText(desc, 218, y + 5);
+        g.beginPath(); g.arc(74, y + 3, 9, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#ffb868'; g.font = font(700, 26, 'mono'); g.fillText(tm, 102, y + 4);
+        g.fillStyle = '#f2eee6'; g.font = font(500, 26, 'sans'); g.fillText(desc, 214, y + 4);
         g.fillStyle = dotCol;
-        g.font = font(700, 24, 'mono'); g.fillText(st, cw - 142, y + 5);
+        g.font = font(700, 22, 'mono'); g.fillText(st, cw - 136, y + 4);
       });
     } else if (kind === 'shotlist') {
-      g.fillText('SETGLASS · 動態分鏡', 68, 60);
-      g.fillStyle = '#f8f6f0'; g.font = font(800, 44, 'serif');
-      g.fillText('SHOT LIST｜預計 260 分鐘', 42, 136);
+      g.fillText('SETGLASS · 示範 S1 場 4 鏡', 68, 60);
+      g.fillStyle = '#f8f6f0'; g.font = font(800, 38, 'serif');
+      g.fillText('全片 10 鏡 / 260 分鐘（S1-01～04）', 42, 136);
       const shots = LIVE.setcall.shots.map((x) => [x.id, `${x.lens} · ${x.label}`, x.status]);
       shots.forEach(([id, info, badge], i) => {
         const y = 230 + i * 94;
@@ -1354,31 +2110,42 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
         g.fillStyle = dotCol;
         g.beginPath(); g.arc(74, y + 5, 9, 0, Math.PI * 2); g.fill();
         g.fillStyle = '#88e6ff'; g.font = font(700, 29, 'mono'); g.fillText(id, 102, y + 6);
-        g.fillStyle = '#f8f5ef'; g.font = font(500, 27, 'sans'); g.fillText(info, 224, y + 6);
+        g.fillStyle = '#f8f5ef'; g.font = font(500, 24, 'sans'); g.fillText(info, 224, y + 6);
         g.fillStyle = dotCol;
         g.font = font(700, 24, 'mono'); g.fillText(badge, cw - 144, y + 6);
       });
     } else if (kind === 'gear') {
-      const done = LIVE.setgear.gear.filter((x) => x.checked).length;
       g.fillText('SETGLASS · 器材雙清單', 68, 60);
-      g.fillStyle = '#f8f6f0'; g.font = font(800, 42, 'serif');
-      g.fillText(`文大借用 × 自備點交（${done}/8）`, 42, 136);
-      const ccu = LIVE.setgear.gear.filter((x) => x.group === 'ccu');
-      const self = LIVE.setgear.gear.filter((x) => x.group === 'self');
+      g.fillStyle = '#f8f6f0'; g.font = font(800, 40, 'serif');
+      g.fillText('文大借用 × 自備點交（9 / 12 · 75%）', 42, 134);
       const cols = [
-        { x: 42, head: '文大免費借用', col: '#ffb868', items: ccu },
-        { x: 528, head: '自備器材與電池', col: '#5cd8ee', items: self },
+        { x: 42, head: '文大免費借用（4/6）', col: '#ffb868', items: [
+          { label: 'Aputure 300d II', checked: true },
+          { label: 'Light Dome II 柔光罩', checked: true },
+          { label: 'MKH 416 Boom 組', checked: true },
+          { label: 'Zoom F6 錄音機 ⚠', checked: false },
+          { label: 'Manfrotto 504X', checked: true },
+          { label: 'C-Stand 魔術腿 ⚠', checked: false },
+        ] },
+        { x: 528, head: '自備器材與電池（5/6）', col: '#5cd8ee', items: [
+          { label: 'Sony ZV-E1 主機', checked: true },
+          { label: 'FE 35 / 50mm f/1.8', checked: true },
+          { label: 'NP-FZ100 × 4 顆', checked: true },
+          { label: 'Sony V90 128GB × 2', checked: true },
+          { label: '防雨罩／拭鏡紙', checked: true },
+          { label: 'VND 2–5 減光鏡 ⚠', checked: false },
+        ] },
       ];
       cols.forEach((c) => {
         g.fillStyle = 'rgba(255,255,255,0.06)';
-        rrect(g, c.x, 192, 454, 398, 22); g.fill();
-        g.fillStyle = c.col; g.font = font(700, 28, 'sans'); g.fillText(c.head, c.x + 28, 240);
+        rrect(g, c.x, 186, 454, 412, 22); g.fill();
+        g.fillStyle = c.col; g.font = font(700, 26, 'sans'); g.fillText(c.head, c.x + 26, 228);
         c.items.forEach((it, idx) => {
-          const y = 312 + idx * 68;
-          g.fillStyle = it.checked ? '#3df28e' : 'rgba(255,255,255,0.16)';
-          rrect(g, c.x + 26, y - 10, 22, 22, 6); g.fill();
-          g.fillStyle = it.checked ? '#f2eee6' : '#8a96ac';
-          g.font = font(500, 26, 'sans'); g.fillText(it.label, c.x + 62, y + 2);
+          const y = 282 + idx * 54;
+          g.fillStyle = it.checked ? '#3df28e' : '#ffad42';
+          rrect(g, c.x + 26, y - 10, 20, 20, 5); g.fill();
+          g.fillStyle = it.checked ? '#f2eee6' : '#ffd28a';
+          g.font = font(it.checked ? 500 : 700, 23, 'sans'); g.fillText(it.label, c.x + 58, y + 1);
         });
       });
     } else if (kind === 'lut') {
@@ -1386,9 +2153,9 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
       g.fillStyle = '#f8f6f0'; g.font = font(800, 42, 'serif');
       g.fillText('大仁館實景 LUT 與光比參數', 42, 136);
       const luts = [
-        { id: 'dusk', name: 'Warm Film Dusk', sub: '5200K · 暖金黃昏拱廊', c1: '#f5a14e', c2: '#6b3b5a' },
-        { id: 'rain', name: 'Cool Rainy Night', sub: '3800K · Tint -4G 冷藍雨夜', c1: '#42b8e8', c2: '#1a2d5c' },
-        { id: 'day', name: 'Japanese Daylight', sub: '5600K · 柔霧日系自然光', c1: '#8ed6c6', c2: '#d5e6dc' },
+        { id: 'dusk', name: 'Warm Film Dusk', sub: '機身 WB 4600K +6M · 夕陽逆光暖金', c1: '#f5a14e', c2: '#6b3b5a' },
+        { id: 'rain', name: 'Cool Rainy Night', sub: 'WB 3800K -4G · 5600K燈+1/2CTB 冷藍', c1: '#42b8e8', c2: '#1a2d5c' },
+        { id: 'day', name: 'Japanese Daylight', sub: '機身 WB 5500K +2M · 陰天窗邊柔光', c1: '#8ed6c6', c2: '#d5e6dc' },
       ];
       luts.forEach((l, i) => {
         const y = 216 + i * 130;
@@ -1410,15 +2177,18 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
       g.fillStyle = '#f8f6f0'; g.font = font(800, 42, 'serif');
       g.fillText('PRIDE-946 客製改裝預算', 42, 136);
       budget.items.forEach(([k, val], i) => {
-        const y = 226 + i * 78;
-        g.fillStyle = '#f2eee6'; g.font = font(500, 28, 'sans'); g.fillText(k, 48, y);
-        g.fillStyle = '#ffc068'; g.font = font(700, 28, 'mono'); g.fillText(`NT$ ${val.toLocaleString()}`, cw - 252, y);
+        const y = 222 + i * 68;
+        const shortK = k.replace('外觀底盤套件（碟/框/鏡/桿/風鏡）', '底盤套件（碟/框/鏡/桿/風鏡）');
+        g.fillStyle = '#f2eee6'; g.font = font(500, 26, 'sans'); g.fillText(shortK, 48, y);
+        g.fillStyle = '#ffc068'; g.font = font(700, 27, 'mono'); g.fillText(`NT$ ${val.toLocaleString()}`, cw - 252, y);
       });
       g.fillStyle = 'rgba(158, 98, 255, 0.28)';
-      rrect(g, 42, 524, cw - 84, 74, 18); g.fill();
+      rrect(g, 42, 488, cw - 84, 70, 18); g.fill();
       g.strokeStyle = 'rgba(166, 116, 255, 0.65)'; g.lineWidth = 2; g.stroke();
-      g.fillStyle = '#ffffff'; g.font = font(800, 34, 'sans'); g.fillText('改裝估價合計', 68, 562);
-      g.fillStyle = '#82e8ff'; g.font = font(800, 36, 'mono'); g.fillText(`NT$ ${budget.total.toLocaleString()}`, cw - 270, 562);
+      g.fillStyle = '#ffffff'; g.font = font(800, 32, 'sans'); g.fillText('改裝示意合計', 68, 524);
+      g.fillStyle = '#82e8ff'; g.font = font(800, 34, 'mono'); g.fillText(`NT$ ${budget.total.toLocaleString()}`, cw - 270, 524);
+      g.fillStyle = 'rgba(200, 214, 234, 0.72)'; g.font = font(500, 20, 'sans');
+      g.fillText('※ 參考示意零件價，不含車價、工資與法規驗車', 48, 594);
     }
   };
 
@@ -1447,111 +2217,153 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
   mesh.position.z = 0.025;
   G.add(mesh);
 
-  // Optically understated Apple VisionOS frosted glass slab + razor-thin specular top rim
+  // Optically reflective sapphire-glass VisionOS slab + vivid HDR glowing top rim
   const glassSlabM = low
     ? new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#18202c'),
-        metalness: 0.1,
-        roughness: 0.18,
+        color: new THREE.Color('#182436'),
+        metalness: 0.22,
+        roughness: 0.06,
         transparent: true,
-        opacity: 0.36,
-        envMapIntensity: 1.1,
+        opacity: 0.40,
+        envMapIntensity: 2.1,
       })
     : new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#18202c'),
-        metalness: 0.06,
-        roughness: 0.18,
-        clearcoat: 0.55,
-        clearcoatRoughness: 0.12,
+        color: new THREE.Color('#182436'),
+        metalness: 0.16,
+        roughness: 0.05,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.02,
         transparent: true,
-        opacity: 0.34,
-        envMapIntensity: 1.1,
+        opacity: 0.38,
+        envMapIntensity: 2.25,
       });
   const slabMesh = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, h + 0.04, 0.026), glassSlabM);
   G.add(slabMesh);
 
-  const rimTint = new THREE.Color(accentCol).lerp(new THREE.Color('#dce4ee'), 0.72);
+  const rimTint = new THREE.Color(accentCol);
   const edgeBarM = new THREE.MeshStandardMaterial({
     color: rimTint,
     emissive: rimTint,
-    emissiveIntensity: 0.32,
+    emissiveIntensity: 1.95,
     transparent: true,
-    opacity: 0.58,
+    opacity: 0.88,
   });
   const topBevel = new THREE.Mesh(new THREE.BoxGeometry(w * 0.94, 0.006, 0.03), edgeBarM);
   topBevel.position.y = h / 2 + 0.02;
-  G.add(topBevel);
+  const botRail = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.88, 0.005, 0.028),
+    new THREE.MeshStandardMaterial({ color: '#dce8f6', metalness: 0.92, roughness: 0.14, envMapIntensity: 2.0 })
+  );
+  botRail.position.y = -h / 2 - 0.02;
+  G.add(topBevel, botRail);
+  // Crisp corner registration ticks (Apple VisionOS precision hardware bevels)
+  const tickM = new THREE.MeshStandardMaterial({ color: rimTint, emissive: rimTint, emissiveIntensity: 1.4 });
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      const tk = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.008, 0.032), tickM);
+      tk.position.set(sx * (w / 2 - 0.012), sy * (h / 2 + 0.018), 0);
+      tk.userData.noShadow = true;
+      G.add(tk);
+    }
+  }
 
   return { group: G, mat, edgeBarM, redraw };
 }
 
-// ---------------------------------------------------------------- Machined Aluminum & Glass Prototype Core (Act 1)
+// ---------------------------------------------------------------- CNC Titanium & Smoked-Glass Holographic Prism Core (Act 1)
 export function paperPrototypeBox(_W, { size = 0.66 } = {}) {
   const G = new THREE.Group();
-  const aluM = makeAluminumMat('#b4becb', { roughness: 0.2, metalness: 0.95 });
-  const darkM = makeAluminumMat('#20232c', { roughness: 0.26, metalness: 0.92 });
+  const aluM = makeAluminumMat('#d4dce8', { roughness: 0.10, metalness: 0.96 });
+  aluM.envMapIntensity = 2.25;
+  const darkM = enhanceFresnelRim(makeAluminumMat('#1a1d26', { roughness: 0.18, metalness: 0.90 }), { color: '#9ee8ff', strength: 0.45, power: 3.0 });
+  const cyanRimM = new THREE.MeshStandardMaterial({
+    color: '#9ee8ff', emissive: '#38bdf8', emissiveIntensity: 2.45, roughness: 0.18, metalness: 0.5,
+  });
+  const amberRimM = new THREE.MeshStandardMaterial({
+    color: '#ffd6a0', emissive: '#ff9233', emissiveIntensity: 2.45, roughness: 0.18, metalness: 0.5,
+  });
   const glassM = isLowTier()
     ? new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#1c334a'),
-        metalness: 0.22,
-        roughness: 0.08,
+        color: new THREE.Color('#182a3e'),
+        metalness: 0.28,
+        roughness: 0.04,
         transparent: true,
-        opacity: 0.56,
-        envMapIntensity: 1.9,
+        opacity: 0.48,
+        envMapIntensity: 2.2,
       })
     : new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#1c334a'),
-        metalness: 0.15,
-        roughness: 0.06,
+        color: new THREE.Color('#182a3e'),
+        metalness: 0.18,
+        roughness: 0.04,
         clearcoat: 1.0,
+        clearcoatRoughness: 0.02,
         transparent: true,
-        opacity: 0.56,
-        envMapIntensity: 2.1,
+        opacity: 0.48,
+        envMapIntensity: 2.35,
       });
 
-  const base = new THREE.Mesh(new THREE.BoxGeometry(size, 0.03, size), darkM);
-  base.position.y = 0.015;
-  G.add(base);
+  // Circular stepped CNC base pedestal
+  const baseLower = new THREE.Mesh(new THREE.CylinderGeometry(size * 0.56, size * 0.62, 0.036, 40), darkM);
+  baseLower.position.y = 0.018;
+  const baseTop = new THREE.Mesh(new THREE.CylinderGeometry(size * 0.46, size * 0.52, 0.022, 40), aluM);
+  baseTop.position.y = 0.044;
+  G.add(baseLower, baseTop);
 
+  // Four smoked-glass aperture petals that open outward gracefully
   const flaps = [];
   const dirs = [
-    { p: [0, 0.02, size / 2], ry: 0 },
-    { p: [0, 0.02, -size / 2], ry: Math.PI },
-    { p: [size / 2, 0.02, 0], ry: Math.PI / 2 },
-    { p: [-size / 2, 0.02, 0], ry: -Math.PI / 2 },
+    { p: [0, 0.052, size * 0.34], ry: 0 },
+    { p: [0, 0.052, -size * 0.34], ry: Math.PI },
+    { p: [size * 0.34, 0.052, 0], ry: Math.PI / 2 },
+    { p: [-size * 0.34, 0.052, 0], ry: -Math.PI / 2 },
   ];
   for (const d of dirs) {
     const piv = new THREE.Group();
     piv.position.set(...d.p);
     piv.rotation.y = d.ry;
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(size, size * 0.62, 0.02), aluM);
-    frame.position.y = size * 0.31;
-    const pane = new THREE.Mesh(new THREE.BoxGeometry(size * 0.84, size * 0.48, 0.026), glassM);
-    pane.position.y = size * 0.31;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(size * 0.64, size * 0.42, 0.016), darkM);
+    frame.position.y = size * 0.21;
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(size * 0.54, size * 0.32, 0.02), glassM);
+    pane.position.y = size * 0.21;
     piv.add(frame, pane);
     G.add(piv);
     flaps.push({ piv });
   }
 
+  // Dual counter-rotating holographic gyroscope rings (SetGlass cyan × Vespa amber)
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(size * 0.28, 0.008, 12, 48), cyanRimM);
+  ringA.position.y = 0.30;
+  const ringB = new THREE.Mesh(new THREE.TorusGeometry(size * 0.22, 0.007, 12, 48), amberRimM);
+  ringB.position.y = 0.30;
+  ringB.rotation.x = Math.PI / 3;
+  G.add(ringA, ringB);
+
   const coreMesh = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.105, 0),
-    new THREE.MeshStandardMaterial({ color: '#ecc898', emissive: '#d8a05c', emissiveIntensity: 1.25, roughness: 0.24 })
+    new THREE.OctahedronGeometry(0.088, 0),
+    enhanceFresnelRim(new THREE.MeshStandardMaterial({ color: '#ffe0b0', emissive: '#ffac58', emissiveIntensity: 2.5, roughness: 0.10, metalness: 0.88, envMapIntensity: 2.2 }), { color: '#fff2d8', strength: 0.65, power: 2.4 })
   );
-  coreMesh.position.set(0, 0.29, 0);
-  // Keep halo radius (0.23) strictly below y=0.29 so the billboard NEVER intersects the plinth floor with a hard cut edge
-  const coreGlow = sprite('#e8bc82', 0.46, 0);
-  coreGlow.mesh.position.set(0, 0.29, 0);
+  coreMesh.position.set(0, 0.30, 0);
+  const coreGlow = sprite('#f2be7a', 0.56, 0);
+  coreGlow.mesh.position.set(0, 0.30, 0);
   coreGlow.mesh.userData.noShadow = true;
   G.add(coreMesh, coreGlow.mesh);
 
   return {
     group: G,
     setFold(fold, glowAmt = 0) {
-      const ang = (1 - fold) * (Math.PI / 2 - 0.05);
+      const ang = (1 - fold) * (Math.PI / 2 - 0.08);
       flaps.forEach(({ piv }) => { piv.rotation.x = ang; });
-      coreMesh.rotation.y += 0.02;
-      coreMesh.scale.setScalar(0.4 + 0.72 * glowAmt);
-      coreGlow.U.uI.value = glowAmt * 0.78;
+      coreMesh.rotation.y += 0.024;
+      coreMesh.rotation.x += 0.01;
+      ringA.rotation.y += 0.018;
+      ringA.rotation.z = Math.sin(coreMesh.rotation.y * 0.5) * 0.35;
+      ringB.rotation.x -= 0.022;
+      ringB.rotation.y += 0.014;
+      const sc = 0.45 + 0.65 * glowAmt;
+      coreMesh.scale.setScalar(sc);
+      ringA.scale.setScalar(0.55 + 0.55 * glowAmt);
+      ringB.scale.setScalar(0.55 + 0.55 * glowAmt);
+      coreGlow.U.uI.value = glowAmt * 1.15;
     },
   };
 }
@@ -1580,15 +2392,27 @@ export function rainbowCrosswalk(_W, { w = 4.8, d = 1.9 } = {}) {
   const roadPaintCols = ['#9e3c46', '#ad6538', '#b0963e', '#3a7a56', '#385e8c', '#624b8a'];
   const bw = w / roadPaintCols.length;
   roadPaintCols.forEach((hex, i) => {
-    const m = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(hex),
-      metalness: 0.02,
-      roughness: 0.74,
-      roughnessMap: maps.asphaltRough,
-      bumpMap: maps.asphaltBump,
-      bumpScale: 0.006,
-      envMapIntensity: 0.65,
-    });
+    const m = isLowTier()
+      ? new THREE.MeshStandardMaterial({
+          color: new THREE.Color(hex),
+          metalness: 0.06,
+          roughness: 0.36,
+          roughnessMap: maps.asphaltRough,
+          bumpMap: maps.asphaltBump,
+          bumpScale: 0.006,
+          envMapIntensity: 1.2,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(hex),
+          metalness: 0.06,
+          roughness: 0.34,
+          clearcoat: 0.55,
+          clearcoatRoughness: 0.16,
+          roughnessMap: maps.asphaltRough,
+          bumpMap: maps.asphaltBump,
+          bumpScale: 0.006,
+          envMapIntensity: 1.35,
+        });
     const bar = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.84, 0.008, d), m);
     bar.position.set(-w / 2 + (i + 0.5) * bw, 0.032, 0);
     bar.receiveShadow = true;
@@ -1602,14 +2426,16 @@ export function rainbowCrosswalk(_W, { w = 4.8, d = 1.9 } = {}) {
 // ---------------------------------------------------------------- Aputure 300d II + Octagonal Light Dome II + Feathered Volumetric Mist Beam
 export function paperLightStand(_W, { scale = 1, beamColor = '#f4d9b4' } = {}) {
   const G = new THREE.Group();
-  const steelM = makeAluminumMat('#262932', { roughness: 0.42, metalness: 0.84 });
-  const chromeM = makeAluminumMat('#bac2cc', { roughness: 0.24, metalness: 0.9 });
-  const fabricM = new THREE.MeshStandardMaterial({ color: '#181a20', roughness: 0.92, metalness: 0.02, envMapIntensity: 0.45 });
+  const steelM = enhanceFresnelRim(makeAluminumMat('#2a2e38', { roughness: 0.20, metalness: 0.90 }), { color: '#b4dcff', strength: 0.45, power: 3.0 });
+  steelM.envMapIntensity = 1.9;
+  const chromeM = makeAluminumMat('#d8e0ec', { roughness: 0.09, metalness: 0.96 });
+  chromeM.envMapIntensity = 2.25;
+  const fabricM = new THREE.MeshStandardMaterial({ color: '#181a20', roughness: 0.88, metalness: 0.06, envMapIntensity: 0.65 });
   const diffM = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#fff4e4'),
     emissive: new THREE.Color(beamColor),
-    emissiveIntensity: 1.35,
-    roughness: 0.4,
+    emissiveIntensity: 2.4,
+    roughness: 0.25,
   });
 
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 2.2, 14), chromeM);
@@ -1626,16 +2452,55 @@ export function paperLightStand(_W, { scale = 1, beamColor = '#f4d9b4' } = {}) {
   head.position.set(0, 2.15, 0);
   head.rotation.z = -0.28;
   const lampBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.19, 0.19), steelM);
+  // Ribbed COB heatsink fins + U-yoke + red anodized locking tilt handle + Bowens speedring collar
+  for (let f = 0; f < 4; f++) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.205, 0.205), steelM);
+    fin.position.set(-0.10 + f * 0.045, 0, 0);
+    head.add(fin);
+  }
+  const yokeL = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.26, 0.024), steelM);
+  yokeL.position.set(-0.02, -0.05, 0.125);
+  const yokeR = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.26, 0.024), steelM);
+  yokeR.position.set(-0.02, -0.05, -0.125);
+  const yokeBot = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.028, 0.275), steelM);
+  yokeBot.position.set(-0.02, -0.18, 0);
+  const lockHandle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.018, 0.018, 0.075, 10),
+    new THREE.MeshStandardMaterial({ color: '#d92832', metalness: 0.78, roughness: 0.22, envMapIntensity: 1.8 })
+  );
+  lockHandle.rotation.x = Math.PI / 2;
+  lockHandle.position.set(-0.02, -0.02, 0.165);
+  const bowens = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.014, 10, 24), chromeM);
+  bowens.rotation.y = Math.PI / 2;
+  bowens.position.x = 0.14;
+  head.add(yokeL, yokeR, yokeBot, lockHandle, bowens);
+
+  // V-mount power ballast mounted to stand mast + weighted matte-black sandbag draped on tripod base
+  const ballast = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.14), steelM);
+  ballast.position.set(-0.06, 0.92, 0);
+  const balLed = new THREE.Mesh(
+    new THREE.BoxGeometry(0.012, 0.045, 0.014),
+    new THREE.MeshStandardMaterial({ color: '#5eff9e', emissive: '#3df28e', emissiveIntensity: 2.2 })
+  );
+  balLed.position.set(-0.118, 0.96, 0.03);
+  const sandbag = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.085, 0.18),
+    fabricM
+  );
+  sandbag.position.set(0.16, 0.06, 0.16);
+  sandbag.rotation.set(0.15, 0.45, -0.2);
+  G.add(ballast, balLed, sandbag);
+
   const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.14, 0.40, 8), fabricM);
   cone.rotation.z = -Math.PI / 2; cone.position.x = 0.28;
   const diff = new THREE.Mesh(new THREE.CircleGeometry(0.43, 8), diffM);
   diff.rotation.y = Math.PI / 2; diff.position.x = 0.482;
-  const glow = sprite(beamColor, 1.15, 0.72); glow.mesh.position.x = 0.56;
+  const glow = sprite(beamColor, 1.35, 0.98); glow.mesh.position.x = 0.56;
 
   // Feathered Fresnel volumetric mist cone (zero plastic funnel seam)
   const volGeo = new THREE.ConeGeometry(1.45, 3.6, 24, 1, true);
   volGeo.translate(0, -1.8, 0);
-  const volMat = makeSoftBeamMat(beamColor, 0.13);
+  const volMat = makeSoftBeamMat(beamColor, 0.20);
   const volBeam = new THREE.Mesh(volGeo, volMat);
   volBeam.position.x = 0.50;
   volBeam.rotation.z = Math.PI / 2;
@@ -1652,22 +2517,34 @@ export function paperLightStand(_W, { scale = 1, beamColor = '#f4d9b4' } = {}) {
 // ---------------------------------------------------------------- Matte Pelican-Style Equipment Case & Pinhole-LED NP-FZ100 Cells
 export function paperGearCrate(_W, { accent = PAL.cyan, label = 'GEAR' } = {}) {
   const G = new THREE.Group();
-  const caseM = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#1f222a'),
-    roughness: 0.68,
-    metalness: 0.18,
-    bumpMap: getPBRMaps().asphaltBump,
-    bumpScale: 0.003,
-    envMapIntensity: 0.65,
-  });
-  const latchM = makeAluminumMat('#9ea6b2', { roughness: 0.3, metalness: 0.88 });
-  const cellBodyM = makeAluminumMat('#1a1c22', { roughness: 0.48, metalness: 0.52 });
-  // Restrained pinhole emerald green charge status strips
+  const caseM = isLowTier()
+    ? enhanceFresnelRim(new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#1f242e'),
+        roughness: 0.26,
+        metalness: 0.32,
+        bumpMap: getPBRMaps().asphaltBump,
+        bumpScale: 0.003,
+        envMapIntensity: 1.65,
+      }), { color: accent, strength: 0.38, power: 3.0 })
+    : enhanceFresnelRim(new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#1f242e'),
+        roughness: 0.26,
+        metalness: 0.28,
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.12,
+        bumpMap: getPBRMaps().asphaltBump,
+        bumpScale: 0.003,
+        envMapIntensity: 1.65,
+      }), { color: accent, strength: 0.38, power: 3.0 });
+  const latchM = makeAluminumMat('#d4dce8', { roughness: 0.11, metalness: 0.96 });
+  latchM.envMapIntensity = 2.15;
+  const cellBodyM = makeAluminumMat('#1a1c22', { roughness: 0.28, metalness: 0.72 });
+  // Vivid HDR emerald charge status strips
   const emeraldLedM = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#44c87e'),
-    emissive: new THREE.Color('#38b46e'),
-    emissiveIntensity: 1.05,
-    roughness: 0.28,
+    color: new THREE.Color('#5eff9e'),
+    emissive: new THREE.Color('#3df28e'),
+    emissiveIntensity: 2.35,
+    roughness: 0.18,
   });
 
   const base = new THREE.Mesh(
@@ -1676,6 +2553,34 @@ export function paperGearCrate(_W, { accent = PAL.cyan, label = 'GEAR' } = {}) {
   );
   base.position.y = 0.015;
   G.add(base);
+
+  const trimGlow = new THREE.Mesh(
+    new THREE.BoxGeometry(0.84, 0.012, 0.014),
+    new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.85, roughness: 0.2 })
+  );
+  trimGlow.position.set(0, 0.33, 0.295);
+  G.add(trimGlow);
+
+  // Structural Pelican reinforcement ribs + top chrome folding carry handle + pressure valve + rubber corner bumpers
+  for (let ri = 0; ri < 4; ri++) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.016, 0.56), caseM);
+    rib.position.set(0, 0.075 + ri * 0.068, 0);
+    G.add(rib);
+  }
+  const carryH = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.042), latchM);
+  carryH.position.set(0, 0.365, 0.08);
+  const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.026, 14), latchM);
+  valve.rotation.x = Math.PI / 2;
+  valve.position.set(-0.34, 0.095, 0.295);
+  G.add(carryH, valve);
+  const bumperM = makeKnurledRubberMat('#121318');
+  for (const sx of [-0.46, 0.46]) {
+    for (const sz of [-0.26, 0.26]) {
+      const bmp = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.07, 0.055), bumperM);
+      bmp.position.set(sx, 0.038, sz);
+      G.add(bmp);
+    }
+  }
 
   for (const sx of [-0.28, 0.28]) {
     const latch = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.03), latchM);
@@ -1710,4 +2615,172 @@ export function paperGearCrate(_W, { accent = PAL.cyan, label = 'GEAR' } = {}) {
 
   const sh = contactShadow(0.75, 0.72); sh.position.y = 0.004; G.add(sh);
   return { group: G, cells };
+}
+
+// ---------------------------------------------------------------- Flying 4:5 Vespa Pride 3D Specification Poster Card (Act 4)
+export function makePosterCard3D(_W, { w = 1.18, h = 1.48 } = {}) {
+  const G = new THREE.Group();
+  const tex = canvasTex(768, 960, (g, cw, ch) => {
+    g.clearRect(0, 0, cw, ch);
+    const bg = g.createLinearGradient(0, 0, cw, ch);
+    bg.addColorStop(0, '#121526');
+    bg.addColorStop(0.5, '#0b0d18');
+    bg.addColorStop(1, '#1a1228');
+    g.fillStyle = bg;
+    rrect(g, 10, 10, cw - 20, ch - 20, 44);
+    g.fill();
+    // Rainbow top hairline bar
+    const rb = g.createLinearGradient(28, 0, cw - 28, 0);
+    ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((c, i) => rb.addColorStop(i / 5, c));
+    g.fillStyle = rb;
+    rrect(g, 28, 28, cw - 56, 12, 6);
+    g.fill();
+    g.strokeStyle = 'rgba(220, 232, 255, 0.45)';
+    g.lineWidth = 3;
+    rrect(g, 10, 10, cw - 20, ch - 20, 44);
+    g.stroke();
+
+    g.fillStyle = '#9aa8c4';
+    g.font = font(700, 20, 'mono');
+    g.fillText('VESPA PRIDE 3D · 4:5 SPECIFICATION', 52, 88);
+    g.fillStyle = '#ffffff';
+    g.font = font(900, 56, 'sans');
+    g.fillText('Sprint 150', 52, 152);
+    g.fillStyle = '#a8e4ff';
+    g.font = font(600, 28, 'sans');
+    g.fillText('極光變色龍 · 西門霓虹頂規', 52, 198);
+
+    // Preview viewport panel inside poster
+    const pv = g.createLinearGradient(52, 234, cw - 52, 578);
+    pv.addColorStop(0, '#501850');
+    pv.addColorStop(0.5, '#1e2c5c');
+    pv.addColorStop(1, '#123d52');
+    g.fillStyle = pv;
+    rrect(g, 52, 234, cw - 104, 340, 28);
+    g.fill();
+    g.strokeStyle = 'rgba(255, 130, 200, 0.65)';
+    g.lineWidth = 3;
+    g.stroke();
+    // Stylized glowing scooter silhouette emblem inside preview
+    g.fillStyle = 'rgba(255,255,255,0.14)';
+    rrect(g, 76, 258, 128, 38, 19);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = font(700, 20, 'sans');
+    g.fillText('西門紅樓', 100, 284);
+    g.strokeStyle = '#ff6ec7';
+    g.lineWidth = 8;
+    g.beginPath(); g.arc(cw / 2, 422, 92, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#e8f4ff';
+    g.font = font(800, 38, 'mono');
+    g.textAlign = 'center';
+    g.fillText('XIMEN-69', cw / 2, 434);
+    g.textAlign = 'left';
+
+    // 4 real spec cells
+    const specs = [
+      ['BRAKES', 'CNC 彩鈦 / 打孔碟'],
+      ['SUSPENSION', 'Öhlins 黃彈簧金瓶'],
+      ['EXHAUST', '手工藍紫金燒鈦管'],
+      ['COCKPIT', '彩鈦六角 / 燻黑短鏡'],
+    ];
+    specs.forEach(([k, v], i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const sx = 52 + col * 340, sy = 626 + row * 102;
+      g.fillStyle = 'rgba(255,255,255,0.06)';
+      rrect(g, sx, sy, 322, 84, 18); g.fill();
+      g.fillStyle = '#8fa4c8'; g.font = font(700, 18, 'mono'); g.fillText(k, sx + 22, sy + 28);
+      g.fillStyle = '#f8f9fc'; g.font = font(700, 24, 'sans'); g.fillText(v, sx + 22, sy + 62);
+    });
+
+    g.fillStyle = 'rgba(130, 180, 255, 0.16)';
+    rrect(g, 52, 838, 224, 58, 16); g.fill();
+    g.fillStyle = '#fde047'; g.font = font(800, 28, 'mono'); g.fillText('XIMEN-69', 82, 876);
+
+    g.textAlign = 'right';
+    g.fillStyle = '#9aa8c4'; g.font = font(500, 18, 'sans'); g.fillText('參考示意零件總計', cw - 52, 852);
+    g.fillStyle = '#5cd8ee'; g.font = font(900, 40, 'mono'); g.fillText('NT$ 73,700', cw - 52, 892);
+    g.textAlign = 'center';
+    g.fillStyle = 'rgba(200, 212, 232, 0.6)'; g.font = font(500, 18, 'sans');
+    g.fillText('Designed by 大傳 3B B3233508 徐子薇  ·  URL Hash 可直接分享', cw / 2, 932);
+    g.textAlign = 'left';
+  }, { srgb: true });
+
+  const face = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+  );
+  face.position.z = 0.022;
+  face.userData.noShadow = true;
+
+  const slab = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.036, h + 0.036, 0.026),
+    new THREE.MeshStandardMaterial({
+      color: '#12182a', metalness: 0.25, roughness: 0.14, transparent: true, opacity: 0.66, envMapIntensity: 1.9,
+    })
+  );
+  const rim = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.044, 0.014, 0.034),
+    new THREE.MeshStandardMaterial({ color: '#ff8ad8', emissive: '#ff52b8', emissiveIntensity: 2.2 })
+  );
+  rim.position.y = h / 2 + 0.022;
+  G.add(slab, face, rim);
+  return { group: G };
+}
+
+// ---------------------------------------------------------------- Holographic 3D Energy / Storage Gauge Pillar (Act 6)
+export function makeEnergyPillar({
+  accent = '#3df28e', title = 'NP-FZ100 × 4', value = '約錄 5h 20m', pct = 0.84, h = 0.92,
+} = {}) {
+  const G = new THREE.Group();
+  const baseM = makeAluminumMat('#262e3d', { roughness: 0.16, metalness: 0.92 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.08, 24), baseM);
+  base.position.y = 0.04;
+  const tube = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.125, 0.125, h, 24),
+    new THREE.MeshPhysicalMaterial({
+      color: '#c8ecff', metalness: 0.1, roughness: 0.05, clearcoat: 1.0, transparent: true, opacity: 0.26, depthWrite: false, envMapIntensity: 2.3,
+    })
+  );
+  tube.position.y = 0.08 + h / 2;
+  tube.userData.noShadow = true;
+
+  const fillH = Math.max(0.08, h * pct);
+  const fluidMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(accent),
+    emissive: new THREE.Color(accent),
+    emissiveIntensity: 2.0,
+    transparent: true,
+    opacity: 0.88,
+    roughness: 0.15,
+  });
+  const fluid = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, fillH, 20), fluidMat);
+  fluid.position.y = 0.08 + fillH / 2;
+  fluid.userData.noShadow = true;
+
+  const topRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.135, 0.01, 10, 32),
+    new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 2.4 })
+  );
+  topRing.rotation.x = Math.PI / 2;
+  topRing.position.y = 0.08 + h;
+
+  const pTex = canvasTex(320, 112, (g, cw, ch) => {
+    g.clearRect(0, 0, cw, ch);
+    g.fillStyle = 'rgba(10, 18, 32, 0.90)';
+    rrect(g, 4, 4, cw - 8, ch - 8, 20); g.fill();
+    g.strokeStyle = accent; g.lineWidth = 3; g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#d8e8f8'; g.font = font(700, 24, 'mono'); g.fillText(title, cw / 2, 38);
+    g.fillStyle = '#ffffff'; g.font = font(800, 32, 'sans'); g.fillText(value, cw / 2, 78);
+  }, { srgb: true });
+  const plaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.68, 0.25),
+    new THREE.MeshBasicMaterial({ map: pTex, transparent: true, side: THREE.DoubleSide })
+  );
+  plaque.position.y = 0.08 + h + 0.22;
+  plaque.userData.noShadow = true;
+
+  G.add(base, tube, fluid, topRing, plaque);
+  return { group: G, fluid, fluidMat, topRing };
 }
