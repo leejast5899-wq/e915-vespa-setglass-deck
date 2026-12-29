@@ -282,8 +282,8 @@ export const vespastage = {
     vespa.group.rotation.y = 2.05;
     scene.add(vespa.group);
 
-    // Floating 6-orb palette pill neatly above the scooter & clear of Red House neon sign
-    const hud = vespaConfiguratorHUD({ orbPos: [-0.35, 2.12, -0.78], orbSpread: 0.28, callouts: false });
+    // Floating 6-orb palette pill neatly above the scooter & clear of Red House neon sign and specPanel
+    const hud = vespaConfiguratorHUD({ orbPos: [-0.68, 2.26, -0.78], orbSpread: 0.28, callouts: false });
     hud.pillG.rotation.y = 0.14;
     hud.pillG.scale.setScalar(0.74);
     scene.add(hud.group);
@@ -381,37 +381,30 @@ export const vespastage = {
         probe.step();
         if (vespa.setFlameColor) vespa.setFlameColor(lv.exhaust === 'carbon' ? '#fb923c' : '#60a5fa');
 
-        if (lv.manual) {
-          const v = LIVE.vespa;
-          vespa.setVariant(lv.variant);
-          vespa.setPaint(lv.paint);
-          vespa.setFlagVisible(v.flag);
-          vespa.setHeadBeamVisible(v.headBeam);
-          vespa.setPlate(v.plateText);
-          const cal = CALIPER_META.find((c) => c.id === lv.caliper) || CALIPER_META[0];
-          const shk = SHOCK_META.find((c) => c.id === lv.shock) || SHOCK_META[0];
-          vespa.setUpgrades({ caliperHex: cal.hex, shockHex: shk.hex, exhaustType: lv.exhaust });
-          if (lv.specDirty) { specPanel.redraw(); lv.specDirty = false; }
-        } else {
-          const v = LIVE.vespa;
-          vespa.setVariant(lv.variant);
-          vespa.setPaint(lv.paint);
-          vespa.setFlagVisible(v.flag);
-          vespa.setHeadBeamVisible(v.headBeam);
-          vespa.setPlate(v.plateText);
-          const cal = CALIPER_META.find((c) => c.id === lv.caliper) || CALIPER_META[0];
-          const shk = SHOCK_META.find((c) => c.id === lv.shock) || SHOCK_META[0];
-          vespa.setUpgrades({ caliperHex: cal.hex, shockHex: shk.hex, exhaustType: lv.exhaust });
-          if (lv.specDirty) { specPanel.redraw(); lv.specDirty = false; }
+        const v = LIVE.vespa;
+        vespa.setVariant(lv.variant);
+        vespa.setPaint(lv.paint);
+        vespa.setFlagVisible(v.flag);
+        vespa.setHeadBeamVisible(v.headBeam);
+        vespa.setPlate(v.plateText);
+        const cal = CALIPER_META.find((c) => c.id === lv.caliper) || CALIPER_META[0];
+        const shk = SHOCK_META.find((c) => c.id === lv.shock) || SHOCK_META[0];
+        vespa.setUpgrades({ caliperHex: cal.hex, shockHex: shk.hex, exhaustType: lv.exhaust });
+        if (lv.specDirty) {
+          specPanel.redraw();
+          poster3D.redraw();
+          lv.specDirty = false;
         }
 
         vespa.rev(curRev, s.t);
         hud.setActive(lv.manual ? lv.paint : 'chameleon', s.t);
         const showSpec = lv.manual ? 1 : s.k(2, 0.0, 1.6, E.out3);
         const posterK = s.k(1, 5.2, 7.6, E.out3);
-        specPanel.group.scale.setScalar(0.86 + 0.14 * showSpec);
+        const specFade = lv.manual ? 1 : (1 - posterK) + posterK * showSpec;
+        specPanel.group.visible = specFade > 0.04;
+        specPanel.group.scale.setScalar((0.86 + 0.14 * showSpec) * (0.35 + 0.65 * specFade));
         specPanel.group.position.y = 1.26 + Math.sin(s.t * 1.1) * 0.025;
-        specPanel.mat.opacity = 0.78 + 0.2 * showSpec;
+        specPanel.mat.opacity = (0.84 + 0.14 * showSpec) * specFade;
         if (posterK > 0.01) {
           poster3D.group.scale.setScalar(0.18 + 0.82 * posterK);
           poster3D.group.position.set(
@@ -420,7 +413,7 @@ export const vespastage = {
             -0.45 + posterK * 0.25
           );
           poster3D.group.rotation.y = (1 - posterK) * Math.PI * 1.8 - 0.20;
-          specPanel.group.position.x = 1.22 - posterK * 0.88;
+          specPanel.group.position.x = 1.22 - posterK * 0.94;
         } else {
           poster3D.group.scale.setScalar(0.0001);
           poster3D.group.position.set(0, -5, 0);

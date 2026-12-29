@@ -46,18 +46,34 @@ export const setgear = {
     scene.add(rimRing);
 
     // Octagonal COB softbox with live volumetric mist cone shifting 5200K -> 3800K!
-    const lightStand = paperLightStand(W, { scale: 1.04, beamColor: '#ffdfb0' });
-    lightStand.group.position.set(-2.35, 0, -0.35);
+    const lightStand = paperLightStand(W, { scale: 0.98, beamColor: '#ffdfb0' });
+    lightStand.group.position.set(-2.38, 0, -0.38);
     lightStand.group.rotation.y = 0.24;
     scene.add(lightStand.group);
 
+    // Sleek dark matte-slate studio gear riser so crate labels clear the bottom-left headline
+    const riserH = 0.30;
+    const riser = new THREE.Mesh(
+      new THREE.BoxGeometry(2.55, riserH, 0.92),
+      new THREE.MeshStandardMaterial({ color: '#1b202a', roughness: 0.36, metalness: 0.32, envMapIntensity: 1.4 })
+    );
+    riser.position.set(-0.28, riserH / 2, -0.32);
+    riser.castShadow = true;
+    riser.receiveShadow = true;
+    const riserRail = new THREE.Mesh(
+      new THREE.BoxGeometry(2.57, 0.022, 0.025),
+      new THREE.MeshStandardMaterial({ color: '#c8d2de', roughness: 0.22, metalness: 0.92, envMapIntensity: 1.8 })
+    );
+    riserRail.position.set(-0.28, riserH - 0.012, 0.145);
+    scene.add(riser, riserRail);
+
     const crateCCU = paperGearCrate(W, { accent: PAL.amber, label: '文大免費借用' });
-    crateCCU.group.position.set(-1.35, 0, 0.65);
+    crateCCU.group.position.set(-0.95, riserH, -0.32);
     crateCCU.group.rotation.y = 0.26;
     scene.add(crateCCU.group);
 
     const crateSelf = paperGearCrate(W, { accent: PAL.emerald, label: '自備 ZV-E1' });
-    crateSelf.group.position.set(0.35, 0, 0.72);
+    crateSelf.group.position.set(0.38, riserH, -0.26);
     crateSelf.group.rotation.y = -0.22;
     scene.add(crateSelf.group);
 
@@ -72,7 +88,7 @@ export const setgear = {
     });
     const alertRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.018, 10, 40), alertMat);
     alertRing.rotation.x = Math.PI / 2;
-    alertRing.position.set(-1.35, 0.44, 0.65);
+    alertRing.position.set(-0.95, riserH + 0.44, -0.32);
     alertRing.userData.noShadow = true;
     scene.add(alertRing);
 
@@ -94,10 +110,10 @@ export const setgear = {
     scene.add(camRig.group);
 
     const gearPanel = setGlassPanel(W, { kind: 'gear', w: 2.15, h: 1.34 });
-    gearPanel.group.position.set(-0.35, 1.72, -1.25);
+    gearPanel.group.position.set(-0.35, 1.78, -1.25);
     gearPanel.group.rotation.y = 0.1;
     const lutPanel = setGlassPanel(W, { kind: 'lut', w: 2.08, h: 1.3 });
-    lutPanel.group.position.set(0.18, 1.72, -1.15);
+    lutPanel.group.position.set(0.18, 1.78, -1.15);
     lutPanel.group.rotation.y = -0.1;
     scene.add(gearPanel.group, lutPanel.group);
 
@@ -109,9 +125,9 @@ export const setgear = {
     let curLutK = 0;
     // Beat 2 pulled wide so softbox + live volumetric 3800K beam + crates + ZV-E1 + LUT card ALL share the frame!
     const cut = rig(cam, [
-      { p: [0.18, 1.36, 5.75], t: [0.15, 1.08, -0.35], fov: 35 },
-      { p: [0.28, 1.38, 5.95], t: [0.22, 1.16, -0.32], fov: 35, ease: 2.7 },
-      { p: [-0.28, 1.52, 6.45], t: [0.05, 1.18, -0.52], fov: 36, ease: 2.8 },
+      { p: [0.18, 1.36, 5.75], t: [0.15, 1.00, -0.35], fov: 35 },
+      { p: [0.28, 1.38, 5.95], t: [0.22, 1.04, -0.32], fov: 35, ease: 2.7 },
+      { p: [-0.28, 1.52, 6.45], t: [0.05, 1.06, -0.52], fov: 36, ease: 2.8 },
     ], {
       ease: 2.7,
       orbit: true,
@@ -182,12 +198,12 @@ export const setgear = {
         gearPanel.mat.opacity = lerp(0.96, 0.0, lutK);
         lutPanel.group.visible = lutK > 0.05;
         lutPanel.mat.opacity = lerp(0.0, 0.96, lutK);
-        lutPanel.group.position.y = 1.72 + Math.sin(s.t * 1.2) * 0.024;
+        lutPanel.group.position.y = 1.78 + Math.sin(s.t * 1.2) * 0.024;
         // Air-drop crates settle into place on Beat 0 + pulsing amber warning ring over unchecked gear
         const dropK = s.k(0, 0.1, 1.3, E.out3);
-        crateCCU.group.position.y = (1 - dropK) * 1.15;
-        crateSelf.group.position.y = (1 - s.k(0, 0.25, 1.5, E.out3)) * 1.15;
-        alertRing.position.y = 0.48 + Math.sin(s.t * 4.2) * 0.06;
+        crateCCU.group.position.y = riserH + (1 - dropK) * 1.15;
+        crateSelf.group.position.y = riserH + (1 - s.k(0, 0.25, 1.5, E.out3)) * 1.15;
+        alertRing.position.y = riserH + 0.48 + Math.sin(s.t * 4.2) * 0.06;
         alertMat.opacity = (0.45 + 0.45 * Math.sin(s.t * 5.0)) * (1 - lutK * 0.65);
 
         // Energy pillars rise on Beat 1 showing ZV-E1 battery & V90 remaining time

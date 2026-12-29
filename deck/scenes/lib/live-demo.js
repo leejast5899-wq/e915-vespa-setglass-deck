@@ -182,7 +182,7 @@ function syncVespaBuild(patch, markManual = true) {
   for (const k of ['stage', 'variant', 'paint', 'caliper', 'shock', 'exhaust', 'plateText', 'revUntil']) {
     if (k in patch) LIVE.vespastage[k] = patch[k];
   }
-  if ('paint' in patch || 'caliper' in patch || 'shock' in patch || 'exhaust' in patch || 'variant' in patch) {
+  if ('paint' in patch || 'caliper' in patch || 'shock' in patch || 'exhaust' in patch || 'variant' in patch || 'stage' in patch || 'plateText' in patch) {
     LIVE.vespastage.specDirty = true;
     v.specDirty = true;
   }
@@ -1203,20 +1203,21 @@ function mountLiveUI(deck) {
     } else {
       const shots = LIVE.setcall.shots;
       const pct = calcShotProgress(shots);
+      const overallPct = calcOverallProgress();
       const gear = LIVE.setgear.gear;
       const doneGear = gear.filter((g) => g.checked).length;
       const circ = 94.25;
-      const dashOff = (circ * (1 - pct / 100)).toFixed(1);
+      const dashOff = (circ * (1 - overallPct / 100)).toFixed(1);
 
       headHtml = `
         <div class="ld-head">
           <div class="ld-app-id">
-            <div class="ld-ring" title="今日《夜雨》拍攝進度">
+            <div class="ld-ring" title="今日《夜雨》整體拍攝進度（通告/到場/分鏡/器材）">
               <svg viewBox="0 0 36 36">
                 <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.2"/>
                 <circle cx="18" cy="18" r="15" fill="none" stroke="#5cd8ee" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOff}"/>
               </svg>
-              <em>${pct}%</em>
+              <em>${overallPct}%</em>
             </div>
             <div class="ld-app-titles">
               <b>SetGlass 助手</b>
@@ -1240,7 +1241,7 @@ function mountLiveUI(deck) {
       if (setTab === 'shots') {
         bodyHtml = `
           <div class="ld-sec">
-            <div class="ld-lbl"><span>S1 場示範（全片 10 鏡 / 260m）</span><strong>${pct}%</strong></div>
+            <div class="ld-lbl"><span>S1 場示範（4 鏡進度）</span><strong>${pct}%</strong></div>
             <div class="ld-grid c1">${shots.map((sh, i) => `
               <button class="ld-row" data-act="shot" data-val="${i}">
                 <span class="l">

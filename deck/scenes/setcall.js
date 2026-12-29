@@ -154,11 +154,11 @@ export const setcall = {
 
     // Three layered Apple VisionOS spatial frosted glass cards — ALL 100% separated inside letterbox safe zone!
     const callPanel = setGlassPanel(W, { kind: 'callsheet', w: 1.94, h: 1.22 });
-    callPanel.group.position.set(-1.18, 1.70, -0.95);
+    callPanel.group.position.set(-1.18, 1.78, -0.95);
     callPanel.group.rotation.y = 0.18;
 
     const shotPanel = setGlassPanel(W, { kind: 'shotlist', w: 1.94, h: 1.22 });
-    shotPanel.group.position.set(1.06, 1.70, -0.95);
+    shotPanel.group.position.set(1.06, 1.78, -0.95);
     shotPanel.group.rotation.y = -0.18;
 
     const lutFloat = setGlassPanel(W, { kind: 'lut', w: 1.18, h: 0.74 });
@@ -191,7 +191,8 @@ export const setcall = {
         new THREE.PlaneGeometry(0.66, 0.29),
         new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
       );
-      mesh.position.set(-1.36 + i * 0.68, 0.96, -0.48);
+      const CREW_X = [-2.06, -1.36, -0.66, 1.12, 1.82];
+      mesh.position.set(CREW_X[i], 0.98, -0.58);
       mesh.scale.setScalar(0.90);
       mesh.userData.noShadow = true;
       scene.add(mesh);
@@ -273,7 +274,7 @@ export const setcall = {
           if (ck > 0.02) {
             cm.scale.setScalar(0.90);
             cm.rotation.x = (1 - ck) * Math.PI * 0.5;
-            cm.position.y = 0.96 + Math.sin(s.t * 1.4 + i) * 0.014;
+            cm.position.y = 0.98 + Math.sin(s.t * 1.4 + i) * 0.014;
             cm.material.opacity = ck;
           } else {
             cm.scale.setScalar(0.0001);
@@ -284,8 +285,8 @@ export const setcall = {
         const rainIntensity = sg.manual ? 0.85 : (0.28 + 0.72 * s.k(2, 0.0, 2.0, E.io2) - 0.20 * s.k(1, 0.2, 2.4, E.io2) * (1 - s.k(2, 0.0, 2.0, E.io2)));
         const callIn = s.k(1, 0.2, 1.6, E.out3);
         const shotIn = s.k(2, 0.1, 1.5, E.out3);
-        callPanel.group.position.y = 1.70 + 0.06 * callIn + Math.sin(s.t * 1.1) * 0.022;
-        shotPanel.group.position.y = 1.70 + 0.06 * shotIn + Math.cos(s.t * 1.1) * 0.022;
+        callPanel.group.position.y = 1.78 + 0.06 * callIn + Math.sin(s.t * 1.1) * 0.022;
+        shotPanel.group.position.y = 1.78 + 0.06 * shotIn + Math.cos(s.t * 1.1) * 0.022;
         lutFloat.group.position.y = 2.80 + Math.sin(s.t * 1.35) * 0.02;
         const autoClap = 1 - s.k(1, 2.5, 2.95, E.out3);
         const manRem = lv.clapUntil - performance.now();

@@ -2,7 +2,7 @@
 // Only manages caches with the `setglass-cache-` prefix so sibling apps (e.g. vespa-pride-3d-*) are untouched.
 
 const CACHE_PREFIX = 'setglass-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const SCOPE_PATH = new URL('./', self.location.href).pathname;
 
 const PRECACHE_URLS = [
@@ -10,7 +10,8 @@ const PRECACHE_URLS = [
   './index.html',
   './assets/index-XntmyKUg.js',
   './assets/index-KZAEtwb_.css',
-  './previs/index.html'
+  './previs/index.html',
+  './previs/three.min.js'
 ];
 
 function isCacheable(response) {

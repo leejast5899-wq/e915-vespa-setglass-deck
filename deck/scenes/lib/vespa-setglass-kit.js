@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { canvasTex, rrect, font, sprite } from './paper-kit.js';
 import { getPBRMaps, contactShadow, enhanceFresnelRim } from './pbr-studio.js';
 import { hasGLB, loadGLB } from './gltf.js';
-import { LIVE, calcVespaBudget, calcShotProgress, calcOverallProgress } from './live-demo.js';
+import { LIVE, VARIANT_META, PAINT_META, CALIPER_META, SHOCK_META, EXHAUST_META, STAGE_META, calcVespaBudget, calcShotProgress, calcOverallProgress } from './live-demo.js';
 
 const IS_MOBILE = (typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches) || (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || ''));
 const isLowTier = () => IS_MOBILE || (typeof window !== 'undefined' && window.__GPU_TIER === 'low');
@@ -2178,9 +2178,10 @@ export function setGlassPanel(_W, { kind = 'callsheet', w = 2.4, h = 1.48 } = {}
       });
     } else {
       const budget = calcVespaBudget();
+      const plate = (LIVE.vespa.plateText || LIVE.vespastage.plateText || 'PRIDE-946').trim() || 'PRIDE-946';
       g.fillText('VESPA PRIDE 3D · 規格單', 68, 60);
       g.fillStyle = '#f8f6f0'; g.font = font(800, 42, 'serif');
-      g.fillText('PRIDE-946 客製改裝預算', 42, 136);
+      g.fillText(`${plate} 客製改裝預算`, 42, 136);
       budget.items.forEach(([k, val], i) => {
         const y = 222 + i * 68;
         const shortK = k.replace('外觀底盤套件（碟/框/鏡/桿/風鏡）', '底盤套件（碟/框/鏡/桿/風鏡）');
@@ -2627,7 +2628,17 @@ export function paperGearCrate(_W, { accent = PAL.cyan, label = 'GEAR' } = {}) {
 // ---------------------------------------------------------------- Flying 4:5 Vespa Pride 3D Specification Poster Card (Act 4)
 export function makePosterCard3D(_W, { w = 1.18, h = 1.48 } = {}) {
   const G = new THREE.Group();
-  const tex = canvasTex(768, 960, (g, cw, ch) => {
+  const drawPoster = (g, cw, ch) => {
+    const st = LIVE.vespastage;
+    const budget = calcVespaBudget(st);
+    const variant = VARIANT_META.find((x) => x.id === st.variant) || VARIANT_META[3];
+    const paint = PAINT_META.find((x) => x.id === st.paint) || PAINT_META[4];
+    const stageMeta = STAGE_META.find((x) => x.id === st.stage) || STAGE_META[0];
+    const cal = CALIPER_META.find((x) => x.id === st.caliper) || CALIPER_META[0];
+    const shk = SHOCK_META.find((x) => x.id === st.shock) || SHOCK_META[2];
+    const exh = EXHAUST_META.find((x) => x.id === st.exhaust) || EXHAUST_META[1];
+    const plate = (LIVE.vespa.plateText || st.plateText || 'PRIDE-946').trim() || 'PRIDE-946';
+
     g.clearRect(0, 0, cw, ch);
     const bg = g.createLinearGradient(0, 0, cw, ch);
     bg.addColorStop(0, '#121526');
@@ -2652,10 +2663,10 @@ export function makePosterCard3D(_W, { w = 1.18, h = 1.48 } = {}) {
     g.fillText('VESPA PRIDE 3D · 4:5 SPECIFICATION', 52, 88);
     g.fillStyle = '#ffffff';
     g.font = font(900, 56, 'sans');
-    g.fillText('Sprint 150', 52, 152);
+    g.fillText(variant.label, 52, 152);
     g.fillStyle = '#a8e4ff';
     g.font = font(600, 28, 'sans');
-    g.fillText('極光變色龍 · 西門霓虹頂規', 52, 198);
+    g.fillText(`${paint.label} · ${stageMeta.label}`, 52, 198);
 
     // Preview viewport panel inside poster
     const pv = g.createLinearGradient(52, 234, cw - 52, 578);
@@ -2668,28 +2679,29 @@ export function makePosterCard3D(_W, { w = 1.18, h = 1.48 } = {}) {
     g.strokeStyle = 'rgba(255, 130, 200, 0.65)';
     g.lineWidth = 3;
     g.stroke();
-    // Stylized glowing scooter silhouette emblem inside preview
+    // Stage badge inside preview
+    const stageShort = stageMeta.label.replace(/夜$/, '');
     g.fillStyle = 'rgba(255,255,255,0.14)';
-    rrect(g, 76, 258, 128, 38, 19);
+    rrect(g, 76, 258, Math.max(128, stageShort.length * 26 + 44), 38, 19);
     g.fill();
     g.fillStyle = '#fff';
     g.font = font(700, 20, 'sans');
-    g.fillText('西門紅樓', 100, 284);
+    g.fillText(stageShort, 98, 284);
     g.strokeStyle = '#ff6ec7';
     g.lineWidth = 8;
     g.beginPath(); g.arc(cw / 2, 422, 92, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#e8f4ff';
-    g.font = font(800, 38, 'mono');
+    g.font = font(800, 34, 'mono');
     g.textAlign = 'center';
-    g.fillText('XIMEN-69', cw / 2, 434);
+    g.fillText(plate, cw / 2, 434);
     g.textAlign = 'left';
 
-    // 4 real spec cells
+    // 4 live spec cells synced with active build
     const specs = [
-      ['BRAKES', 'CNC 彩鈦 / 打孔碟'],
-      ['SUSPENSION', 'Öhlins 黃彈簧金瓶'],
-      ['EXHAUST', '手工藍紫金燒鈦管'],
-      ['COCKPIT', '彩鈦六角 / 燻黑短鏡'],
+      ['BRAKES', `${cal.label} / 浮動碟`],
+      ['SUSPENSION', `${shk.label}後避震`],
+      ['EXHAUST', exh.label],
+      ['COCKPIT', '黑化鍛造框 / 燻黑短鏡'],
     ];
     specs.forEach(([k, v], i) => {
       const col = i % 2, row = Math.floor(i / 2);
@@ -2697,21 +2709,41 @@ export function makePosterCard3D(_W, { w = 1.18, h = 1.48 } = {}) {
       g.fillStyle = 'rgba(255,255,255,0.06)';
       rrect(g, sx, sy, 322, 84, 18); g.fill();
       g.fillStyle = '#8fa4c8'; g.font = font(700, 18, 'mono'); g.fillText(k, sx + 22, sy + 28);
-      g.fillStyle = '#f8f9fc'; g.font = font(700, 24, 'sans'); g.fillText(v, sx + 22, sy + 62);
+      g.fillStyle = '#f8f9fc'; g.font = font(700, 23, 'sans'); g.fillText(v, sx + 22, sy + 62);
     });
 
     g.fillStyle = 'rgba(130, 180, 255, 0.16)';
     rrect(g, 52, 838, 224, 58, 16); g.fill();
-    g.fillStyle = '#fde047'; g.font = font(800, 28, 'mono'); g.fillText('XIMEN-69', 82, 876);
+    g.fillStyle = '#fde047'; g.font = font(800, 28, 'mono'); g.textAlign = 'center'; g.fillText(plate, 164, 876); g.textAlign = 'left';
 
     g.textAlign = 'right';
     g.fillStyle = '#9aa8c4'; g.font = font(500, 18, 'sans'); g.fillText('參考示意零件總計', cw - 52, 852);
-    g.fillStyle = '#5cd8ee'; g.font = font(900, 40, 'mono'); g.fillText('NT$ 73,700', cw - 52, 892);
+    g.fillStyle = '#5cd8ee'; g.font = font(900, 40, 'mono'); g.fillText(`NT$ ${budget.total.toLocaleString()}`, cw - 52, 892);
     g.textAlign = 'center';
     g.fillStyle = 'rgba(200, 212, 232, 0.6)'; g.font = font(500, 18, 'sans');
     g.fillText('Designed by 大傳 3B B3233508 徐子薇  ·  URL Hash 可直接分享', cw / 2, 932);
     g.textAlign = 'left';
+  };
+
+  const low = isLowTier();
+  const pScale = low ? 1 : 1.5;
+  const tex = canvasTex(Math.round(768 * pScale), Math.round(960 * pScale), (g) => {
+    g.save();
+    g.scale(pScale, pScale);
+    drawPoster(g, 768, 960);
+    g.restore();
   }, { srgb: true });
+  tex.anisotropy = low ? 4 : 8;
+  const redraw = () => {
+    const cv = tex.image;
+    if (!cv) return;
+    const g = cv.getContext('2d');
+    g.save();
+    g.setTransform(pScale, 0, 0, pScale, 0, 0);
+    drawPoster(g, 768, 960);
+    g.restore();
+    tex.needsUpdate = true;
+  };
 
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
@@ -2732,7 +2764,7 @@ export function makePosterCard3D(_W, { w = 1.18, h = 1.48 } = {}) {
   );
   rim.position.y = h / 2 + 0.022;
   G.add(slab, face, rim);
-  return { group: G };
+  return { group: G, redraw };
 }
 
 // ---------------------------------------------------------------- Holographic 3D Energy / Storage Gauge Pillar (Act 6)

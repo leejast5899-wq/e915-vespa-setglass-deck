@@ -132,9 +132,9 @@ export const craft = {
     vespa.group.rotation.y = 0.48;
     scene.add(vespa.group);
 
-    const hud = vespaConfiguratorHUD({ orbPos: [-1.62, 2.52, -0.58], orbSpread: 0.24, callouts: false });
+    const hud = vespaConfiguratorHUD({ orbPos: [-1.62, 2.26, -0.58], orbSpread: 0.24, callouts: false });
     hud.pillG.rotation.y = 0.16;
-    hud.pillG.scale.setScalar(0.66);
+    hud.pillG.scale.setScalar(0.62);
     scene.add(hud.group);
 
     const camRig = paperCinemaRig(W, { scale: 1.1, showAudioTray: true });
@@ -143,10 +143,10 @@ export const craft = {
     scene.add(camRig.group);
 
     const callCard = setGlassPanel(W, { kind: 'callsheet', w: 1.54, h: 0.96 });
-    callCard.group.position.set(1.78, 1.84, -0.58);
+    callCard.group.position.set(1.78, 1.66, -0.58);
     callCard.group.rotation.y = -0.18;
     const specCard = setGlassPanel(W, { kind: 'spec', w: 1.54, h: 0.96 });
-    specCard.group.position.set(-1.62, 1.78, -0.58);
+    specCard.group.position.set(-1.62, 1.60, -0.58);
     specCard.group.rotation.y = 0.18;
     scene.add(callCard.group, specCard.group);
 
@@ -155,9 +155,9 @@ export const craft = {
 
     // 3 Holographic Data & Honest-Limitation Pillars rising behind the dual turntable at dawn
     const statDefs = [
-      ['01 工程實測', '60 fps / 168 KB', 'GLB 12.9 → 1.85 MB', '#3df28e', -2.68, -2.15, 0.26],
+      ['01 工程實測', '60 fps / 168 KB', 'GLB 12.9 → 1.85 MB', '#3df28e', -2.60, -2.15, 0.26],
       ['02 研究限制', '單機 localStorage', '尚缺大樣本外景問卷', '#ffb868', 0.02, -3.25, 0.0],
-      ['03 價目邊界', '零件參考示意價', '不含車價・工資・驗車', '#5cd8ee', 2.68, -2.15, -0.26],
+      ['03 價目邊界', '零件參考示意價', '不含車價・工資・驗車', '#5cd8ee', 2.60, -2.15, -0.26],
     ];
     const pillars = statDefs.map(([k, big, sub, acc, x, z, ry]) => {
       const tex = canvasTex(720, 320, (g, w, h) => {
@@ -173,7 +173,7 @@ export const craft = {
         g.restore();
       }, { srgb: true });
       const card = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.72, 0.76),
+        new THREE.PlaneGeometry(1.68, 0.72),
         new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
       );
       card.position.set(x, 3.42, z);
@@ -216,8 +216,9 @@ export const craft = {
         pillars.forEach((pl, i) => {
           const pk = s.k(1, 0.25 + i * 0.35, 1.45 + i * 0.35, E.out3);
           if (pk > 0.02) {
+            const baseY = i === 1 ? 2.54 : 2.40;
             pl.scale.setScalar(1);
-            pl.position.y = 2.86 + pk * 0.56 + Math.sin(s.t * 1.2 + i) * 0.03;
+            pl.position.y = baseY + pk * 0.54 + Math.sin(s.t * 1.2 + i) * 0.025;
             pl.material.opacity = pk;
           } else {
             pl.scale.setScalar(0.0001);
@@ -230,8 +231,8 @@ export const craft = {
         vespa.flutterFlag(s.t, 0.9);
         hud.setActive('chameleon', s.t);
         camRig.group.position.x = 0.92 - k * 0.1;
-        callCard.group.position.y = 1.84 + Math.sin(s.t * 1.1) * 0.025;
-        specCard.group.position.y = 1.78 + Math.cos(s.t * 1.1) * 0.025;
+        callCard.group.position.y = 1.66 + Math.sin(s.t * 1.1) * 0.025;
+        specCard.group.position.y = 1.60 + Math.cos(s.t * 1.1) * 0.025;
         bridgeGlow.U.uI.value = 0.16 + 0.22 * k;
         mist.update(s.t);
         sunL.update(s.t);
