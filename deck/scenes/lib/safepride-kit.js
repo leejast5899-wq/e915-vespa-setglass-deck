@@ -556,13 +556,13 @@ export function makeSafePrideOverviewPanel(_W, { w = 1.56, h = 0.98 } = {}) {
 
     c.fillStyle = '#ffffff';
     c.font = font(900, 44, 'sans');
-    c.fillText('文化大學同志友善安全地圖', 42, 118);
+    c.fillText('友善地圖 × 出櫃模擬對話', 42, 118);
 
     // 2x2 stat pills
     const pills = [
-      ['7 個', '友善亮燈據點', '#3df28e', 42, 174],
-      ['3 個', '暗處提醒・模糊保護', '#ff9642', 402, 174],
-      ['5D', '旁觀者安全介入卡', '#5cd8ee', 42, 294],
+      ['15 處', '友善與提醒據點（7 深談）', '#3df28e', 42, 174],
+      ['5 位', '台灣家庭出櫃模擬對話', '#ff9642', 402, 174],
+      ['5D', '旁觀者介入與父母專線', '#5cd8ee', 42, 294],
       ['5 秒', '假來電・氣象局偽裝', '#c28bff', 402, 294],
     ];
     for (const [big, sub, col, px, py] of pills) {

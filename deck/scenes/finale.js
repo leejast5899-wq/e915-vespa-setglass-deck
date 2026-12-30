@@ -32,9 +32,9 @@ export const finale = {
     const X = 150;
     const kick = T('結尾總覽　·　七段故事，兩款酷兒作品', { x: X + 86, y: 242, size: 20, weight: 400, color: AMBER, tracking: 0.45 });
     const kickRule = ov.add(new ctx.Panel({ x: X, y: 242, w: 64, h: 1, color: AMBER, order: 5 }));
-    const title = T('驕傲上路', { x: X - 6, y: 356, size: 122, weight: 900, font: 'serif', color: PAPERC, tracking: 0.06 });
-    const sub = T('線上改彩虹偉士牌 × 文化大學同志友善安全地圖', { x: X, y: 468, size: 26, weight: 600, font: 'serif', color: VIOLET, tracking: 0.04 });
-    const credit = T('115-1 傳播研究專題（E915｜李明愷老師）', { x: X, y: 530, size: 18, weight: 400, color: DIM, tracking: 0.16 });
+    const title = T('驕傲同行', { x: X - 6, y: 356, size: 122, weight: 900, font: 'serif', color: PAPERC, tracking: 0.06 });
+    const sub = T('Vespa 3D × 15 據點友善地圖 × 出櫃模擬對話', { x: X, y: 468, size: 26, weight: 600, font: 'serif', color: VIOLET, tracking: 0.04 });
+    const credit = T('115-1 傳播研究專題（E915｜李珉愷老師）', { x: X, y: 530, size: 18, weight: 400, color: DIM, tracking: 0.16 });
 
     // Seven story chapters mapped dynamically in one balanced column on the right
     const archiveItems = SCRIPT.filter((q) => q.slide);
