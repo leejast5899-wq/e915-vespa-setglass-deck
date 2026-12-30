@@ -46,6 +46,20 @@
       "every": [10, 18],
       "gain": [0.28, 0.48]
     },
+    "pridemap": {
+      "amb": "amb-room",
+      "ambGain": 1.0,
+      "pool": ["sfx-ping"],
+      "every": [11, 19],
+      "gain": [0.28, 0.46]
+    },
+    "prideshield": {
+      "amb": "amb-room",
+      "ambGain": 1.0,
+      "pool": ["sfx-lock", "sfx-ping"],
+      "every": [11, 19],
+      "gain": [0.28, 0.46]
+    },
     "setprevis": {
       "amb": "amb-room",
       "ambGain": 1.0,
@@ -69,6 +83,8 @@
     "vespastage:1": "sfx-rev",
     "setcall:1": "sfx-clap",
     "setgear:1": "sfx-ping",
+    "pridemap:1": "sfx-ping",
+    "prideshield:1": "sfx-lock",
     "setprevis:1": "sfx-shutter",
     "craft:1": "sfx-ping"
   }

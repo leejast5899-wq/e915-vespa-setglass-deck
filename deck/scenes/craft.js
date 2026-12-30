@@ -7,8 +7,9 @@ import { rig } from './lib/kit.js';
 import { sprite, canvasTex, rrect, font } from './lib/paper-kit.js';
 import { cinemaWorld, dampSlateFloor, createLocalEnvProbe, createPlanarReflector, attachPlanarReflection, createVolumetricMist, createVolumetricShaft } from './lib/pbr-studio.js';
 import {
-  PAL, kraftPlinth, paperVespa, vespaConfiguratorHUD, paperCinemaRig, setGlassPanel,
+  PAL, kraftPlinth, paperVespa, vespaConfiguratorHUD, setGlassPanel,
 } from './lib/vespa-setglass-kit.js';
+import { miniPrideMapPedestal, makeSafePrideOverviewPanel } from './lib/safepride-kit.js';
 import { playCueFoley } from './lib/live-demo.js';
 
 const S = byId('craft');
@@ -132,21 +133,21 @@ export const craft = {
     vespa.group.rotation.y = 0.48;
     scene.add(vespa.group);
 
-    const hud = vespaConfiguratorHUD({ orbPos: [-1.74, 2.34, -0.58], orbSpread: 0.24, callouts: false });
+    const hud = vespaConfiguratorHUD({ orbPos: [-1.62, 2.48, -0.55], orbSpread: 0.24, callouts: false });
     hud.pillG.rotation.y = 0.16;
-    hud.pillG.scale.setScalar(0.60);
+    hud.pillG.scale.setScalar(0.56);
     scene.add(hud.group);
 
-    const camRig = paperCinemaRig(W, { scale: 1.1, showAudioTray: true });
-    camRig.group.position.set(0.92, plinth.topY, 0.22);
-    camRig.group.rotation.y = -0.5;
-    scene.add(camRig.group);
+    const prideMini = miniPrideMapPedestal(W, { scale: 1.06 });
+    prideMini.group.position.set(0.96, plinth.topY, 0.20);
+    prideMini.group.rotation.y = -0.32;
+    scene.add(prideMini.group);
 
-    const previsCard = setGlassPanel(W, { kind: 'previs', w: 1.54, h: 0.96 });
-    previsCard.group.position.set(1.78, 1.72, -0.58);
+    const previsCard = makeSafePrideOverviewPanel(W, { w: 1.54, h: 0.96 });
+    previsCard.group.position.set(1.78, 1.76, -0.58);
     previsCard.group.rotation.y = -0.18;
     const specCard = setGlassPanel(W, { kind: 'spec', w: 1.54, h: 0.96 });
-    specCard.group.position.set(-1.74, 1.72, -0.58);
+    specCard.group.position.set(-1.62, 1.76, -0.55);
     specCard.group.rotation.y = 0.18;
     scene.add(previsCard.group, specCard.group);
 
@@ -155,9 +156,9 @@ export const craft = {
 
     // 3 Holographic Data & Honest-Limitation Pillars rising behind the dual turntable at dawn
     const statDefs = [
-      ['01 順暢輕量', '全程順跑不卡頓', '3D 模型瘦身 85% 秒開', '#3df28e', -2.60, -2.15, 0.26],
-      ['02 目前限制', '暫存於個人裝置', '尚缺大量同學試用問卷', '#ffb868', 0.02, -3.25, 0.0],
-      ['03 價格說明', '零件參考示意價', '不含車價・工資・驗車', '#5cd8ee', 2.60, -2.15, -0.26],
+      ['01 順暢輕量', '雙作品網頁秒開', '3D 瘦身 85%・免裝 App', '#3df28e', -2.60, -2.15, 0.26],
+      ['02 目前限制', '暫存個人裝置', '缺大樣本問卷・雲端二期', '#ffb868', 0.02, -3.25, 0.0],
+      ['03 價格邊界', '零件參考示意價', '不含車價・工資・驗車', '#5cd8ee', 2.60, -2.15, -0.26],
     ];
     const pillars = statDefs.map(([k, big, sub, acc, x, z, ry]) => {
       const tex = canvasTex(720, 320, (g, w, h) => {
@@ -189,7 +190,7 @@ export const craft = {
     scene.add(sunL.mesh, sunR.mesh);
 
     const cut = rig(cam, [
-      { p: [-3.15, 1.42, 5.15], t: [0.05, 1.38, -0.15], fov: 29 },
+      { p: [-2.65, 1.48, 5.75], t: [-0.18, 1.42, -0.15], fov: 30 },
       { p: [0.0, 1.58, 6.45], t: [0, 1.44, -0.35], fov: 37, ease: 2.8 },
       { p: [0.0, 2.85, 7.65], t: [0, 1.45, -2.0], fov: 40, ease: 3.4 },
     ], {
@@ -211,12 +212,12 @@ export const craft = {
     return {
       update(s) {
         cut(s);
-        if (!probeBaked && s.t > 0.25) { probeBaked = true; probe.requestBake([vespa.group, camRig.group]); }
+        if (!probeBaked && s.t > 0.25) { probeBaked = true; probe.requestBake([vespa.group, prideMini.group]); }
         probe.step();
         pillars.forEach((pl, i) => {
           const pk = s.k(1, 0.25 + i * 0.35, 1.45 + i * 0.35, E.out3);
           if (pk > 0.02) {
-            const baseY = i === 1 ? 2.54 : 2.40;
+            const baseY = i === 1 ? 2.66 : 2.74;
             pl.scale.setScalar(1);
             pl.position.y = baseY + pk * 0.54 + Math.sin(s.t * 1.2 + i) * 0.025;
             pl.material.opacity = pk;
@@ -230,9 +231,10 @@ export const craft = {
         vespa.group.position.x = -0.92 + k * 0.1;
         vespa.flutterFlag(s.t, 0.9);
         hud.setActive('chameleon', s.t);
-        camRig.group.position.x = 0.92 - k * 0.1;
-        previsCard.group.position.y = 1.72 + Math.sin(s.t * 1.1) * 0.025;
-        specCard.group.position.y = 1.72 + Math.cos(s.t * 1.1) * 0.025;
+        prideMini.group.position.x = 0.96 - k * 0.1;
+        prideMini.update(s.t);
+        previsCard.group.position.y = 1.76 + Math.sin(s.t * 1.1) * 0.025;
+        specCard.group.position.y = 1.80 + Math.cos(s.t * 1.1) * 0.025;
         bridgeGlow.U.uI.value = 0.16 + 0.22 * k;
         mist.update(s.t);
         sunL.update(s.t);

@@ -24,10 +24,16 @@ export const FACTS = {
     source: 'Vespa 參考零件價',
     verified: true,
   },
-  'S-03': {
-    claim: '204 教室 3D 打光與機位預演（整合於 SetGlass 第五分頁）：實景測繪 7.64×7.725×2.775m，WebGL2＋Web Worker 光能傳遞，支援 8 盞燈具、假色曝光、單點測光與鏡位卡 JPG 下載。',
-    short: '204 教室實景丈量',
-    source: '204 教室實景丈量',
+  'M-01': {
+    claim: 'SafePride 驕傲同行收錄文化大學周邊與台北 10 處實測種子據點（7 友善：大孝館 205 諮商中心、大恩館、光華路 26 巷、7-11 文大、麥當勞陽明山、山仔后派出所、同志諮詢熱線古亭總會；3 提醒：華岡側巷、光華下坡死角、格致路候車處）。警告點自動模糊 30–50m，滿 3 票核實、30 天過期、60 秒冷卻防洗版。',
+    short: 'SafePride 實機據點',
+    source: 'SafePride 實機據點',
+    verified: true,
+  },
+  'M-02': {
+    claim: 'SafePride 內建 4 大校園/通勤/打工情境、國際通用 5D 旁觀者介入法（Distract/Delegate/Document/Delay/Direct）、5 秒假來電脫身、連按兩下 Esc 跳轉中央氣象署（cwa.gov.tw）偽裝頁，以及台灣真實求助專線（110、113、1925、02-2392-1969、07-281-1265、1980）。',
+    short: 'SafePride 應變與熱線',
+    source: 'SafePride 應變與熱線',
     verified: true,
   },
   'P-01': {

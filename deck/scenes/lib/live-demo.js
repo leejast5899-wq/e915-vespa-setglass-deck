@@ -5,7 +5,23 @@
 //  - Procedural Web Audio Studio Foley (Vespa engine rev, clapperboard clap, CNC click, paint mist, glass check, LUT switch)
 //  - Offline ISO/IEC 18004 QR Code SVG Generator for Finale live play cards
 
-export const LIVE_SCENES = new Set(['vespashape', 'vespacustom', 'vespastage', 'setprevis']);
+import { SAFEPRIDE_SPOTS, SAFEPRIDE_5D, SAFEPRIDE_SCENARIOS } from './safepride-kit.js';
+
+export const LIVE_SCENES = new Set(['vespashape', 'vespacustom', 'vespastage', 'pridemap', 'prideshield']);
+
+export const SAFEPRIDE_CAM_PRESETS = [
+  { id: 'hero', label: '全區', yaw: 0, pitch: 0, zoom: 1.0 },
+  { id: 'main', label: '主街', yaw: -0.45, pitch: -0.06, zoom: 0.84 },
+  { id: 'alley', label: '暗巷', yaw: 0.58, pitch: -0.04, zoom: 0.86 },
+  { id: 'top', label: '俯視', yaw: 0.04, pitch: 0.42, zoom: 0.96 },
+];
+
+export const SHIELD_CAM_PRESETS = [
+  { id: 'hero', label: '正面', yaw: 0, pitch: 0, zoom: 1.0 },
+  { id: 'phone', label: '手機', yaw: -0.28, pitch: -0.02, zoom: 0.78 },
+  { id: 'cards', label: '5D牌', yaw: 0.16, pitch: 0.08, zoom: 1.06 },
+  { id: 'side', label: '側面', yaw: 0.62, pitch: 0.02, zoom: 0.98 },
+];
 
 export const PREVIS_FOCALS = [18, 35, 50, 85];
 const PREVIS_FOCAL_LABELS = { 18: '廣角', 35: '中景', 50: '近景', 85: '特寫' };
@@ -161,6 +177,24 @@ export const LIVE = {
     focal: 35,
     preset: 'threepoint',
     falseColor: false,
+    dirty: true,
+  },
+  pridemap: {
+    manual: false,
+    filter: 'all',
+    selectedId: 'seed-pccu-daen',
+    showRoute: true,
+    anonDrops: [],
+    petitions: 14,
+    coins: 120,
+    gems: 3,
+    dirty: true,
+  },
+  prideshield: {
+    manual: false,
+    active5d: 'distract',
+    scenario: 'street',
+    phoneMode: 'scenario',
     dirty: true,
   },
 };
@@ -629,6 +663,19 @@ const CSS = `
 .ld-card{position:relative;overflow:hidden;border-radius:calc(22*var(--u));padding:calc(14*var(--u)) calc(15*var(--u)) calc(13*var(--u));backdrop-filter:blur(24px) saturate(175%);-webkit-backdrop-filter:blur(24px) saturate(175%);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(0,0,0,.52);transition:background .3s,border-color .3s}
 .ld-wrap.theme-vespa .ld-card{background:linear-gradient(162deg,rgba(20,16,34,.88),rgba(10,10,18,.92));border:1px solid rgba(182,132,255,.38);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(0,0,0,.58),inset 0 1px 0 rgba(255,214,160,.18)}
 .ld-wrap.theme-setglass .ld-card{background:linear-gradient(158deg,rgba(28,44,66,.80),rgba(13,22,36,.88));border:1px solid rgba(206,236,255,.38);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(4,12,24,.54),inset 0 1px 0 rgba(255,255,255,.36)}
+.ld-wrap.theme-safepride .ld-card{background:linear-gradient(162deg,rgba(18,22,46,.90),rgba(10,12,26,.94));border:1px solid rgba(92,216,238,.42);box-shadow:0 calc(20*var(--u)) calc(52*var(--u)) rgba(4,10,28,.62),inset 0 1px 0 rgba(194,139,255,.28)}
+.theme-safepride .ld-app-titles span{color:#5ef6a2}
+.theme-safepride .ld-tab.on{background:linear-gradient(135deg,rgba(61,242,142,.34),rgba(92,216,238,.28));color:#fff;box-shadow:0 2px 10px rgba(61,242,142,.24)}
+.theme-safepride .ld-lbl strong{color:#8ceeff}
+.theme-safepride .ld-btn.on{background:linear-gradient(135deg,rgba(61,242,142,.28),rgba(92,216,238,.24));border-color:#72ffae;color:#fff;box-shadow:0 0 calc(14*var(--u)) rgba(61,242,142,.24)}
+.theme-safepride .ld-btn.cta{background:linear-gradient(135deg,#20a86b,#1e84b8);border-color:rgba(130,248,196,.65);color:#fff}
+.theme-safepride .ld-btn.cta:hover{filter:brightness(1.12)}
+.theme-safepride .ld-row.on{background:rgba(61,242,142,.20);border-color:#72ffae;box-shadow:0 0 12px rgba(61,242,142,.22)}
+.ld-sp-quote{margin-top:calc(7*var(--u));padding:calc(8*var(--u)) calc(10*var(--u));border-radius:calc(10*var(--u));background:rgba(255,255,255,.07);border-left:3px solid #3df28e;font-size:max(11px,calc(12*var(--u)));color:#f4f8ff;line-height:1.35}
+.ld-sp-quote small{display:block;color:rgba(210,224,248,.78);margin-top:3px;font-size:max(10px,calc(10.8*var(--u)))}
+.ld-sp-list{display:flex;flex-direction:column;gap:calc(4.5*var(--u));max-height:calc(176*var(--u));overflow-y:auto;padding-right:2px}
+.ld-sp-chip-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(5*var(--u));margin-bottom:calc(6*var(--u))}
+.ld-sp-coins{font:700 max(10px,calc(11*var(--u)))/1 "JetBrainsMono",monospace;color:#ffe28a;white-space:nowrap}
 .ld-card.flash{box-shadow:0 0 0 2px #5ef6a2,0 calc(20*var(--u)) calc(52*var(--u)) rgba(61,242,142,.38)!important}
 .ld-pride-bar{height:3px;margin:calc(-14*var(--u)) calc(-15*var(--u)) calc(11*var(--u));background:linear-gradient(90deg,#e4394b,#f5862e,#f4d03f,#32b868,#2c82ff,#8d52ff)}
 .ld-head{display:flex;align-items:center;justify-content:space-between;gap:calc(8*var(--u));margin-bottom:calc(10*var(--u))}
@@ -772,6 +819,7 @@ body.touch .ld-card{max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:t
 body.touch .ld-pride-bar{margin:-12px -12px 10px}
 body.touch .ld-wrap.theme-vespa .ld-card{background:linear-gradient(160deg,rgba(20,16,32,.94),rgba(11,11,18,.96))}
 body.touch .ld-wrap.theme-setglass .ld-card{background:linear-gradient(155deg,rgba(24,36,54,.94),rgba(14,22,36,.96))}
+body.touch .ld-wrap.theme-safepride .ld-card{background:linear-gradient(160deg,rgba(18,22,46,.95),rgba(10,12,26,.97))}
 body.touch .ld-head{gap:6px;margin-bottom:8px}
 body.touch .ld-iconbtn{min-height:32px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;font-size:11px}
 body.touch .ld-tab{min-height:32px;display:grid;place-items:center;font-size:11.5px;padding:4px}
@@ -881,11 +929,12 @@ function mountLiveUI(deck) {
 
   const apps = (window.__DECK && window.__DECK.apps) || {};
   const VESPA_URL = apps.vespa || 'https://leejast5899-wq.github.io/e915-vespa-setglass-deck/vespa/';
+  const SAFEPRIDE_URL = apps.safepride || 'https://leejast5899-wq.github.io/coming-out-app/';
   const SETGLASS_URL = apps.setglass || 'https://leejast5899-wq.github.io/e915-vespa-setglass-deck/setglass/';
-  const PREVIS_URL = `${SETGLASS_URL}?tab=previs`;
   const localAppSrc = (which) => {
     const isFile = typeof location !== 'undefined' && location.protocol === 'file:';
-    if (which === 'previs') return isFile ? PREVIS_URL : './setglass/?tab=previs';
+    if (which === 'safepride') return SAFEPRIDE_URL;
+    if (which === 'previs') return isFile ? `${SETGLASS_URL}?tab=previs` : './setglass/?tab=previs';
     if (isFile) return which === 'vespa' ? VESPA_URL : SETGLASS_URL;
     return which === 'vespa' ? './vespa/' : './setglass/';
   };
@@ -897,18 +946,18 @@ function mountLiveUI(deck) {
       <div class="ld-qr-meta"><em>APP 01 · 掃碼試玩</em><b>Vespa Pride 3D</b><small>點 QR 放大全螢幕</small><button class="ld-qr-play" type="button" data-open-app="vespa">${SF.play} 簡報內直接試玩</button></div>
     </div>
     <div class="ld-qr-card" data-open-qr="1" title="點擊放大全螢幕 QR 供台下掃描">
-      <div class="ld-qr-box">${qrSvg(PREVIS_URL)}</div>
-      <div class="ld-qr-meta"><em>APP 02 · 掃碼試玩</em><b>204 教室 3D 打光預演</b><small>點 QR 放大全螢幕</small><div class="ld-qr-btns"><button class="ld-qr-play" type="button" data-open-app="previs">${SF.play} 開啟 3D 預演</button><button class="ld-qr-play sec" type="button" data-open-app="setglass">SetGlass</button></div></div>
+      <div class="ld-qr-box">${qrSvg(SAFEPRIDE_URL)}</div>
+      <div class="ld-qr-meta"><em>APP 02 · 掃碼試玩</em><b>SafePride 同志友善安全地圖</b><small>點 QR 放大全螢幕</small><div class="ld-qr-btns"><button class="ld-qr-play" type="button" data-open-app="safepride">${SF.play} 打開 SafePride 實機</button></div></div>
     </div>`;
   for (const ev of ['pointerdown', 'pointerup', 'click']) qrDock.addEventListener(ev, stop);
   qrDock.addEventListener('click', (e) => {
     const playBtn = e.target.closest('[data-open-app]');
     if (playBtn) {
       e.stopPropagation();
-      openAppModal(ui, deck, playBtn.dataset.openApp, localAppSrc, VESPA_URL, SETGLASS_URL);
+      openAppModal(ui, deck, playBtn.dataset.openApp, localAppSrc, VESPA_URL, SAFEPRIDE_URL);
       return;
     }
-    openQrModal(ui, VESPA_URL, PREVIS_URL);
+    openQrModal(ui, VESPA_URL, SAFEPRIDE_URL);
   });
   ui.append(qrDock);
 
@@ -918,6 +967,7 @@ function mountLiveUI(deck) {
   let lastPhone = false;
   let vespaTab = 'model';
   let setTab = 'shots';
+  let prideTab = 'map';
   let activeCam = 'hero';
   let toastTimer = null;
 
@@ -1026,11 +1076,13 @@ function mountLiveUI(deck) {
 
   function renderPanel() {
     const isVespa = curScene.startsWith('vespa');
-    wrap.className = `ld-wrap ${isVespa ? 'theme-vespa' : 'theme-setglass'}${collapsed ? ' collapsed' : ''}${(!LIVE_SCENES.has(curScene) || lastPhone) ? ' off' : ''}`;
+    const isPride = curScene.startsWith('pride');
+    const themeCls = isVespa ? 'theme-vespa' : isPride ? 'theme-safepride' : 'theme-setglass';
+    wrap.className = `ld-wrap ${themeCls}${collapsed ? ' collapsed' : ''}${(!LIVE_SCENES.has(curScene) || lastPhone) ? ' off' : ''}`;
     if (!LIVE_SCENES.has(curScene) || lastPhone) return;
 
     if (collapsed) {
-      const lbl = isVespa ? '展開 Vespa 控制台' : (curScene === 'setprevis' ? '展開預演控制台' : '展開 SetGlass 控制台');
+      const lbl = isVespa ? '展開 Vespa 控制台' : isPride ? '展開 SafePride 控制台' : '展開 SetGlass 控制台';
       wrap.innerHTML = `<button class="ld-pill-fab" data-act="toggle" title="展開控制台 (C)">${SF.expandPanel} ${lbl} <kbd>C</kbd></button>`;
       return;
     }
@@ -1149,6 +1201,139 @@ function mountLiveUI(deck) {
         <div class="ld-actions">
           <button class="ld-btn cta" data-act="rev">${SF.flame} 催油門試聽</button>
           <button class="ld-btn" data-act="random">${SF.dice} 隨機幫我配</button>
+        </div>`;
+    } else if (curScene === 'pridemap') {
+      const pm = LIVE.pridemap;
+      const list = SAFEPRIDE_SPOTS.filter((s) => pm.filter === 'all' || s.type === pm.filter);
+      const sel = SAFEPRIDE_SPOTS.find((s) => s.id === pm.selectedId) || SAFEPRIDE_SPOTS[0];
+      headHtml = `
+        <div class="ld-pride-bar"></div>
+        <div class="ld-head">
+          <div class="ld-app-id">
+            <span class="ld-dot"></span>
+            <div class="ld-app-titles">
+              <b>SafePride 安全地圖</b>
+              <span>⭐ ${pm.coins}　💎 ${pm.gems}　·　文大華岡</span>
+            </div>
+          </div>
+          <div class="ld-hbtns">
+            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="safepride" title="開啟 SafePride 線上實機">${SF.expand} 實機</button>
+            <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">${SF.reset}</button>
+            <button class="ld-iconbtn" data-act="toggle" title="收合面板 (C)" aria-label="收合面板">${SF.collapse}</button>
+          </div>
+        </div>`;
+
+      tabsHtml = `
+        <div class="ld-tabs">
+          <button class="ld-tab${prideTab === 'map' ? ' on' : ''}" data-act="prtab" data-val="map">01 安全地圖</button>
+          <button class="ld-tab${prideTab === 'report' ? ' on' : ''}" data-act="prtab" data-val="report">02 匿名回報</button>
+          <button class="ld-tab${prideTab === 'stats' ? ' on' : ''}" data-act="prtab" data-val="stats">03 改善數據</button>
+        </div>`;
+
+      if (prideTab === 'map') {
+        bodyHtml = `
+          <div class="ld-sec">
+            <div class="ld-sp-chip-row">
+              <button class="ld-btn${pm.filter === 'all' ? ' on' : ''}" data-act="pfilter" data-val="all">全部 10</button>
+              <button class="ld-btn${pm.filter === 'friendly' ? ' on' : ''}" data-act="pfilter" data-val="friendly">友善 7</button>
+              <button class="ld-btn${pm.filter === 'warning' ? ' on' : ''}" data-act="pfilter" data-val="warning">提醒 3</button>
+            </div>
+            <div class="ld-sp-list">
+              ${list.map((sp) => `
+                <button class="ld-row${sp.id === sel.id ? ' on' : ''}" data-act="pspot" data-val="${sp.id}">
+                  <span class="l">
+                    <i class="ld-cchip" style="background:${sp.color}"></i>
+                    <span class="meta"><span class="t">${sp.short}</span><span class="sub">${sp.zone}</span></span>
+                  </span>
+                  <span class="ld-pill ${sp.type === 'friendly' ? 'DONE' : 'NEXT'}">+${sp.confirmations}</span>
+                </button>`).join('')}
+            </div>
+          </div>
+          <div class="ld-sec">
+            <button class="ld-btn cta" style="width:100%" data-act="proute">${pm.showRoute ? '🛡️ 隱藏綠色安全路線' : '🛡️ 規劃安全路線'}</button>
+          </div>`;
+      } else if (prideTab === 'report') {
+        bodyHtml = `
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>匿名回報演練</span><strong>已投 ${pm.anonDrops.length} / 6</strong></div>
+            <button class="ld-btn cta" style="width:100%;margin-bottom:6px" data-act="pdrop">📍 模擬匿名回報（模糊 30–50m）</button>
+            <button class="ld-btn" style="width:100%" data-act="pclear">清空模擬標記</button>
+            <div class="ld-sp-quote">
+              自動模糊 30–50 公尺保護通報者
+              <small>滿 3 人核實才轉正式提醒 · 60 秒冷卻防洗版 · 30 天自動到期</small>
+            </div>
+          </div>`;
+      } else {
+        bodyHtml = `
+          <div class="ld-sec">
+            <div class="ld-lbl"><span>文大暗巷照明改善連署</span><strong>${pm.petitions} 票</strong></div>
+            <button class="ld-btn cta" style="width:100%;margin-bottom:6px" data-act="ppetition">🔥 支持文大暗巷連署 (+15⭐)</button>
+            <div class="ld-spec-mini">
+              <div class="ld-spec-line"><span>友善亮燈據點</span><b>7 處</b></div>
+              <div class="ld-spec-line"><span>待核實／已確認提醒</span><b>1 / 2 處</b></div>
+              <div class="ld-spec-line"><span>目前累積守護金幣</span><b>⭐ ${pm.coins} · 💎 ${pm.gems}</b></div>
+              <div class="ld-note">※ 本機暫存示範，跨裝置雲端同步預計二期接 Supabase</div>
+            </div>
+          </div>`;
+      }
+
+      camBarHtml = `
+        <div class="ld-cam-bar">
+          <span>視角</span>
+          ${SAFEPRIDE_CAM_PRESETS.map((p) => `<button class="ld-cam-btn${activeCam === p.id ? ' on' : ''}" data-act="cam" data-val="${p.id}">${p.label}</button>`).join('')}
+        </div>`;
+      actionsHtml = `
+        <div class="ld-actions">
+          <button class="ld-btn" data-act="openApp" data-val="safepride">${SF.expand} 打開 SafePride 實機</button>
+          <button class="ld-btn" data-act="proute">${pm.showRoute ? '路線：開' : '路線：關'}</button>
+        </div>`;
+    } else if (curScene === 'prideshield') {
+      const ps = LIVE.prideshield;
+      const act5 = SAFEPRIDE_5D.find((x) => x.id === ps.active5d) || SAFEPRIDE_5D[0];
+      headHtml = `
+        <div class="ld-pride-bar"></div>
+        <div class="ld-head">
+          <div class="ld-app-id">
+            <span class="ld-dot"></span>
+            <div class="ld-app-titles">
+              <b>5D 守護與脫身</b>
+              <span>實境應變 · 假來電 · 氣象局偽裝</span>
+            </div>
+          </div>
+          <div class="ld-hbtns">
+            <button class="ld-iconbtn app-launch" data-act="openApp" data-val="safepride" title="開啟 SafePride 線上實機">${SF.expand} 實機</button>
+            <button class="ld-iconbtn" data-act="resetCam" title="重置 3D 視角">${SF.reset}</button>
+            <button class="ld-iconbtn" data-act="toggle" title="收合面板 (C)" aria-label="收合面板">${SF.collapse}</button>
+          </div>
+        </div>`;
+
+      bodyHtml = `
+        <div class="ld-sec">
+          <div class="ld-lbl"><span>4 大校園／通勤情境</span><strong>3D 手機同步</strong></div>
+          <div class="ld-grid">${SAFEPRIDE_SCENARIOS.map((sc) => `
+            <button class="ld-btn${ps.scenario === sc.id && ps.phoneMode === 'scenario' ? ' on' : ''}" style="font-size:max(10.8px,calc(11.6*var(--u)));padding:6px" data-act="pscenario" data-val="${sc.id}">${sc.label.split('／')[0]}</button>`).join('')}
+          </div>
+        </div>
+        <div class="ld-sec">
+          <div class="ld-lbl"><span>5D 旁觀者介入卡</span><strong>${act5.en}</strong></div>
+          <div class="ld-grid" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:4px">
+            ${SAFEPRIDE_5D.map((st) => `<button class="ld-btn${ps.active5d === st.id ? ' on' : ''}" style="padding:6px 2px;font-size:max(10px,calc(11*var(--u)))" data-act="p5d" data-val="${st.id}">${st.zh.slice(0, 2)}</button>`).join('')}
+          </div>
+          <div class="ld-sp-quote">
+            ${act5.bubble}
+            <small>${act5.tip}</small>
+          </div>
+        </div>`;
+
+      camBarHtml = `
+        <div class="ld-cam-bar">
+          <span>視角</span>
+          ${SHIELD_CAM_PRESETS.map((p) => `<button class="ld-cam-btn${activeCam === p.id ? ' on' : ''}" data-act="cam" data-val="${p.id}">${p.label}</button>`).join('')}
+        </div>`;
+      actionsHtml = `
+        <div class="ld-actions">
+          <button class="ld-btn cta" data-act="pfakecall">📞 模擬 5 秒假來電</button>
+          <button class="ld-btn" data-act="pdisguise">👁️ 一鍵偽裝氣象局</button>
         </div>`;
     } else if (curScene === 'setprevis') {
       const pv = LIVE.setprevis;
@@ -1318,11 +1503,12 @@ function mountLiveUI(deck) {
     const act = btn.dataset.act, val = btn.dataset.val;
     if (act === 'toggle') { collapsed = !collapsed; playFoley('mech'); renderPanel(); return; }
     if (act === 'resetCam') { activeCam = 'hero'; ORBIT.reset(); playFoley('mech'); renderPanel(); showToast('視角已重置'); return; }
-    if (act === 'openApp') { openAppModal(ui, deck, val, localAppSrc, VESPA_URL, SETGLASS_URL); return; }
+    if (act === 'openApp') { openAppModal(ui, deck, val, localAppSrc, VESPA_URL, SAFEPRIDE_URL); return; }
     if (act === 'vtab') { vespaTab = val; playFoley('mech'); renderPanel(); return; }
     if (act === 'stab') { setTab = val; playFoley('mech'); renderPanel(); return; }
+    if (act === 'prtab') { prideTab = val; playFoley('mech'); renderPanel(); return; }
     if (act === 'cam') {
-      const list = curScene.startsWith('vespa') ? VESPA_CAM_PRESETS : SETGLASS_CAM_PRESETS;
+      const list = curScene.startsWith('vespa') ? VESPA_CAM_PRESETS : curScene === 'pridemap' ? SAFEPRIDE_CAM_PRESETS : curScene === 'prideshield' ? SHIELD_CAM_PRESETS : SETGLASS_CAM_PRESETS;
       const preset = list.find((p) => p.id === val) || list[0];
       activeCam = preset.id;
       ORBIT.tyaw = preset.yaw;
@@ -1448,6 +1634,98 @@ function mountLiveUI(deck) {
         showToast(LIVE.setprevis.falseColor ? '假色曝光已開啟' : '假色曝光已關閉');
         return;
       }
+      if (act === 'pfilter') {
+        LIVE.pridemap.manual = true;
+        LIVE.pridemap.filter = val;
+        const first = SAFEPRIDE_SPOTS.find((x) => val === 'all' || x.type === val);
+        if (first) LIVE.pridemap.selectedId = first.id;
+        LIVE.pridemap.dirty = true;
+        playFoley('mech');
+        renderPanel();
+        return;
+      }
+      if (act === 'pspot') {
+        LIVE.pridemap.manual = true;
+        LIVE.pridemap.selectedId = val;
+        LIVE.pridemap.dirty = true;
+        playFoley('check');
+        renderPanel();
+        return;
+      }
+      if (act === 'proute') {
+        LIVE.pridemap.manual = true;
+        LIVE.pridemap.showRoute = !LIVE.pridemap.showRoute;
+        playFoley('lut');
+        renderPanel();
+        showToast(LIVE.pridemap.showRoute ? '已顯示綠色安全路線' : '已隱藏安全路線');
+        return;
+      }
+      if (act === 'pdrop') {
+        LIVE.pridemap.manual = true;
+        const drops = LIVE.pridemap.anonDrops;
+        if (drops.length >= 6) drops.shift();
+        const ang = Math.random() * Math.PI * 2;
+        const rx = -0.8 + Math.random() * 1.8;
+        const rz = -0.7 + Math.random() * 1.4;
+        drops.push({ x: rx + Math.cos(ang) * 0.14, z: rz + Math.sin(ang) * 0.14 });
+        LIVE.pridemap.coins += 10;
+        playFoley('paint');
+        renderPanel();
+        showToast('已匿名投放標記（自動偏移 30–50m）+10⭐');
+        return;
+      }
+      if (act === 'pclear') {
+        LIVE.pridemap.manual = true;
+        LIVE.pridemap.anonDrops = [];
+        playFoley('mech');
+        renderPanel();
+        showToast('已清空模擬標記');
+        return;
+      }
+      if (act === 'ppetition') {
+        LIVE.pridemap.manual = true;
+        LIVE.pridemap.petitions += 1;
+        LIVE.pridemap.coins += 15;
+        LIVE.pridemap.dirty = true;
+        playFoley('check');
+        renderPanel();
+        showToast('感謝連署文大暗巷改善！+15⭐');
+        return;
+      }
+      if (act === 'pscenario') {
+        LIVE.prideshield.manual = true;
+        LIVE.prideshield.scenario = val;
+        LIVE.prideshield.phoneMode = 'scenario';
+        LIVE.prideshield.dirty = true;
+        playFoley('mech');
+        renderPanel();
+        return;
+      }
+      if (act === 'p5d') {
+        LIVE.prideshield.manual = true;
+        LIVE.prideshield.active5d = val;
+        playFoley('check');
+        renderPanel();
+        return;
+      }
+      if (act === 'pfakecall') {
+        LIVE.prideshield.manual = true;
+        LIVE.prideshield.phoneMode = 'fakecall';
+        LIVE.prideshield.dirty = true;
+        playFoley('check');
+        renderPanel();
+        showToast('室友小安 5 秒假來電啟動！');
+        return;
+      }
+      if (act === 'pdisguise') {
+        LIVE.prideshield.manual = true;
+        LIVE.prideshield.phoneMode = 'disguise';
+        LIVE.prideshield.dirty = true;
+        playFoley('lut');
+        renderPanel();
+        showToast('已偽裝為中央氣象署畫面');
+        return;
+      }
     }
     renderPanel();
   });
@@ -1465,6 +1743,7 @@ function mountLiveUI(deck) {
       if (curScene === 'vespashape') { vespaTab = 'model'; if (!LIVE.vespa.manual) Object.assign(LIVE.vespa, { variant: 'sprint', paint: 'rainbow', ...MODEL_DEFAULT_BUILD.sprint }); }
       else if (curScene === 'vespacustom') { vespaTab = 'chassis'; if (!LIVE.vespa.manual) Object.assign(LIVE.vespa, { variant: 'sprint', paint: 'rainbow', caliper: 'red', shock: 'ohlins', exhaust: 'titanium' }); }
       else if (curScene === 'vespastage') { vespaTab = 'stage'; if (!LIVE.vespa.manual) Object.assign(LIVE.vespa, { variant: '946', paint: 'chameleon', caliper: 'red', shock: 'ti', exhaust: 'titanium' }); }
+      else if (curScene === 'pridemap') prideTab = 'map';
       else if (curScene === 'setcall') setTab = 'shots';
       else if (curScene === 'setgear') setTab = 'gear';
     }
@@ -1493,19 +1772,19 @@ function mountLiveUI(deck) {
   syncScene();
 }
 
-function openAppModal(ui, deck, initialApp, localAppSrc, vespaUrl, setglassUrl) {
+function openAppModal(ui, deck, initialApp, localAppSrc, vespaUrl, safeprideUrl) {
   playFoley('mech');
   const existing = ui.querySelector('.ld-app-modal');
   if (existing) existing.remove();
-  let cur = (initialApp === 'setglass' || initialApp === 'previs') ? initialApp : 'vespa';
+  let cur = (initialApp === 'safepride' || initialApp === 'setglass' || initialApp === 'previs') ? initialApp : 'vespa';
   const wasHeld = Boolean(deck.held);
   if (deck.auto && !wasHeld) deck.hold(true);
 
   const m = document.createElement('div');
   m.className = 'ld-app-modal';
   const renderModal = () => {
-    const extHref = cur === 'vespa' ? vespaUrl : (cur === 'previs' ? `${setglassUrl}?tab=previs` : setglassUrl);
-    const frameTitle = cur === 'vespa' ? 'Vespa Pride 3D' : (cur === 'previs' ? '204 教室 3D 打光與機位預演' : 'SetGlass 華岡片場助手');
+    const extHref = cur === 'vespa' ? vespaUrl : cur === 'safepride' ? safeprideUrl : localAppSrc(cur);
+    const frameTitle = cur === 'vespa' ? 'Vespa Pride 3D' : cur === 'safepride' ? 'SafePride 驕傲同行 — 同志友善安全地圖' : 'SetGlass 華岡片場助手';
     m.innerHTML = `
       <div class="ld-app-win">
         <div class="ld-app-bar">
@@ -1513,8 +1792,7 @@ function openAppModal(ui, deck, initialApp, localAppSrc, vespaUrl, setglassUrl) 
             <div class="ld-traffic"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i></div>
             <div class="ld-app-switch">
               <button type="button" class="${cur === 'vespa' ? 'on' : ''}" data-sw="vespa">Vespa Pride 3D</button>
-              <button type="button" class="${cur === 'setglass' ? 'on' : ''}" data-sw="setglass">SetGlass 片場助手</button>
-              <button type="button" class="${cur === 'previs' ? 'on' : ''}" data-sw="previs">3D 打光預演</button>
+              <button type="button" class="${cur === 'safepride' ? 'on' : ''}" data-sw="safepride">SafePride 同志友善安全地圖</button>
             </div>
           </div>
           <div class="ld-app-right">
@@ -1522,7 +1800,7 @@ function openAppModal(ui, deck, initialApp, localAppSrc, vespaUrl, setglassUrl) 
             <button type="button" class="close" data-close="1">✕ 返回簡報（ESC）</button>
           </div>
         </div>
-        <iframe class="ld-app-frame" src="${localAppSrc(cur)}" title="${frameTitle}" allow="fullscreen"></iframe>
+        <iframe class="ld-app-frame" src="${localAppSrc(cur)}" title="${frameTitle}" allow="fullscreen; geolocation"></iframe>
       </div>`;
   };
   renderModal();
@@ -1559,7 +1837,7 @@ function openAppModal(ui, deck, initialApp, localAppSrc, vespaUrl, setglassUrl) 
   ui.append(m);
 }
 
-function openQrModal(ui, vespaUrl, previsUrl) {
+function openQrModal(ui, vespaUrl, safeprideUrl) {
   playFoley('mech');
   const m = document.createElement('div');
   m.className = 'ld-qr-modal';
@@ -1572,9 +1850,9 @@ function openQrModal(ui, vespaUrl, previsUrl) {
         <span>${vespaUrl}</span>
       </div>
       <div class="ld-qr-big">
-        <div class="pic">${qrSvg(previsUrl)}</div>
-        <b>204 教室 3D 打光與機位預演</b>
-        <span>${previsUrl}</span>
+        <div class="pic">${qrSvg(safeprideUrl)}</div>
+        <b>SafePride 文化大學同志友善安全地圖</b>
+        <span>${safeprideUrl}</span>
       </div>
     </div>`;
   const stop = (e) => e.stopPropagation();

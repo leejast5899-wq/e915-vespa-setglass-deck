@@ -30,15 +30,15 @@ export const finale = {
 
     const ov = st.ov, T = (str, o) => ov.add(ctx.text(str, { shadow: 0, valign: 'middle', order: 5, ...o }));
     const X = 150;
-    const kick = T('結尾總覽　·　六段故事，兩款作品', { x: X + 86, y: 242, size: 20, weight: 400, color: AMBER, tracking: 0.45 });
+    const kick = T('結尾總覽　·　七段故事，兩款酷兒作品', { x: X + 86, y: 242, size: 20, weight: 400, color: AMBER, tracking: 0.45 });
     const kickRule = ov.add(new ctx.Panel({ x: X, y: 242, w: 64, h: 1, color: AMBER, order: 5 }));
-    const title = T('街頭與片場', { x: X - 6, y: 356, size: 122, weight: 900, font: 'serif', color: PAPERC, tracking: 0.06 });
-    const sub = T('線上改偉士牌 × 204 教室線上排燈光', { x: X, y: 468, size: 26, weight: 600, font: 'serif', color: VIOLET, tracking: 0.06 });
+    const title = T('驕傲上路', { x: X - 6, y: 356, size: 122, weight: 900, font: 'serif', color: PAPERC, tracking: 0.06 });
+    const sub = T('線上改彩虹偉士牌 × 文化大學同志友善安全地圖', { x: X, y: 468, size: 26, weight: 600, font: 'serif', color: VIOLET, tracking: 0.04 });
     const credit = T('115-1 傳播研究專題（E915｜李明愷老師）', { x: X, y: 530, size: 18, weight: 400, color: DIM, tracking: 0.16 });
 
-    // Six story chapters mapped dynamically in one balanced column on the right
+    // Seven story chapters mapped dynamically in one balanced column on the right
     const archiveItems = SCRIPT.filter((q) => q.slide);
-    const LX = 1060, L0 = 248, LG = 92;
+    const LX = 1060, L0 = 222, LG = 80;
     const lessons = archiveItems.map((q, i) => ({
       no: T(String(i + 1).padStart(2, '0'), { x: LX, y: L0 + i * LG, size: 20, weight: 500, font: 'mono', color: i < 4 ? AMBER : CYAN, tracking: 0.08 }),
       t: T(q.title, { x: LX + 56, y: L0 + i * LG, size: 30, weight: 600, font: 'serif', color: PAPERC, tracking: 0.04 }),

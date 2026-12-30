@@ -253,7 +253,7 @@ export function installUI(deck, scenes) {
     const rows = outlineRows(scenes).map((r) => {
       const here = cur.index === r.i, sb = slideBeat(scenes[r.i]);
       const sid = scenes[r.i]?.id || '';
-      const grp = sid.startsWith('vespa') ? 'vespa' : sid.startsWith('set') ? 'setglass' : '';
+      const grp = sid.startsWith('vespa') ? 'vespa' : (sid.startsWith('pride') || sid.startsWith('set')) ? 'setglass' : '';
       if (r.kind === 'scene') { const open = li ? '</li>' : ''; li = 'x';
         return `${open}<li class="${here ? 'here' : ''}"${grp ? ` data-group="${grp}"` : ''}><button data-i="${r.i}" data-b="0" class="sc${here && cur.beat !== sb ? ' on' : ''}"><em>${esc(r.num)}</em><span><b>${esc(r.label)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span></button>`; }
       return `<button data-i="${r.i}" data-b="${r.b}" class="sl${here && cur.beat === r.b ? ' on' : ''}"><em>${tr('Slide', '슬라이드')}</em><span>${esc(r.label)}</span></button>`;

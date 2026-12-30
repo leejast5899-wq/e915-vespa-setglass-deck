@@ -7,8 +7,9 @@ import { rig } from './lib/kit.js';
 import { sprite } from './lib/paper-kit.js';
 import { cinemaWorld, dampSlateFloor, createLocalEnvProbe, createPlanarReflector, attachPlanarReflection, createVolumetricMist, createVolumetricShaft } from './lib/pbr-studio.js';
 import {
-  PAL, kraftPlinth, paperVespa, vespaConfiguratorHUD, paperCinemaRig, setGlassPanel, paperPrototypeBox,
+  PAL, kraftPlinth, paperVespa, vespaConfiguratorHUD, paperPrototypeBox,
 } from './lib/vespa-setglass-kit.js';
+import { miniPrideMapPedestal, makeSafePrideOverviewPanel } from './lib/safepride-kit.js';
 import { playCueFoley } from './lib/live-demo.js';
 
 const S = byId('spark');
@@ -100,13 +101,13 @@ export const spark = {
     vespaStage.add(hud.group);
     scene.add(vespaStage);
 
-    // RIGHT: Preloaded Blender Sony ZV-E1 + Audio Tray + 4 Emerald-Bar Batteries + VisionOS Glass Cards
+    // RIGHT: Miniature 3D SafePride Campus Safety Map + Overview Glass Panel
     const setStage = new THREE.Group();
     setStage.position.set(1.08, plinth.topY, 0.16);
-    const camRig = paperCinemaRig(W, { scale: 1.02, showAudioTray: true });
-    camRig.group.rotation.y = -0.52;
-    setStage.add(camRig.group);
-    const glassCard = setGlassPanel(W, { kind: 'previs', w: 1.56, h: 0.98 });
+    const prideMini = miniPrideMapPedestal(W, { scale: 1.02 });
+    prideMini.group.rotation.y = -0.34;
+    setStage.add(prideMini.group);
+    const glassCard = makeSafePrideOverviewPanel(W, { w: 1.56, h: 0.98 });
     glassCard.group.position.set(0.04, 1.18, -0.56);
     glassCard.group.rotation.y = -0.18;
     setStage.add(glassCard.group);
@@ -196,9 +197,9 @@ export const spark = {
           setStage.position.y = -2.5;
         }
         glassCard.group.position.y = 1.18 + Math.sin(s.t * 1.2) * 0.02;
-        camRig.clap((1 - s.k(1, 3.4, 3.85, E.out3)) * riseR);
+        prideMini.update(s.t);
         s.once('spark_unfold', s.at(1) >= 0.45, () => playCueFoley('mech', 0.48));
-        s.once('spark_clap', s.at(1) >= 3.82, () => playCueFoley('clap', 0.52));
+        s.once('spark_clap', s.at(1) >= 3.82, () => playCueFoley('check', 0.48));
 
         if (!probeInitial && s.t > 0.2) { probeInitial = true; probe.requestBake([protoBox.group]); }
         if (!probeFull && riseL >= 0.95 && riseR >= 0.95) { probeFull = true; probe.requestBake([protoBox.group]); }

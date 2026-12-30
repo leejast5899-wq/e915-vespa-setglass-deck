@@ -1,23 +1,28 @@
 {
   "name": "e915-vespa-setglass",
-  "title": "街頭與片場：線上改偉士牌 × 204 教室打光預演",
+  "title": "驕傲上路：Vespa 線上改車 × SafePride 同志友善安全地圖",
   "lang": "zh-Hant",
   "og": {
     "url": "https://leejast5899-wq.github.io/e915-vespa-setglass-deck/",
     "image": "og.jpg",
-    "description": "115-1 文化大傳 E915 專題成果：Vespa Pride 3D 線上改車 × 204 教室 3D 排燈與機位預演，打開網頁就能互動體驗。",
-    "site": "街頭與片場｜E915 成果展"
+    "description": "115-1 文化大傳 E915 專題成果：Vespa Pride 3D 線上改車 × SafePride 文化大學同志友善安全地圖，打開網頁就能互動體驗。",
+    "site": "驕傲上路｜E915 成果展"
   },
   "card": {
-    "kicker": "115-1 傳播研究專題 E915　·　互動作品成果發表",
-    "title": "街頭與片場",
-    "sub": "線上改偉士牌 × 204 教室打光預演｜打開網頁就能玩",
+    "kicker": "115-1 傳播研究專題 E915　·　酷兒互動作品成果發表",
+    "title": "驕傲上路",
+    "sub": "Vespa 線上改車 × SafePride 同志友善安全地圖｜打開網頁就能玩",
     "credit": "大傳 3B 第 11 組｜李丞凱、孔祥暐、徐子薇、潘培哲"
   },
   "slide": {
     "lesson": "第 {n} 幕重點",
-    "footer": "《街頭與片場》E915 成果簡報　·　大傳 3B 第 11 組（李丞凱、孔祥暐、徐子薇、潘培哲）",
+    "footer": "《驕傲上路》E915 成果簡報　·　大傳 3B 第 11 組（李丞凱、孔祥暐、徐子薇、潘培哲）",
     "refs": "試玩與資料"
+  },
+  "apps": {
+    "vespa": "https://leejast5899-wq.github.io/e915-vespa-setglass-deck/vespa/",
+    "safepride": "https://leejast5899-wq.github.io/coming-out-app/",
+    "setglass": "https://leejast5899-wq.github.io/e915-vespa-setglass-deck/setglass/"
   },
   "lint": {
     "minScenes": 3,
@@ -53,7 +58,8 @@
       "vespashape": "arena",
       "vespacustom": "arena",
       "vespastage": "climax",
-      "setprevis": "tension",
+      "pridemap": "tension",
+      "prideshield": "tension",
       "craft": "daily",
       "finale": "climax"
     },
